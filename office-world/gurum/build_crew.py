@@ -76,6 +76,10 @@ CREW_CSS = """
 label[for="aspect"],#aspect,label[for="scale"],#scale,[data-tg="edges"],[data-tg="clay"],[data-tg="color"],[data-tg="tex"],[data-tg="people"]{display:none!important}
 """
 s = s.replace("</style>", CREW_CSS + "</style>", 1)
+# 원본은 artifact 페이지라 문서 머리(charset)가 없다. 서버가 인코딩을 안 알려 주면 한글이 깨지고 페이지가 멈추므로 넣는다
+if "<meta charset" not in s[:500]:
+    s = '<!doctype html>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n' + s
+s = s.replace("<title>구름다방 그레이박스</title>", "<title>구름다방 · 라이언 온보딩</title>", 1)
 
 # 4-1) 크루 웹앱 연결: participant/config.json의 myPointsUrl(운영 시트 웹앱 /exec)을 읽어
 #      태스크 제출 버튼은 …/exec?task=ID, 내 포인트는 …/exec 를 새 탭으로 연다
