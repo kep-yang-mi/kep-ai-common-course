@@ -77,6 +77,21 @@ label[for="aspect"],#aspect,label[for="scale"],#scale,[data-tg="edges"],[data-tg
 """
 s = s.replace("</style>", CREW_CSS + "</style>", 1)
 
+# 4-1) 크루 웹앱 연결: participant/config.json의 myPointsUrl(운영 시트 웹앱 /exec)을 읽어
+#      태스크 제출 버튼은 …/exec?task=ID, 내 포인트는 …/exec 를 새 탭으로 연다
+import json
+cfg = json.load(open(os.path.join(os.path.dirname(OUT), "..", "..", "participant", "config.json"), encoding="utf-8"))
+app = cfg.get("myPointsUrl") or cfg.get("sheetWebAppUrl") or ""
+if app and not re.match(r"^https://script\.google\.com/[\w/.-]+/exec$", app):
+    raise SystemExit("config.json의 웹앱 주소 형식이 이상합니다: " + app)
+a0 = "const PM_FORM = {};"
+assert s.count(a0) == 1
+s = s.replace(a0, "const CREW_APP = " + json.dumps(app) + ";\nconst PM_FORM = CREW_APP ? Object.fromEntries(PM.tasks.map(t => [t.id, CREW_APP + '?task=' + encodeURIComponent(t.id)])) : {};")
+s = s.replace("${PM_FORM[t.id] ? '구글 폼으로 제출' : '제출 표시 (시연)'}", "${PM_FORM[t.id] ? '크루 웹앱에서 숙제 받기·제출' : '제출 표시 (시연)'}")
+a1 = "(10P = 1장, 운영 확인 뒤 확정)<br>"
+assert s.count(a1) == 1
+s = s.replace(a1, "(10P = 1장, 운영 확인 뒤 확정)${CREW_APP ? ` · <a href=\"${CREW_APP}\" target=\"_blank\" rel=\"noopener\">내 포인트 보기 ↗</a>` : ''}<br>")
+
 # 5) 남으면 안 되는 것 검사 (코드 주석의 사진 파일 이름 IMG_37xx는 이름만 있고 사진은 없음)
 for bad in ("api.openai.com", "api.elevenlabs.io", "oaKey", "elKey", "xi-api-key", "/_blob/2849", "ref/${", "verify", "answers"):
     if bad in s:

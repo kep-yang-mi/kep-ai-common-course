@@ -1,6 +1,6 @@
 {
-  "note": "myPointsUrl에 '내 포인트' 웹 앱(points/내포인트_웹앱.gs, 회사 도메인 한정 배포)의 /exec 주소를 넣으면 '내 포인트 보기' 버튼이 새 탭 링크로 켜집니다(script.google.com 주소만 허용). sheetWebAppUrl(운영 시트 웹 앱)은 태스크별 제출 폼 주소를 읽을 때 씁니다. 비어 있으면 기본값으로 동작합니다.",
-  "myPointsUrl": "",
-  "sheetWebAppUrl": "",
+  "note": "크루 웹앱(운영 시트 Apps Script v0.7, 회사 도메인 한정) /exec 주소 하나를 myPointsUrl과 sheetWebAppUrl에 넣습니다. 참가자 페이지의 '내 포인트 보기'와 카드의 '크루 웹앱에서 숙제 받기·제출'(…/exec?task=ID)이 이 주소를 새 탭으로 엽니다. 3D 구름다방(office-world/gurum/build_crew.py)도 같은 주소를 읽습니다. script.google.com 주소만 허용.",
+  "myPointsUrl": "https://script.google.com/a/macros/kakaoenterprise.com/s/AKfycbwcq3kTbQgNlpWYSFAQ3av_GXCC9b4Gm0dyhC8Fhi2yfjfjRZ2DaMNmVBEBq1PwPPPD/exec",
+  "sheetWebAppUrl": "https://script.google.com/a/macros/kakaoenterprise.com/s/AKfycbwcq3kTbQgNlpWYSFAQ3av_GXCC9b4Gm0dyhC8Fhi2yfjfjRZ2DaMNmVBEBq1PwPPPD/exec",
   "formUrl": ""
 }

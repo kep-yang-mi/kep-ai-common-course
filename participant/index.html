@@ -82,7 +82,8 @@ const marked=new Set(ls.get("kep:submitted")||[]);
 const cur=D.tasks.filter(t=>t.round==="current");
 const ptsOf=t=>(SHEET[t.id]&&SHEET[t.id].points!=null)?SHEET[t.id].points:t.points;
 const submitted=id=>ME&&ME.ok?!!(ME.tasks[id]||{}).submitted:marked.has(id);
-const submitUrl=t=>(SHEET[t.id]||{}).submitUrl||CFG.formUrl||"";
+const appOK=u=>/^https:\/\/script\.google\.com\//.test(u||"");
+const submitUrl=t=>(SHEET[t.id]||{}).submitUrl||(appOK(CFG.sheetWebAppUrl)?CFG.sheetWebAppUrl+"?task="+encodeURIComponent(t.id):"")||CFG.formUrl||"";
 const today=new Date().toISOString().slice(0,10);
 
 function setTool(v){document.body.dataset.tool=v;try{localStorage.setItem("tool",v)}catch(e){}document.querySelectorAll(".tools button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.tool===v))}
@@ -139,7 +140,7 @@ function detail(t){
    ${t.artifact?`<p class="mut">가져갈 산출물: ${esc(t.artifact)}</p>`:""}
    <div class="acts">
     ${t.form_url?`<a class="go" href="${esc(t.form_url)}" target="_blank" rel="noopener">${t.id==="q1"?"진단 퀴즈 열기":"퀴즈 열기"}</a>`:""}
-    ${u?`<a class="go" href="${esc(u)}" target="_blank" rel="noopener" data-submit="${t.id}">구글 폼으로 제출</a>`:`<span class="mut">제출 폼은 과정 당일 열려요.</span>`}
+    ${u?`<a class="go" href="${esc(u)}" target="_blank" rel="noopener" data-submit="${t.id}">크루 웹앱에서 숙제 받기·제출</a>`:`<span class="mut">제출 폼은 과정 당일 열려요.</span>`}
     ${ME&&ME.ok?"":`<button class="go ghost" data-mark="${t.id}">${d?"✓ 제출 표시됨":"제출했어요 표시"}</button>`}
     <a class="go ghost" href="../office-world/gurum/#take=${encodeURIComponent(t.id)}">3D 구름다방에서 받기</a>
    </div>
