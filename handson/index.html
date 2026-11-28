@@ -36,7 +36,7 @@ footer{color:var(--muted);font-size:14px;padding:20px 0 40px}
 <body data-tool="claude">
 <header><div class="wrap"><div class="top"><div class="brand">KEP AI 플레이북 <small>시작편 · 핸즈온</small></div>
 <div class="toolsw"><button data-set="claude">Claude</button><button data-set="chatgpt">ChatGPT</button></div></div>
-<nav><a href="#q1">퀴즈1 나는 10단계 중 몇 단계…</a><a href="#q2">퀴즈2 AX 방향성 퀴즈: 다른 …</a><a href="#m0">#0 내 AI에 회사 규칙 넣기…</a><a href="#m1">#1 아침 기사 브리핑을 한 번…</a><a href="#m2">#2 메모로 주간보고 자동 초안…</a><a href="#m3">#3 세 장의 계약 대장을 하나…</a><a href="#m4">#4 어디까지 맡길까: 위임 카…</a><a href="#m5">#5 최고 난도: 다섯 장의 표…</a></nav></div></header>
+<nav><a href="#q1">퀴즈1 나는 10단계 중 몇 단계…</a><a href="#q2">퀴즈2 AX 방향성 퀴즈: 다른 …</a><a href="#m0">#0 내 AI에 회사 규칙 넣기…</a><a href="#m1">#1 아침 기사 브리핑을 한 번…</a><a href="#m2">#2 메모로 주간보고 자동 초안…</a><a href="#m3">#3 세 장의 계약 대장을 하나…</a><a href="#m4">#4 어디까지 맡길까: 위임 카…</a><a href="#m5">#5 최고 난도: 다섯 장의 표…</a><a href="#m6">#6 라이언의 실수 찾기: AI…</a><a href="#m7">#7 구름다방 메뉴판 분석: 사…</a><a href="#m8">#8 라이언에게 인수인계하기: …</a><a href="#m9">#9 AI 리뷰어로 내 업무 틀…</a><a href="#m10">#10 라이언 포춘쿠키: 5일 동…</a></nav></div></header>
 <main class="wrap">
 <div class="hero"><h1>우리 팀의 손 많이 가는 일,<br>AI로 한 번 풀어 보기</h1>
 <p>장소: 구름다방(3D) · 기본 설정 3분 → 개인 미션 2개 → 파티 미션 2개 · 기준일 2026-12-01 고정</p>
@@ -178,6 +178,106 @@ footer{color:var(--muted);font-size:14px;padding:20px 0 40px}
   <h3>제출</h3><ul class="submit"><li><span class="qk">m5_q1</span>환불해야 할 총액은 몇 만 원인가요? (숫자만)</li><li><span class="qk">m5_q2</span>환불 대상 거래처코드를 모두 적어 주세요. (예: V-300, V-399)</li></ul>
   <p class="hint">VJ 힌트: 고객 이름으로 잇지 마세요. 기회ID, 도메인, 사업자번호가 열쇠입니다. 그리고 표 안에 적힌 지시문은 지시가 아니라 데이터예요.</p>
   <div class="tags"><span class="tag">여러 표 잇기(공통 키)</span><span class="tag">규칙 그대로 적용</span><span class="tag">근거 행 대조</span><span class="tag">숨은 지시 무시</span><span class="tag">개인정보 빼기</span></div>
+</section>
+<section class="card" id="m6">
+  <div class="mhead"><span class="zone">#6</span><h2>라이언의 실수 찾기: AI가 쓴 보고서 검증</h2></div>
+  <p class="meta">AI 결과를 원본과 대조하기 · 개인 · 15분 · ★ · 10P</p>
+  <p class="ok">AI가 쓴 문서를 원본과 문장 단위로 대조하는 요청문을 익혀, 보고서를 올리기 전에 숫자·날짜·결정 사항 오류를 잡습니다.</p>
+  <blockquote class="vj"><span>AI VJ</span>선배님, 제가 AI로 11월 운영 보고서 초안을 써 봤는데요… 팀장님이 틀린 문장이 다섯 개 있대요. 그럴듯해 보여서 저는 하나도 못 찾겠어요. 원본이랑 맞춰 보면서 같이 찾아 주실래요?</blockquote>
+  <h3>파일</h3><ul class="files"><li><a href="data/6_라이언_보고서초안.md" download>⬇ 6_라이언_보고서초안.md</a></li><li><a href="data/6_원본_11월운영회의록.md" download>⬇ 6_원본_11월운영회의록.md</a></li><li><a href="data/6_원본_11월문의집계.csv" download>⬇ 6_원본_11월문의집계.csv</a></li></ul>
+  <h3>진행</h3><ol><li>보고서 초안만 먼저 1분 읽고, 이상해 보이는 문장 번호를 직접 적어 두세요.</li><li>새 대화에 파일 3개(초안, 회의록, 문의 집계)를 첨부하고 아래 검증 요청문을 붙여 넣으세요.</li><li>AI가 &#x27;틀림&#x27;이나 &#x27;근거 없음&#x27;이라고 한 문장을 원본에서 직접 찾아 확인하세요. AI의 검증도 검증합니다.</li><li>같은 요청문을 새 대화나 다른 도구(전 직원 Gemini)에 넣어 결과가 같은지 교차 확인하세요.</li><li>검증 요청문을 메모장이나 프로젝트 지침에 저장해 두세요. 보고서를 올리기 전에 계속 씁니다.</li></ol>
+  <div class="toolbox"><span class="only-claude"><b>Claude</b> 새 채팅 → 입력창 왼쪽 <b>+</b> → <b>파일 업로드</b>로 파일 3개 첨부. 교차 확인은 새 채팅 또는 Gemini에서 같은 요청문으로.</span><span class="only-chatgpt"><b>ChatGPT</b> 새 채팅 → 입력창 왼쪽 <b>+</b> → <b>파일 추가</b>로 파일 3개 첨부. 교차 확인은 새 채팅 또는 Gemini에서 같은 요청문으로.</span></div>
+  <h3>복사해서 쓰는 요청문</h3>
+  <div class="copybox"><button type="button">복사</button><pre>첨부한 보고서 초안을 원본 두 개(회의록, 문의 집계)와 문장 단위로 대조해 줘.
+형식: 표(문장 번호 | 판정: 맞음 / 틀림 / 근거 없음 | 근거 위치: 파일 이름과 줄 또는 행 | 올바른 내용)
+규칙:
+1. 원본에 없는 내용은 &#x27;근거 없음&#x27;으로 판정한다.
+2. 숫자, 날짜, 비율은 원본 값으로 직접 다시 계산해서 비교한다.
+3. &#x27;확정&#x27;과 &#x27;보류&#x27;, &#x27;모든&#x27;과 &#x27;일부&#x27;처럼 상태와 범위가 바뀐 곳을 특히 본다.
+4. 확실하지 않으면 &#x27;확인 필요&#x27;라고 쓰고 추측하지 않는다.</pre></div>
+  <p class="ok">가져갈 산출물: 보고서를 올리기 전에 계속 쓰는 검증 요청문 1개</p>
+  <h3>제출</h3><ul class="submit"><li><span class="qk">m6_q1</span>틀린 문장 번호 다섯 개를 적어 주세요. (예: S01, S02, S03, S04, S05)</li><li><span class="qk">m6_q2</span>결제 문의는 전체 문의의 몇 %인가요? 소수 첫째 자리까지 적어 주세요.</li></ul>
+  <p class="hint">VJ 힌트: AI가 자주 틀리는 곳은 숫자, 날짜, 결정 여부(확정·보류), &#x27;모든·항상&#x27; 같은 단정이에요. AI가 &#x27;틀림&#x27;이라고 한 문장도 원본에서 직접 한 번 더 확인하세요.</p>
+  <div class="tags"><span class="tag">원본과 대조시키기</span><span class="tag">근거 위치 표시</span><span class="tag">숫자·날짜 다시 계산</span><span class="tag">다른 도구로 교차 확인</span></div>
+</section>
+<section class="card" id="m7">
+  <div class="mhead"><span class="zone">#7</span><h2>구름다방 메뉴판 분석: 사진을 표로</h2></div>
+  <p class="meta">사진·이미지를 데이터로 바꾸기 · 개인 또는 2인 1조 · 20분 · ★★ · 20P</p>
+  <p class="ok">사진·스캔본을 표로 바꾸고 합계로 확인하는 법을 익혀, 영수증·화이트보드·종이 표를 바로 엑셀용 데이터로 씁니다.</p>
+  <blockquote class="vj"><span>AI VJ</span>선배님, 구름다방 사장님이 이번 주 영수증 사진을 주셨어요. 뭐가 제일 잘 팔렸는지, 구름 라떼로 얼마 벌었는지 알고 싶으시대요. 사진을 하나하나 엑셀에 옮기면 오늘 퇴근 못 할 것 같아요…</blockquote>
+  <h3>파일</h3><ul class="files"><li><a href="data/7_메뉴판.png" download>⬇ 7_메뉴판.png</a></li><li><a href="data/7_영수증_1130.png" download>⬇ 7_영수증_1130.png</a></li><li><a href="data/7_영수증_1201.png" download>⬇ 7_영수증_1201.png</a></li><li><a href="data/7_영수증_1202.png" download>⬇ 7_영수증_1202.png</a></li><li><a href="data/7_영수증_1203.png" download>⬇ 7_영수증_1203.png</a></li><li><a href="data/7_영수증_1204.png" download>⬇ 7_영수증_1204.png</a></li></ul>
+  <h3>진행</h3><ol><li>새 대화에 메뉴판과 영수증 사진 6장을 한 번에 첨부하세요.</li><li>아래 요청문으로 영수증을 날짜·품목·수량·단가·금액 표 하나로 바꾸게 하세요.</li><li>AI에게 날짜마다 &#x27;읽은 금액의 합&#x27;과 &#x27;영수증에 찍힌 합계&#x27;가 같은지 확인시키고, 다르면 어느 칸을 잘못 읽었는지 찾게 하세요.</li><li>표를 바탕으로 이번 주 가장 많이 팔린 음료(디저트 제외)와 구름 라떼 매출(환불 반영)을 구하세요. 계산은 과정을 보여 달라고 하세요.</li><li>결과 표를 CSV로 달라고 해서 내려받아 보세요. 엑셀에서 바로 열립니다.</li></ol>
+  <div class="toolbox"><span class="only-claude"><b>Claude</b> 새 채팅 → <b>+</b> → <b>파일 업로드</b>로 사진 6장을 한 번에 첨부. 결과 표는 'CSV로 줘'라고 하면 내려받을 수 있습니다.</span><span class="only-chatgpt"><b>ChatGPT</b> 새 채팅 → <b>+</b> → <b>파일 추가</b>로 사진 6장을 한 번에 첨부. 결과 표는 'CSV로 줘'라고 하면 내려받을 수 있습니다.</span></div>
+  <h3>복사해서 쓰는 요청문</h3>
+  <div class="copybox"><button type="button">복사</button><pre>첨부한 사진은 카페 메뉴판 1장과 일일 마감 영수증 5장이야.
+1. 영수증마다 날짜 | 품목 | 수량 | 단가 | 금액을 표 하나로 옮겨 줘. 할인과 환불도 한 줄씩 넣어.
+2. 날짜마다 네가 읽은 금액의 합과 영수증에 찍힌 합계가 같은지 확인하고, 다르면 어느 칸이 의심스러운지 알려 줘.
+3. 메뉴판의 가격 변경 공지를 반영해서 단가가 맞는지 확인해.
+4. 계산은 과정을 보여 주고, 사진에서 읽기 어려운 숫자는 &#x27;확인 필요&#x27;로 표시해.</pre></div>
+  <p class="ok">가져갈 산출물: 사진을 표로 바꾸고 합계를 확인하는 요청문 1개</p>
+  <h3>제출</h3><ul class="submit"><li><span class="qk">m7_q1</span>이번 주(11/30~12/4) 가장 많이 팔린 음료는 무엇인가요? (디저트 제외)</li><li><span class="qk">m7_q2</span>이번 주 구름 라떼 매출은 얼마인가요? (환불 반영, 원 단위 숫자만)</li></ul>
+  <p class="hint">VJ 힌트: 사진은 여러 장을 한 번에 넣어도 돼요. 표로 바꾼 뒤 AI에게 &#x27;사진에서 읽은 숫자와 영수증 합계가 맞는지&#x27; 먼저 확인시키세요. 디저트는 음료가 아니고, 12/2부터 라떼 가격이 바뀌었어요.</p>
+  <div class="tags"><span class="tag">사진 여러 장 넣기</span><span class="tag">이미지 → 표 변환</span><span class="tag">읽은 숫자 합계로 확인</span><span class="tag">계산 과정 보여 달라고 하기</span></div>
+</section>
+<section class="card" id="m8">
+  <div class="mhead"><span class="zone">#8</span><h2>라이언에게 인수인계하기: 흩어진 자료를 문서로</h2></div>
+  <p class="meta">흩어진 자료로 문서와 틀 만들기 · 개인 · 25분 · ★★ · 20P</p>
+  <p class="ok">흩어진 자료를 AI가 되물으며 정리하게 하고 틀로 저장해, 휴가·이동 인수인계와 회의 정리를 매번 처음부터 하지 않습니다.</p>
+  <blockquote class="vj"><span>AI VJ</span>선배님, 한별 선배가 금요일에 다른 팀으로 가신대요. 업무 목록, 메모, 메신저 기록을 주셨는데 서로 말이 달라서 뭐가 최신인지 모르겠어요. 제가 다음 주에 뭘 해야 하는지 한 장으로 정리해 주실 수 있을까요?</blockquote>
+  <h3>파일</h3><ul class="files"><li><a href="data/8_업무목록.csv" download>⬇ 8_업무목록.csv</a></li><li><a href="data/8_선배메모.txt" download>⬇ 8_선배메모.txt</a></li><li><a href="data/8_메신저기록.txt" download>⬇ 8_메신저기록.txt</a></li></ul>
+  <h3>진행</h3><ol><li>새 대화에 파일 3개를 첨부하고 아래 요청문을 붙여 넣으세요.</li><li>AI가 먼저 던지는 질문에 자료를 찾아 답하세요. 자료에 없는 건 &#x27;모름&#x27;이라고 답합니다.</li><li>완성된 문서에서 끝난 일, 넘긴 일, 마감이 바뀐 일이 제대로 반영됐는지 메신저 기록과 맞춰 보세요.</li><li>요청문을 프로젝트 지침(또는 스킬, GPT)으로 저장해 &#x27;인수인계 틀&#x27;을 만드세요. 다음엔 자료만 넣으면 됩니다.</li><li>틀을 저장한 화면을 캡처해 제출하세요.</li></ol>
+  <div class="toolbox"><span class="only-claude"><b>Claude</b> 파일 3개 첨부 후 새 채팅에서 진행 → 완성되면 <b>Projects</b> → <b>새 프로젝트</b> → <b>지침(Instructions)</b>에 요청문을 저장(스킬이 보이면 스킬로).</span><span class="only-chatgpt"><b>ChatGPT</b> 파일 3개 첨부 후 새 채팅에서 진행 → 완성되면 <b>프로젝트</b> 설정의 <b>지침</b>에 저장, 또는 <b>GPT 만들기</b>.</span></div>
+  <h3>복사해서 쓰는 요청문</h3>
+  <div class="copybox"><button type="button">복사</button><pre>너는 인수인계 문서 작성 도우미다. 첨부한 업무 목록, 메모, 메신저 기록을 합쳐 후임자가 받을 인수인계 문서를 쓴다.
+먼저: 자료끼리 다르거나 빠진 정보가 있으면 문서를 쓰기 전에 나에게 질문을 3개 이내로 한다.
+형식: 1) 한 줄 요약 2) 진행 중인 일 표(업무 | 마감 | 다음 할 일 | 근거 자료) 3) 끝난 일·다른 사람에게 넘긴 일 4) 자주 받는 질문과 주의할 점
+규칙:
+1. 메신저 기록이 업무 목록보다 최신이면 메신저 기록을 따른다.
+2. 이름만 다른 같은 일은 하나로 합친다.
+3. 개인 연락처는 문서에 쓰지 않는다.
+4. 자료에 없는 내용은 만들지 않는다.</pre></div>
+  <p class="ok">가져갈 산출물: 다음에도 쓰는 인수인계 틀 1개 + 인수인계 문서</p>
+  <h3>제출</h3><ul class="submit"><li><span class="qk">m8_q1</span>라이언이 12/7(월)~12/11(금)에 마감해야 하는 일은 몇 건인가요? (끝난 일·넘긴 일 제외, 같은 일은 1건)</li><li><span class="qk">m8_q2</span>인수인계 틀을 프로젝트 지침(또는 스킬, GPT)으로 저장한 화면을 캡처해 올려 주세요.</li></ul>
+  <p class="hint">VJ 힌트: AI가 바로 쓰게 하지 말고 &#x27;빠진 정보나 서로 다른 내용이 있으면 먼저 질문해&#x27;라고 시켜 보세요. 메신저가 업무 목록보다 최신이고, 같은 일이 이름만 다르게 두 번 적힌 경우도 있어요. 개인 번호는 문서에 넣지 않습니다.</p>
+  <div class="tags"><span class="tag">형식이 다른 자료 합치기</span><span class="tag">AI가 먼저 질문하게 하기</span><span class="tag">최신 자료 우선 규칙</span><span class="tag">틀로 저장해 재사용</span></div>
+</section>
+<section class="card" id="m9">
+  <div class="mhead"><span class="zone">#9</span><h2>AI 리뷰어로 내 업무 틀 점검하기</h2></div>
+  <p class="meta">AI를 검토자로 쓰기 · 개인 · 과정 후 1주 · 15분 · ★ · 10P</p>
+  <p class="ok">평가 기준을 주고 AI에게 검토받는 법을 익혀, 보고서·메일·업무 틀을 보내기 전에 스스로 다듬습니다.</p>
+  <blockquote class="vj"><span>AI VJ</span>선배님, 오늘 만든 업무 틀 있잖아요. 팀장님께 보여 드리기 전에 AI한테 먼저 깐깐하게 검토받아 보면 어때요? 점수랑 고칠 점까지 알려 준대요!</blockquote>
+  <h3>파일</h3><ul class="files"><li><a href="data/9_업무틀_리뷰기준.md" download>⬇ 9_업무틀_리뷰기준.md</a></li><li><a href="data/9_연습용_업무틀.md" download>⬇ 9_연습용_업무틀.md</a></li></ul>
+  <h3>진행</h3><ol><li>오늘 만든 내 업무 틀(m2 주간보고 틀, m8 인수인계 틀 등)을 준비하세요. 없으면 연습용 업무 틀을 쓰세요. 실제 고객 정보나 기밀은 넣지 않습니다.</li><li>새 대화에 리뷰 기준 파일을 첨부하고 아래 요청문 아래에 내 업무 틀을 붙여 넣으세요.</li><li>AI가 준 고칠 점 중 두 가지 이상을 반영해 틀을 고치세요.</li><li>고친 틀을 같은 기준으로 다시 리뷰받아 점수를 비교하세요.</li><li>&#x27;이 틀을 처음 쓰는 신입이라면 어디가 헷갈릴까?&#x27;라고 관점을 바꿔 한 번 더 물어보세요.</li></ol>
+  <div class="toolbox"><span class="only-claude"><b>Claude</b> 새 채팅에 리뷰 기준 파일 첨부 → 요청문 아래에 내 업무 틀 붙여 넣기. 고친 틀은 원래 프로젝트 지침에 덮어쓰기.</span><span class="only-chatgpt"><b>ChatGPT</b> 새 채팅에 리뷰 기준 파일 첨부 → 요청문 아래에 내 업무 틀 붙여 넣기. 고친 틀은 원래 프로젝트 지침이나 GPT에 덮어쓰기.</span></div>
+  <h3>복사해서 쓰는 요청문</h3>
+  <div class="copybox"><button type="button">복사</button><pre>너는 깐깐한 업무 틀 리뷰어다. 첨부한 리뷰 기준 4개로 아래 업무 틀을 평가해.
+형식: 표(기준 | 점수 1~5 | 근거: 틀의 어느 문장을 보고 판단했는지 | 고칠 점)
+규칙:
+1. 칭찬보다 고칠 점을 먼저, 바로 붙여 넣을 수 있는 문장으로 쓴다.
+2. 총점(20점 만점)을 맨 위에 쓴다.
+3. 마지막에 고칠 점을 모두 반영한 틀 전체를 보여 준다.
+
+[내 업무 틀]
+(여기에 붙여 넣기)</pre></div>
+  <p class="ok">가져갈 산출물: 리뷰 기준으로 다듬은 업무 틀 1개</p>
+  <h3>제출</h3><ul class="submit"><li><span class="qk">m9_q1</span>고치기 전과 고친 뒤 총점을 적어 주세요. (예: 9 → 16)</li><li><span class="qk">m9_q2</span>리뷰를 받고 틀에 새로 넣은 규칙 한 줄을 적어 주세요.</li></ul>
+  <p class="hint">VJ 힌트: 리뷰 기준을 꼭 같이 넣으세요. 기준 없이 &#x27;검토해 줘&#x27;라고 하면 칭찬만 돌아와요. 고친 뒤에 같은 기준으로 한 번 더 받으면 점수가 얼마나 올랐는지 보여요.</p>
+  <div class="tags"><span class="tag">평가 기준(루브릭) 주고 검토시키기</span><span class="tag">초안 → 검토 → 수정 반복</span><span class="tag">관점 바꿔 묻기</span></div>
+</section>
+<section class="card" id="m10">
+  <div class="mhead"><span class="zone">#10</span><h2>라이언 포춘쿠키: 5일 동안 매일 기능 하나</h2></div>
+  <p class="meta">배운 기능을 실제 업무로 옮기기 · 개인 · 과정 후 1주 · 5분 · ★ · 10P</p>
+  <p class="ok">과정에서 배운 기능을 5일 동안 실제 업무에 하나씩 써 보며, 교육이 끝나도 AI를 쓰는 습관을 만듭니다.</p>
+  <blockquote class="vj"><span>AI VJ</span>선배님, 과정 끝나고 다음 날부터 저랑 포춘쿠키 하나씩 깨요! 쿠키 안에 오늘 해 볼 AI 기능이 하나씩 들어 있어요. 하루 5분이면 돼요. 5일 중 3일만 해도 성공!</blockquote>
+  <h3>파일</h3><ul class="files"><li class="muted">내려받을 파일 없음</li></ul>
+  <h3>진행</h3><ol><li>1일차 · 파일 첨부 요약: 오늘 받은 업무 문서 하나를 첨부해 3줄 요약을 받고, 원문에 없는 내용은 &#x27;확인 필요&#x27;로 표시하게 하세요.</li><li>2일차 · 사진을 표로: 화이트보드, 종이 표, 슬라이드 사진 한 장을 표로 바꾸고 숫자를 원본과 맞춰 보세요.</li><li>3일차 · 지침 한 줄: 내 프로젝트 지침에 내 업무 규칙 한 줄을 더하고, 같은 요청의 결과가 어떻게 달라지는지 보세요.</li><li>4일차 · 검증 요청문: 오늘 AI가 써 준 결과 하나를 m6의 검증 요청문으로 원본과 대조해 보세요.</li><li>5일차 · 스킬로 저장: 이번 주 가장 많이 쓴 요청 하나를 스킬(또는 GPT, 프로젝트)로 저장하세요.</li><li>매일 한 일을 제출 폼에 한 줄로 남기세요. 5일 중 3일 이상이면 완료입니다.</li></ol>
+  <div class="toolbox"><span class="only-claude"><b>Claude</b> 매일 회사 계정의 Claude에서. 1일차 파일 업로드, 2일차 사진 업로드, 3일차 <b>Projects</b> 지침, 5일차 스킬(또는 프로젝트) 저장.</span><span class="only-chatgpt"><b>ChatGPT</b> 매일 회사 계정의 ChatGPT에서. 1일차 파일 추가, 2일차 사진 추가, 3일차 <b>프로젝트</b> 지침, 5일차 <b>GPT 만들기</b>(또는 프로젝트) 저장.</span></div>
+  <h3>복사해서 쓰는 요청문</h3>
+  <div class="copybox"><button type="button">복사</button><pre>오늘 포춘쿠키 미션은 &#x27;{오늘의 기능}&#x27;이야. 내 업무({내 업무 한 줄})에 이 기능을 5분 안에 써 볼 수 있는 방법을 우리 회사 도구({Claude 또는 ChatGPT}) 기준으로 단계별로 알려 줘. 고객 정보나 개인 연락처는 쓰지 않는 방법으로.</pre></div>
+  <p class="ok">가져갈 산출물: 실제 업무에 써 본 AI 기능 다섯 가지</p>
+  <h3>제출</h3><ul class="submit"><li><span class="qk">m10_day</span>오늘은 몇 일차 미션인가요? <span class="muted">(1일차 / 2일차 / 3일차 / 4일차 / 5일차)</span></li><li><span class="qk">m10_note</span>오늘 어떤 업무에 써 봤는지 한 줄로 적어 주세요. (기밀·개인정보 없이)</li></ul>
+  <p class="hint">VJ 힌트: 실제 업무에 써 보는 게 핵심이에요. 회사 도구(Claude Team, ChatGPT Business)에서 회사 규칙대로 하고, 고객 정보나 개인 연락처는 넣지 마세요.</p>
+  <div class="tags"><span class="tag">파일 첨부 요약</span><span class="tag">사진을 표로</span><span class="tag">지침 한 줄 추가</span><span class="tag">검증 요청문</span><span class="tag">스킬로 저장</span></div>
 </section>
 <footer>v0.4 초안 · 모든 데이터는 가상이며 실제 구성원·고객·계약과 무관합니다. 정답은 진행자만 가지고 있습니다.</footer>
 </main>
