@@ -27,6 +27,7 @@
 ## 폴더 구조
 
 ```
+decks.md         발표 자료(구글 슬라이드) 링크 목록
 ax-rules/        회사 AI 사용 규약 rules.md, 개발용 rules-coding.md
 handson/         핸즈온 실습
   missions.json    미션 정본 (VJ·3D·실습 페이지가 함께 읽음, 정답 없음)
@@ -47,6 +48,10 @@ survey/          사전 설문 Google Apps Script
 ```
 
 각 폴더의 자세한 사용법은 폴더 안 README에 있습니다.
+
+## 발표 자료
+
+강의 장표와 도구별 활용법 덱은 구글 슬라이드에 있고, 링크는 [`decks.md`](decks.md)에 모았습니다(본인만 보기라 권한이 있어야 열림).
 
 ## 실행해 보기
 
