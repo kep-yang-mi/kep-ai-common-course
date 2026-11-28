@@ -1,7 +1,7 @@
 {
-  "version": "0.5",
+  "version": "0.6",
   "cohort": "1기",
-  "updated": "2026-11-27",
+  "updated": "2026-11-28",
   "status": "초안(양 님 결재 전)",
   "ssot": "태스크 정본은 핸즈온 /mnt/project-files/handson/missions.json(11/27 양 님). 이 파일은 미션 id별 포인트만 붙인다. 태스크를 여기서 임의로 더하지 않는다.",
   "currency": "P",
@@ -32,42 +32,49 @@
   },
   "tasks": [
     {
+      "id": "q1",
+      "title": "나는 10단계 중 몇 단계? 진단 퀴즈",
+      "points": 10,
+      "basic": true
+    },
+    {
+      "id": "q2",
+      "title": "AX 방향성 퀴즈: 다른 회사는 어땠을까",
+      "points": 10,
+      "basic": true
+    },
+    {
       "id": "m0",
       "title": "내 AI에 회사 규칙 넣기 (Rules.md 셋팅)",
       "stars": 1,
       "points": 10,
-      "basic": true,
-      "verify": "키워드 비교: 답 첫 줄에 '회사'와 '계정'이 모두 있으면 인정(m0_q1, 핸즈온 제안)"
+      "basic": true
     },
     {
       "id": "m1",
       "title": "아침 기사 브리핑을 한 번에 받아내기",
       "stars": 1,
-      "points": 10,
-      "verify": "정답 대조(m1_q1)"
+      "points": 10
     },
     {
       "id": "m2",
       "title": "메모로 주간보고 자동 초안 만들기",
       "stars": 2,
-      "points": 20,
-      "verify": "정답 대조 m2_q1 10 + 캡처 링크 m2_q2 10"
+      "points": 20
     },
     {
       "id": "m3",
       "title": "세 장의 계약 대장을 하나로, 만료 임박 건 찾기",
       "stars": 3,
       "points": 40,
-      "party": true,
-      "verify": "정답 대조 m3_q1·m3_q2 각 20"
+      "party": true
     },
     {
       "id": "m4",
       "title": "어디까지 맡길까: 위임 카드와 숨은 지시",
       "stars": 2,
       "points": 20,
-      "party": true,
-      "verify": "정답 대조 m4_q1~q3 각 5 + Cheat Sheet 링크 m4_q4 5"
+      "party": true
     },
     {
       "id": "m5",
@@ -75,7 +82,6 @@
       "points": 1000,
       "form": "개인 또는 파티",
       "minutes": 60,
-      "verify": "m5_q1(환불 총액)·m5_q2(거래처코드) 둘 다 맞아야 1000P. 회차별 변형 정답(12/10=A, 12/15=B)",
       "allOrNothing": true
     }
   ],
@@ -140,7 +146,7 @@
     "tiers": [
       {
         "tier": "골드",
-        "minPoints": 100,
+        "minPoints": 120,
         "item": "모바일 상품권 또는 굿즈",
         "unitKRW": 50000,
         "cap": 20
@@ -160,6 +166,7 @@
         "cap": 200
       }
     ],
-    "note": "구간 P는 새 배점(기본 5미션 100P, m5 1000P)에 맞춘 제안값. 1인 최고 티어 1개, 상한 초과 시 한 단계 아래"
-  }
+    "note": "구간 P는 제안값(결재 대상). 골드 120P = 기본 태스크(q1·q2·m0~m4) 전부. 1인 최고 티어 1개, 상한 초과 시 한 단계 아래"
+  },
+  "verify_note": "채점 기준(verify)은 정답 힌트가 되어 공개 파일에서 뺐습니다(11/29). 기준은 비공개 운영 시트 스크립트의 ANSWERS에 있습니다."
 }
