@@ -102,9 +102,20 @@ function drawMine(){
   $("#reload").onclick=e=>{e.preventDefault();loadMe()};
 }
 function drawLoad(){
-  const n=cur.filter(t=>submitted(t.id)).length, p=cur.length?Math.round(n/cur.length*100):0;
+  // 온보딩 100% = course_rules.onboarding.steps(q1 + q2 + 미션 1개). 그 위 태스크는 보너스로 센다
+  const ob=(D.rules||{}).onboarding;
+  let n,tot,note;
+  if(ob&&ob.steps){
+    const any=ob.mission_any||[], st=ob.steps.map(s=>s==="mission_any"?any.some(id=>submitted(id)):submitted(s));
+    n=st.filter(Boolean).length; tot=st.length;
+    const used=new Set(ob.steps.filter(s=>s!=="mission_any")), firstAny=any.find(id=>submitted(id));
+    if(firstAny) used.add(firstAny);
+    const bonus=cur.filter(t=>submitted(t.id)&&!used.has(t.id)).length;
+    note=`퀴즈 2개 + 미션 1개 중 ${n}/${tot} 완료${n===tot?" · 수료 조건 달성":""}${bonus?` · 보너스 태스크 ${bonus}개`:""}`;
+  }else{n=cur.filter(t=>submitted(t.id)).length; tot=cur.length; note=`이번 회차 질문 ${n}/${tot}개 답함`;}
+  const p=tot?Math.round(n/tot*100):0;
   $("#load").setAttribute("aria-valuenow",p);
-  $("#load").innerHTML=`<div class="row"><b>🧠 라이언 온보딩 로딩</b><span class="big">${p}%</span></div><div class="bar"><i style="width:${p}%"></i></div><p class="mut" style="margin:6px 0 0">이번 회차 질문 ${n}/${cur.length}개 답함${ME&&ME.ok?"":" · 이 브라우저 기준"}</p>`;
+  $("#load").innerHTML=`<div class="row"><b>🧠 라이언 온보딩 로딩</b><span class="big">${p}%</span></div><div class="bar"><i style="width:${p}%"></i></div><p class="mut" style="margin:6px 0 0">${note}${ME&&ME.ok?"":" · 이 브라우저 기준"}</p>`;
 }
 function chips(){
   const cs=[{id:"all",label:"전체",icon:"⭐"}].concat(D.categories);

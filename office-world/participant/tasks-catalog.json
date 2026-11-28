@@ -93,7 +93,7 @@
       "id": "m2",
       "mission": "m2",
       "round": "current",
-      "category": "doc",
+      "category": "after",
       "icon": "🗒️",
       "title": "흩어진 메모로 주간보고 초안을 뽑아 드릴게요.",
       "desc": "주간보고 양식과 규칙을 '틀'로 저장해 두고, 메모만 넣으면 같은 모양의 초안이 나오게 만들어요.",
