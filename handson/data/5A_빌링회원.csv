@@ -1,0 +1,8 @@
+﻿회원ID,회원명,도메인,기회ID,사업자번호,상태
+M-201,가상물류(주),gasang-logis.example,O-101,101-00-00001,정상
+M-202,가상바이오,gasang-bio.example,,101-00-00002,정상
+M-203,가상리테일,gasang-retail.example,O-103,101-00-00003,정상
+M-204,㈜가상게임즈,gasang-games.example,O-104,101-00-00004,정상
+M-205,가상미디어,gasang-media.example,O-105,101-00-00005,정상
+M-206,가상에듀,gasang-edu.example,,101-00-00006,정상
+M-207,가상시청,gasang-city.example,O-107,101-00-00007,정상

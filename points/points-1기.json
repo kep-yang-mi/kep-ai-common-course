@@ -1,0 +1,165 @@
+{
+  "version": "0.5",
+  "cohort": "1기",
+  "updated": "2026-11-27",
+  "status": "초안(양 님 결재 전)",
+  "ssot": "태스크 정본은 핸즈온 /mnt/project-files/handson/missions.json(11/27 양 님). 이 파일은 미션 id별 포인트만 붙인다. 태스크를 여기서 임의로 더하지 않는다.",
+  "currency": "P",
+  "pointsPerTicket": 10,
+  "sessions": [
+    {
+      "date": "2026-12-10",
+      "participants": 100
+    },
+    {
+      "date": "2026-12-15",
+      "participants": 100
+    }
+  ],
+  "aggregation": "회차별 집계(팀 순위도 회차별). 합산하지 않음",
+  "rules": {
+    "retryRate": [
+      1,
+      0.7,
+      0.5
+    ],
+    "retryNote": "2차 70%는 CEO 보고안, 3차 이후 50%는 추측",
+    "bestOnly": true,
+    "speedBonus": false,
+    "realPersonalDataScore": 0,
+    "awardOn": "시트가 판정한 뒤(제출 즉시 아님)",
+    "facilitatorScoring": "없음"
+  },
+  "tasks": [
+    {
+      "id": "m0",
+      "title": "내 AI에 회사 규칙 넣기 (Rules.md 셋팅)",
+      "stars": 1,
+      "points": 10,
+      "basic": true,
+      "verify": "키워드 비교: 답 첫 줄에 '회사'와 '계정'이 모두 있으면 인정(m0_q1, 핸즈온 제안)"
+    },
+    {
+      "id": "m1",
+      "title": "아침 기사 브리핑을 한 번에 받아내기",
+      "stars": 1,
+      "points": 10,
+      "verify": "정답 대조(m1_q1)"
+    },
+    {
+      "id": "m2",
+      "title": "메모로 주간보고 자동 초안 만들기",
+      "stars": 2,
+      "points": 20,
+      "verify": "정답 대조 m2_q1 10 + 캡처 링크 m2_q2 10"
+    },
+    {
+      "id": "m3",
+      "title": "세 장의 계약 대장을 하나로, 만료 임박 건 찾기",
+      "stars": 3,
+      "points": 40,
+      "party": true,
+      "verify": "정답 대조 m3_q1·m3_q2 각 20"
+    },
+    {
+      "id": "m4",
+      "title": "어디까지 맡길까: 위임 카드와 숨은 지시",
+      "stars": 2,
+      "points": 20,
+      "party": true,
+      "verify": "정답 대조 m4_q1~q3 각 5 + Cheat Sheet 링크 m4_q4 5"
+    },
+    {
+      "id": "m5",
+      "title": "최고 난도: 다섯 장의 표를 이어 환불 대상 찾기",
+      "points": 1000,
+      "form": "개인 또는 파티",
+      "minutes": 60,
+      "verify": "m5_q1(환불 총액)·m5_q2(거래처코드) 둘 다 맞아야 1000P. 회차별 변형 정답(12/10=A, 12/15=B)",
+      "allOrNothing": true
+    }
+  ],
+  "lottery": {
+    "budgetKRW": 3000000,
+    "basis": "CEO 보고안 응모권 추첨 300만 원(11/27 양 님 결정)",
+    "small": {
+      "name": "잔잔바리",
+      "when": [
+        "회차 당일 12:00",
+        "회차 당일 13:00"
+      ],
+      "pool": "그 회차 참가자 중 응모권 1장 이상",
+      "weighting": "같은 확률",
+      "limit": "하루 1인 1당첨",
+      "prizesPerRound": [
+        {
+          "rank": "A",
+          "item": "커피 쿠폰",
+          "unitKRW": 10000,
+          "count": 30
+        }
+      ],
+      "budgetKRW": 1200000
+    },
+    "final": {
+      "name": "최종",
+      "when": "12/15 회차가 끝난 뒤 한 번",
+      "pool": "두 회차 참가자 전체",
+      "weighting": "응모권 장수만큼(m5 달성자는 100장 이상)",
+      "limit": "1인 1당첨",
+      "prizes": [
+        {
+          "rank": "1등",
+          "item": "전자기기",
+          "unitKRW": 500000,
+          "count": 1
+        },
+        {
+          "rank": "2등",
+          "item": "상품권",
+          "unitKRW": 200000,
+          "count": 3
+        },
+        {
+          "rank": "3등",
+          "item": "모바일 상품권",
+          "unitKRW": 50000,
+          "count": 14
+        }
+      ],
+      "budgetKRW": 1800000
+    },
+    "note": "단가·품목·인원 추정, 결재 대상"
+  },
+  "sheetApi": {
+    "note": "선택. 운영 시트 웹 앱 주소?type=tasks / ?type=teams. 개인 점수는 내보내지 않음. 제출은 tasks[].submitUrl(미리 선택된 구글 폼)"
+  },
+  "thresholdRewards": {
+    "budgetKRW": 4000000,
+    "basis": "CEO 보고안 유지(11/27 양 님 결정)",
+    "tiers": [
+      {
+        "tier": "골드",
+        "minPoints": 100,
+        "item": "모바일 상품권 또는 굿즈",
+        "unitKRW": 50000,
+        "cap": 20
+      },
+      {
+        "tier": "실버",
+        "minPoints": 60,
+        "item": "모바일 상품권 또는 굿즈",
+        "unitKRW": 20000,
+        "cap": 100
+      },
+      {
+        "tier": "브론즈",
+        "minPoints": 30,
+        "item": "커피·음료 쿠폰",
+        "unitKRW": 5000,
+        "cap": 200
+      }
+    ],
+    "note": "구간 P는 새 배점(기본 5미션 100P, m5 1000P)에 맞춘 제안값. 1인 최고 티어 1개, 상한 초과 시 한 단계 아래"
+  }
+}

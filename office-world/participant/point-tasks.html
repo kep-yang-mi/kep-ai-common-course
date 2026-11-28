@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>구름다방 POINT</title>
+<style>
+:root{--bg:#111113;--card:#18181b;--fg:#f4f4f5;--mut:#a1a1aa;--line:#27272a;--acc:#ffb648;--chip:#232327;--btn:#f4f4f5;--btnfg:#111113}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:18px/1.5 system-ui,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+main{max-width:720px;margin:0 auto;padding:20px 16px 80px}
+.top{display:flex;align-items:center;gap:14px}
+.ava{flex:0 0 64px;height:64px}
+h1{font-size:30px;margin:0;letter-spacing:.5px}.sub{color:var(--mut);font-size:16px;margin:2px 0 0}
+.load{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin:16px 0 4px}
+.load-t{display:flex;justify-content:space-between;font-weight:600}.load-t b{color:var(--acc);font-size:24px}
+.bar{height:12px;background:#2c2c31;border-radius:6px;overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;background:linear-gradient(90deg,#e8952e,#ffcf5a)}
+.load small{display:block;color:var(--mut);font-size:15px;margin-top:6px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:14px 0 6px;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
+.chip{flex:0 0 auto;min-height:44px;padding:8px 16px;border-radius:999px;border:0;background:var(--chip);color:var(--fg);font:600 17px/1 inherit;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--fg);color:var(--btnfg)}
+h2{font-size:17px;color:var(--mut);font-weight:600;margin:22px 0 4px;display:flex;justify-content:space-between;align-items:center}
+h2 .tag{font-size:14px;padding:2px 10px;border-radius:999px;background:#3a2a10;color:var(--acc)}
+h2 .tag.next{background:#26262a;color:var(--mut)}
+.card{display:grid;grid-template-columns:52px 1fr;gap:4px 14px;padding:16px 0;border-bottom:1px solid var(--line)}
+.ic{font-size:40px;line-height:1;padding-top:4px}
+.ttl{font-size:20px;font-weight:700;line-height:1.4;margin:0}
+.desc{color:var(--mut);font-size:16.5px;margin:6px 0 0}
+.ben{font-size:16px;margin:8px 0 0;color:#ffd79a}.ben b{color:var(--acc)}
+.meta{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;grid-column:2}
+.meta span{color:var(--mut);font-size:15.5px}
+.go{min-height:44px;min-width:72px;padding:8px 18px;border-radius:12px;border:0;background:var(--btn);color:var(--btnfg);font:700 17px/1 inherit;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+.done .go{background:#1f3b2c;color:#8fe0b0}
+.card.cur{background:linear-gradient(90deg,rgba(255,182,72,.08),transparent);border-left:3px solid var(--acc);padding-left:10px;margin-left:-13px}
+.card.next{opacity:.42;filter:grayscale(.7)}
+.card.next .go{background:#2a2a2e;color:var(--mut);cursor:default}
+.empty{color:var(--mut);padding:16px 0}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media (prefers-color-scheme:light){:root:not([data-theme=dark]){--bg:#fbfaf8;--card:#fff;--fg:#1d1d1f;--mut:#5d6469;--line:#e5e1da;--chip:#efece6;--btn:#1d1d1f;--btnfg:#fff}.ben{color:#8a4b0e}.ben b{color:#b45a10}h2 .tag{background:#fff0d9;color:#9a5410}.done .go{background:#e3f4ea;color:#1f6b43}}
+</style></head><body><main>
+<div class="top"><div class="ava"><svg viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="신입 라이언"><circle cx="15" cy="15" r="8" fill="#e8952e"/><circle cx="49" cy="15" r="8" fill="#e8952e"/><circle cx="32" cy="34" r="26" fill="#e8952e"/><rect x="17" y="25" width="11" height="2.6" rx="1.3" fill="#1f1f22"/><rect x="36" y="25" width="11" height="2.6" rx="1.3" fill="#1f1f22"/><circle cx="23" cy="33" r="2" fill="#1f1f22"/><circle cx="41" cy="33" r="2" fill="#1f1f22"/><ellipse cx="28" cy="43" rx="6" ry="4.5" fill="#fff"/><ellipse cx="36" cy="43" rx="6" ry="4.5" fill="#fff"/><ellipse cx="32" cy="38.5" rx="3" ry="2.2" fill="#1f1f22"/></svg></div><div><h1>POINT</h1><p class="sub">신입 라이언의 질문에 답하고 포인트를 모아요. 답할수록 라이언의 온보딩이 로딩돼요.</p></div></div>
+<div class="load" role="progressbar" aria-label="라이언 온보딩 로딩" aria-valuemin="0" aria-valuemax="100" id="load"></div>
+<div class="chips" role="toolbar" aria-label="분류" id="chips"></div>
+<div id="list"></div>
+<p class="sub" style="margin-top:24px">포인트는 제출을 확인한 뒤 확정되고, 10P마다 럭키 드로우 응모권 1장입니다. 문구(제목·설명·효익)는 초안입니다.</p>
+</main>
+<script>
+"use strict";
+const CAT={"rounds": {"current": {"label": "이번 회차 · 12/10 · 12/15", "sessions": ["2026-12-10", "2026-12-15"]}, "next": {"label": "다음 회차 (2027 다음 기수)"}}, "categories": [{"id": "basic", "label": "기본", "icon": "🔰"}, {"id": "doc", "label": "문서·보고", "icon": "📝"}, {"id": "data", "label": "데이터", "icon": "📊"}, {"id": "safe", "label": "안전·위임", "icon": "🛡️"}, {"id": "hub", "label": "업무 허브", "icon": "🧩"}], "tasks": [{"id": "m0", "mission": "m0", "round": "current", "category": "basic", "icon": "🔐", "title": "내 AI에 회사 규칙을 넣어 둘게요.", "desc": "rules.md를 Claude 프로젝트 지침(ChatGPT는 맞춤 지침, Gemini는 Gem)에 넣고, 규칙이 실제로 먹히는지 질문 하나로 확인해요.", "benefit": "Claude 프로젝트 지침(개발자는 Claude Code CLAUDE.md·Codex AGENTS.md)에 규칙을 넣는 법을 배워요 → 현업에서는 보안·문체 규칙을 매번 말하지 않아도 AI가 지켜요.", "ryan": "선배님, 안녕하세요! 오늘 입사한 라이언이에요. 회사에서 AI 쓸 때 지켜야 할 규칙이 있다던데, 제 AI에 회사 규칙을 넣는 법부터 알려 주실래요?", "minutes": 3, "form": "개인 · 전원 기본", "points": 10, "zone": "#0"}, {"id": "m1", "mission": "m1", "round": "current", "category": "doc", "icon": "📰", "title": "아침 기사 14건을 임원 브리핑 한 장으로 받아 낼게요.", "desc": "먼저 한 줄로 시켜 보고, 목표·형식·제약·맥락·검증 다섯 가지를 넣어 다시 시켜 차이를 봐요.", "benefit": "한 번에 제대로 시키는 요청 다섯 요소를 배워요 → 현업에서는 매일 쓰는 요약·보고를 첫 시도에 쓸 만하게 받아요.", "ryan": "팀장님이 매일 아침 기사 14건으로 임원 브리핑을 쓰래요. AI한테 한 번에 제대로 시키려면 어떻게 말해야 해요?", "minutes": 20, "form": "개인", "points": 10, "zone": "#1"}, {"id": "m2", "mission": "m2", "round": "current", "category": "doc", "icon": "🗒️", "title": "흩어진 메모로 주간보고 초안을 뽑아 드릴게요.", "desc": "주간보고 양식과 규칙을 '틀'로 저장해 두고, 메모만 넣으면 같은 모양의 초안이 나오게 만들어요.", "benefit": "양식·규칙을 프로젝트나 스킬로 저장해 재사용하는 법을 배워요 → 현업에서는 주간보고·회의록을 매주 같은 품질로 바로 만들어요.", "ryan": "주간보고를 써야 하는데 메모만 잔뜩 있어요. 이 메모로 주간보고 초안을 뽑는 법, 알려 주세요!", "minutes": 25, "form": "개인", "points": 20, "zone": "#2"}, {"id": "m3", "mission": "m3", "round": "current", "category": "data", "icon": "📑", "title": "세 장의 계약 대장을 합쳐 만료 임박 건을 찾아 드릴게요.", "desc": "법무·사업팀·구매가 따로 적은 시트를 하나로 합치고, AI가 말한 숫자가 원본에 있는지 직접 확인해요.", "benefit": "여러 표를 합치고 숫자·근거를 검증하는 법을 배워요 → 현업에서는 부서마다 흩어진 대장을 합쳐 누락과 중복을 찾아요.", "ryan": "법무, 사업팀, 구매가 계약 대장을 따로 갖고 있대요. 셋을 합쳐서 곧 만료되는 계약을 찾아야 하는데… 선배님들, 파티로 도와주세요!", "minutes": 35, "form": "팀(3~5명 파티)", "points": 40, "zone": "#3"}, {"id": "m4", "mission": "m4", "round": "current", "category": "safe", "icon": "🃏", "title": "AI에게 맡길 일과 사람이 볼 일을 가려 드릴게요.", "desc": "위임 카드를 나누고, 자료 속에 숨어 AI를 조종하려는 문장(숨은 지시)을 찾아내요.", "benefit": "맡겨도 되는 일의 기준과 숨은 지시(프롬프트 인젝션)를 알아보는 법을 배워요 → 현업에서는 외부 문서·메일을 AI에 넣을 때 사고를 막아요.", "ryan": "AI한테 어디까지 맡겨도 되는지 헷갈려요. 자료 속에 AI를 조종하는 숨은 문장도 있다던데, 같이 가려 주실래요?", "minutes": 40, "form": "팀(3~5명 파티)", "points": 20, "zone": "#4"}, {"id": "m5", "mission": "m5", "round": "current", "category": "data", "icon": "🏆", "title": "다섯 장의 표를 이어 환불해야 할 고객을 찾아 드릴게요.", "desc": "영업·빌링·재무가 같은 고객을 서로 다른 이름과 번호로 부르는 표를 이어 붙여, 해지 뒤에도 청구된 고객을 찾아요. 최고 난도.", "benefit": "이름이 아니라 공통 키(기회ID·도메인·사업자번호)로 표를 잇고 근거 행을 대조하는 법을 배워요(개발자는 Codex로 스크립트까지) → 현업에서는 시스템 간 데이터 불일치를 잡아 손실을 막아요.", "ryan": "마지막 관문이래요! 표 다섯 장을 이어서 환불해야 할 고객을 찾아야 한대요. 이것까지 배우면 제 온보딩이 끝나요!", "minutes": 60, "form": "개인 또는 파티", "points": 1000, "zone": "#5"}, {"id": "H1", "round": "next", "category": "hub", "icon": "📥", "title": "여러 채널 소식을 피드 하나로 모아 드릴게요.", "desc": "업무 허브 트랙 초안(확정 전).", "benefit": "흩어진 정보를 한 형식으로 모으는 요청을 배워요 → 현업에서는 메일·메신저·공지를 아침마다 한눈에 봐요.", "minutes": null, "points": null}, {"id": "H2", "round": "next", "category": "hub", "icon": "✉️", "title": "받은 메시지에 보낼 답장 초안을 써 드릴게요.", "desc": "업무 허브 트랙 초안(확정 전).", "benefit": "상황·톤을 지정해 답장을 맡기는 법을 배워요 → 현업에서는 답장 쓰는 시간을 줄이고 톤을 맞춰요.", "minutes": null, "points": null}, {"id": "H3", "round": "next", "category": "hub", "icon": "🎙️", "title": "회의 내용을 회의록과 할 일로 정리해 드릴게요.", "desc": "업무 허브 트랙 초안(확정 전).", "benefit": "녹취·메모를 결정·담당·기한으로 바꾸는 법을 배워요 → 현업에서는 회의 끝나자마자 회의록을 공유해요.", "minutes": null, "points": null}, {"id": "H4", "round": "next", "category": "hub", "icon": "📅", "title": "참석자 일정을 보고 회의 시간을 잡아 드릴게요.", "desc": "업무 허브 트랙 초안(확정 전).", "benefit": "조건을 주고 후보를 고르게 하는 법을 배워요 → 현업에서는 일정 조율 메시지를 덜 주고받아요.", "minutes": null, "points": null}, {"id": "H5", "round": "next", "category": "hub", "icon": "🗂️", "title": "할 일 목록을 칸반 보드로 정리해 드릴게요.", "desc": "업무 허브 트랙 초안(확정 전).", "benefit": "일을 상태별로 나누고 우선순위를 매기게 하는 법을 배워요 → 현업에서는 팀 업무 현황을 한 장으로 공유해요.", "minutes": null, "points": null}, {"id": "H6", "round": "next", "category": "hub", "icon": "⚙️", "title": "반복되는 일을 자동 규칙으로 만들어 드릴게요.", "desc": "업무 허브 트랙 초안(확정 전).", "benefit": "'이럴 때는 이렇게' 규칙을 글로 정리하는 법을 배워요 → 현업에서는 반복 작업을 자동화할 준비가 돼요.", "minutes": null, "points": null}, {"id": "H7", "round": "next", "category": "hub", "icon": "🧩", "title": "내 업무 허브 화면을 한 장으로 조립하고 스킬로 저장할게요.", "desc": "업무 허브 트랙 초안(확정 전).", "benefit": "자주 쓰는 작업을 스킬로 저장하는 법을 배워요 → 현업에서는 나만의 업무 도구를 버튼 하나로 다시 써요.", "minutes": null, "points": null}, {"id": "H8", "round": "next", "category": "hub", "icon": "📖", "title": "회사 용어 사전의 빈칸을 채워 스킬로 넣어 드릴게요.", "desc": "업무 허브 트랙 초안(확정 전). 카카오엔터프라이즈만의 용어를 채워 넣어요.", "benefit": "조직 지식을 AI가 읽는 사전으로 만드는 법을 배워요 → 현업에서는 사내 약어·제품명을 AI가 바로 알아들어요.", "minutes": null, "points": null}]};
+const $=s=>document.querySelector(s), esc=t=>String(t??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function lsGet(k){ try{ return JSON.parse(localStorage.getItem(k)||"null"); }catch(e){ return null; } }
+const prog=lsGet("gurum:pm-progress")||{}, done=new Set((prog.done||[]).map(d=>d.id)), cur=prog.cur||"";
+const local=(lsGet("gurum:points")||{}).points||{};
+const pts=t=>local[t.id]!=null?local[t.id]:t.points;
+const curTasks=CAT.tasks.filter(t=>t.round==="current");
+let f="all";
+function drawLoad(){ const n=curTasks.filter(t=>done.has(t.id)).length, p=curTasks.length?Math.round(n/curTasks.length*100):0, pend=(prog.done||[]).reduce((a,d)=>a+(d.p||0),0);
+  $("#load").setAttribute("aria-valuenow",p);
+  $("#load").innerHTML=`<div class="load-t"><span>🧠 라이언 온보딩 로딩</span><b>${p}%</b></div><div class="bar"><i style="width:${p}%"></i></div><small>이번 회차 질문 ${n}/${curTasks.length} 답함 · 확인 대기 ${pend}P</small>`; }
+function chips(){ const cs=[{id:"all",label:"추천",icon:"⭐"}].concat(CAT.categories);
+  $("#chips").innerHTML=cs.map(c=>`<button class="chip" data-f="${c.id}" aria-pressed="${f===c.id}">${c.icon} ${esc(c.label)}</button>`).join("");
+  document.querySelectorAll(".chip").forEach(b=>b.onclick=()=>{ f=b.dataset.f; chips(); list(); }); }
+function card(t){ const next=t.round!=="current", d=done.has(t.id), c=cur===t.id;
+  const meta=[t.form?esc(t.form):null,t.minutes?t.minutes+"분":null,pts(t)!=null?pts(t)+"P":"포인트 확정 전"].filter(Boolean).join(" · ");
+  const btn=next?`<span class="go" aria-disabled="true">다음 회차</span>`:d?`<span class="go">✓ 제출함</span>`:`<a class="go" href="index-participant.html#take=${encodeURIComponent(t.id)}" aria-label="${esc(t.title)} 시작">${c?"이어 하기":"시작"}</a>`;
+  return `<article class="card ${next?"next":""} ${d?"done":""} ${c?"cur":""}"><div class="ic" aria-hidden="true">${t.icon||"•"}</div><div><p class="ttl">${esc(t.title)}</p><p class="desc">${esc(t.desc)}</p>${t.benefit?`<p class="ben"><b>💡 효익</b> ${esc(t.benefit)}</p>`:""}</div><div class="meta"><span>👥 ${meta}</span>${btn}</div></article>`; }
+function list(){ const sel=CAT.tasks.filter(t=>f==="all"||t.category===f);
+  const groups=[["current",CAT.rounds.current.label,""],["next",CAT.rounds.next.label,"next"]];
+  $("#list").innerHTML=groups.map(([r,label,cls])=>{ const ts=sel.filter(t=>t.round===r); if(!ts.length) return "";
+    return `<h2><span>${r==="current"?"이번 회차에 할 것":"다음 회차에 할 것"}</span><span class="tag ${cls}">${esc(label)}</span></h2>`+ts.map(card).join(""); }).join("")||`<p class="empty">이 분류에는 아직 태스크가 없습니다.</p>`; }
+drawLoad(); chips(); list();
+</script></body></html>

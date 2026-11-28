@@ -1,0 +1,1577 @@
+<!doctype html><html><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"></head><body><title>구름다방 그레이박스</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* 레이아웃: 왼쪽 3D 스테이지(작업대) + 오른쪽 탭 패널. 회색 그레이박스와 어울리는 차가운 회색 + 카메라 주황 포인트 */
+:root{
+  --bg:#eceeef; --panel:#f7f8f8; --line:#d3d6d8; --fg:#1f2326; --fg-2:#5d6469; --accent:#d06a2c; --accent-fg:#fff; --mark:#e5322d; --cam:#d06a2c;
+  --ok:#2f7d55; --warn:#a8641b; --chip:#e3e6e8;
+  --map-bg:#f3f4f4; --map-wall:#2c3135; --map-core:#9aa1a6; --map-furn:#c5cacd; --map-wood:#d9c9b4; --map-terr:#dfe3d6;
+  --f-ui:"IBM Plex Sans KR",system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif; --f-mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+  --r:6px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#16191b; --panel:#1e2225; --line:#33393d; --fg:#e6e9eb; --fg-2:#9aa3a9; --accent:#e5803f; --accent-fg:#1a1205; --mark:#ff5a52; --cam:#f08a46;
+  --ok:#5fbf8a; --warn:#e0a35a; --chip:#2a3034;
+  --map-bg:#1b1f22; --map-wall:#e6e9eb; --map-core:#5c656b; --map-furn:#3c4448; --map-wood:#6b5a45; --map-terr:#2f3a2c; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#16191b; --panel:#1e2225; --line:#33393d; --fg:#e6e9eb; --fg-2:#9aa3a9; --accent:#e5803f; --accent-fg:#1a1205; --mark:#ff5a52; --cam:#f08a46;
+  --ok:#5fbf8a; --warn:#e0a35a; --chip:#2a3034;
+  --map-bg:#1b1f22; --map-wall:#e6e9eb; --map-core:#5c656b; --map-furn:#3c4448; --map-wood:#6b5a45; --map-terr:#2f3a2c; color-scheme:dark}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-ui);font-size:14px;line-height:1.5;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:14px 24px}
+h1{font-size:17px;font-weight:600;margin:0;letter-spacing:-.01em}
+h4{margin:18px 0 8px;font-size:13px;color:var(--fg-2);font-weight:600;letter-spacing:.02em}
+h4 small{font-weight:400;margin-left:6px}
+header{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+header p{margin:0;color:var(--fg-2);font-size:12.5px}
+.app{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(320px,1fr);gap:16px;align-items:start}
+@media (max-width:900px){.app{grid-template-columns:minmax(0,1fr)}}
+button,select,input,textarea{font:inherit;color:inherit}
+button{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:6px 11px;cursor:pointer;min-height:34px}
+button:hover{border-color:var(--fg-2)}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+button[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+button:disabled{opacity:.45;cursor:not-allowed}
+button.primary{background:var(--accent);color:var(--accent-fg);border-color:var(--accent);font-weight:500}
+select,input[type=text],textarea{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:6px 8px;min-height:34px}
+.left{min-width:0}
+#stage{width:100%}
+#frame{position:relative;margin:0 auto;background:#ccc;border-radius:var(--r);overflow:hidden;box-shadow:0 0 0 1px var(--line)}
+#frame canvas#gl{display:block}
+#mk{position:absolute;inset:0;pointer-events:none}
+#mk.on{pointer-events:auto;cursor:crosshair}
+#ovImg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;max-width:none}
+.hud{position:absolute;left:8px;top:8px;display:flex;gap:6px;flex-wrap:wrap;max-width:calc(100% - 16px)}
+.hud button{background:rgba(20,22,24,.72);color:#fff;border-color:transparent;font-size:12.5px;min-height:30px;padding:4px 10px;backdrop-filter:blur(4px)}
+.hud button:hover{background:rgba(20,22,24,.9)}
+.hud .tag{background:rgba(20,22,24,.72);color:#fff;border-radius:var(--r);padding:5px 10px;font-size:12.5px}
+.help{position:absolute;left:8px;bottom:8px;background:rgba(20,22,24,.72);color:#e9e9e9;border-radius:var(--r);padding:5px 9px;font-size:11.5px;max-width:calc(100% - 16px);pointer-events:none}
+#ctx{position:absolute;z-index:5;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:4px;display:grid;min-width:180px;box-shadow:0 6px 18px rgba(0,0,0,.18)}
+#ctx button{border:0;text-align:left;background:transparent}
+#ctx button:hover{background:var(--chip)}
+.tools{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;align-items:center}
+.pad{display:grid;grid-template-columns:repeat(5,minmax(44px,1fr));gap:6px;margin-top:10px;max-width:420px}
+.small{font-size:12px;color:var(--fg-2)}
+#info{font-family:var(--f-mono);font-size:12px;color:var(--fg-2);margin-top:8px;font-variant-numeric:tabular-nums}
+.bar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px;padding:8px;border:1px dashed var(--mark);border-radius:var(--r)}
+.bar input[type=text]{flex:1;min-width:160px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;min-width:0}
+[role=tablist]{display:flex;flex-wrap:wrap;gap:2px;padding:6px 6px 0;border-bottom:1px solid var(--line)}
+[role=tab]{border:0;background:transparent;border-bottom:2px solid transparent;border-radius:0;padding:8px 10px;color:var(--fg-2)}
+[role=tab][aria-selected="true"]{color:var(--fg);border-bottom-color:var(--accent);font-weight:600}
+[role=tabpanel]{padding:4px 14px 16px;max-height:calc(100vh - 140px);overflow:auto}
+@media (max-width:900px){[role=tabpanel]{max-height:none}}
+.angs{display:grid;gap:6px}
+.ang{display:flex;gap:6px;align-items:stretch}
+.ang-main{flex:1;display:grid;grid-template-columns:52px 1fr;column-gap:8px;text-align:left;padding:7px 10px}
+.ang-main b{font-family:var(--f-mono);font-size:12.5px;grid-row:span 2;align-self:center}
+.ang-main small{color:var(--fg-2);font-size:11.5px}
+.ang.on .ang-main{border-color:var(--accent);box-shadow:inset 3px 0 0 var(--accent)}
+.mini-btn{font-size:12px;padding:4px 8px}
+.empty{color:var(--fg-2);font-size:13px;background:var(--bg);border-radius:var(--r);padding:12px}
+.sl{display:grid;grid-template-columns:84px 1fr 72px;align-items:center;gap:10px;margin:6px 0}
+.sl output{font-family:var(--f-mono);font-size:12px;text-align:right;font-variant-numeric:tabular-nums}
+input[type=range]{accent-color:var(--accent);width:100%}
+.card{border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-top:12px;background:var(--bg)}
+.card h5{margin:0 0 6px;font-size:13px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.chip{display:inline-flex;align-items:center;gap:6px;border-radius:999px;font-size:12.5px;padding:4px 10px;min-height:30px}
+.chip i{width:9px;height:9px;border-radius:50%;display:inline-block}
+.chip small{color:var(--fg-2)}
+.chip.on{border:2px solid var(--fg)}
+.seg{display:inline-flex;gap:10px;flex-wrap:wrap;font-size:12.5px}
+#mini{width:100%;height:240px;display:block;border:1px solid var(--line);border-radius:var(--r);touch-action:none;cursor:crosshair;background:var(--map-bg)}
+.cut,.ref,.mark{border:1px solid var(--line);border-radius:8px;padding:8px;margin:10px 0 0;background:var(--bg)}
+.cut .pair{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.cut img,.ref img,.mark img{width:100%;border-radius:4px;display:block;background:#bbb}
+.drop{display:grid;place-items:center;border:1px dashed var(--line);border-radius:4px;color:var(--fg-2);font-size:12.5px;cursor:pointer;min-height:80px}
+figcaption{margin:6px 0;font-size:13px;display:flex;flex-wrap:wrap;gap:6px;align-items:baseline}
+figcaption small,.mark small{color:var(--fg-2);font-size:11.5px;width:100%}
+.row{display:flex;gap:6px;flex-wrap:wrap}
+.row button{font-size:12.5px;padding:4px 9px;min-height:30px}
+.pill{font-size:11px;border-radius:999px;padding:1px 8px;background:var(--chip);color:var(--fg-2);white-space:nowrap}
+.pill.ok{color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,transparent)}
+.pill.warn{color:var(--warn);background:color-mix(in srgb,var(--warn) 14%,transparent)}
+#tab-refs .list{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.ref{margin:0}
+.refimg{padding:0;border:0;position:relative;display:block;width:100%;background:none}
+.refimg img{aspect-ratio:3/4;object-fit:cover}
+.refimg span{position:absolute;left:6px;top:6px;background:rgba(20,22,24,.75);color:#fff;font-family:var(--f-mono);font-size:11px;border-radius:4px;padding:1px 6px}
+.mark{display:grid;grid-template-columns:140px 1fr;gap:10px}
+.mark p{margin:4px 0}
+.planthumb{width:100%;border-radius:4px}
+.tablewrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:12.5px;margin-top:10px}
+th,td{border-bottom:1px solid var(--line);padding:7px 6px;text-align:left;vertical-align:top}
+th{color:var(--fg-2);font-weight:500}
+td.num{font-family:var(--f-mono);font-size:12px;white-space:nowrap}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom,0px));background:var(--fg);color:var(--bg);padding:9px 14px;border-radius:var(--r);z-index:20;max-width:min(560px,calc(100% - 32px));font-size:13px}
+.dlg{position:fixed;inset:0;background:rgba(0,0,0,.35);display:grid;place-items:center;z-index:15;padding:16px}
+.dlg>div{background:var(--panel);border-radius:10px;padding:16px;width:min(420px,100%);display:grid;gap:10px}
+#big img{max-height:90vh;width:auto;max-width:100%;border-radius:8px}
+.radio{display:inline-flex;gap:6px;align-items:center;margin-left:auto}
+.radio input{width:80px}
+.aiout img{width:100%;border-radius:6px;margin-top:8px}
+.err{color:var(--mark)}
+code{font-family:var(--f-mono);font-size:11.5px}
+#camVal{width:100%;font-family:var(--f-mono);font-size:11px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<header>
+  <h1>구름다방 채색 세트</h1>
+  <p>카카오엔터프라이즈 7층 · 도면 + 실사 15장 기준 · IMG_3755 사진의 색과 재질을 반영한 3D 세트</p>
+</header>
+
+<div class="app">
+  <section class="left">
+    <div id="stage">
+      <div id="frame">
+        <img id="ovImg" alt="기준 실사 겹쳐보기" hidden>
+        <canvas id="mk"></canvas>
+        <div class="hud">
+          <span class="tag" id="curName">C-01</span>
+          <button id="btnCut">복사 · 컷 보관함에 저장</button>
+          <button id="btnAddAngle">기본 앵글로 추가</button>
+        </div>
+        <div class="help">드래그: 둘러보기 · 휠: 앞뒤 · 오른쪽 드래그: 평행 이동 · W/S/A/D 이동 · 오른쪽 클릭: 이미지 복사</div>
+        <div id="ctx" hidden><button data-act="copy">이미지 복사</button><button data-act="png">PNG 내려받기</button><button data-act="cut">복사 · 컷 보관함에 저장</button></div>
+      </div>
+    </div>
+    <div class="tools">
+      <button id="btnOverlay" aria-pressed="false">원본 겹쳐보기</button>
+      <span id="ovOpWrap" hidden><input id="ovOp" type="range" min="0.1" max="0.9" step="0.05" value="0.5" aria-label="겹쳐보기 투명도" style="width:110px;vertical-align:middle"></span>
+      <button data-tg="ceiling" aria-pressed="true">천장</button>
+      <button data-tg="glass" aria-pressed="true">유리</button>
+      <button data-tg="edges" aria-pressed="true">윤곽선</button>
+      <button data-tg="tex" aria-pressed="true">질감</button>
+      <button data-tg="clay" aria-pressed="false">단색</button>
+      <button data-tg="people" aria-pressed="true">인물</button>
+      <button id="btnMark" aria-pressed="false">마크업</button>
+      <span class="radio"><button id="radioBtn" aria-pressed="false">▶ 구름다방 음악</button><input id="radioVol" type="range" min="0" max="1" step="0.05" value="0.5" aria-label="음악 볼륨"><button id="vjPlay" disabled>▶ 나레이션</button></span>
+    </div>
+    <div class="bar" id="markBar" hidden>
+      <span class="small">3D 화면 위에 빨간 펜으로 그리세요</span>
+      <input type="text" id="markNote" placeholder="무엇을 고칠지 한 줄 (예: 메뉴판을 30cm 낮게)">
+      <button id="markUndo">한 획 지우기</button><button class="primary" id="markSave">수정 요청으로 저장</button>
+    </div>
+    <div class="pad">
+      <button data-mv="tl" aria-label="왼쪽으로 돌기">↺</button><button data-mv="f" aria-label="앞으로">▲</button><button data-mv="tr" aria-label="오른쪽으로 돌기">↻</button><button data-mv="u">위</button><button data-mv="pu">고개↑</button>
+      <button data-mv="l" aria-label="왼쪽으로">◀</button><button data-mv="b" aria-label="뒤로">▼</button><button data-mv="r" aria-label="오른쪽으로">▶</button><button data-mv="d">아래</button><button data-mv="pd">고개↓</button>
+    </div>
+    <div class="tools">
+      <label class="small" for="step">한 번에</label>
+      <select id="step"><option value="0.1">10 cm</option><option value="0.3" selected>30 cm</option><option value="1">1 m</option><option value="3">3 m</option></select>
+      <button id="lookAround" aria-pressed="false">제자리 둘러보기</button>
+      <label class="small" for="aspect">화면비</label>
+      <select id="aspect"><option>4:3</option><option>3:4</option><option>16:9</option><option>9:16</option><option>1:1</option></select>
+      <label class="small" for="scale">저장 크기</label>
+      <select id="scale"><option value="1">기본</option><option value="2">2배</option></select>
+      <button id="btnCopy">이미지 복사</button><button id="btnPNG">PNG 저장</button>
+    </div>
+    <div id="info"></div>
+    <p class="small">키보드: W·S 앞뒤, A·D 옆, Q·E 돌기, R·F 높이, 화살표 고개. Shift를 누르면 3배.</p>
+  </section>
+
+  <section class="panel">
+    <div role="tablist" aria-label="관리">
+      <button role="tab" id="t-angles" aria-controls="tab-angles" aria-selected="true">앵글</button>
+      <button role="tab" id="t-cam" aria-controls="tab-cam" aria-selected="false">카메라·인물 배치</button>
+      <button role="tab" id="t-cuts" aria-controls="tab-cuts" aria-selected="false">컷 보관함</button>
+      <button role="tab" id="t-marks" aria-controls="tab-marks" aria-selected="false">수정 요청</button>
+      <button role="tab" id="t-refs" aria-controls="tab-refs" aria-selected="false">기준 이미지</button>
+      <button role="tab" id="t-dims" aria-controls="tab-dims" aria-selected="false">치수·근거</button>
+      <button role="tab" id="t-ai" aria-controls="tab-ai" aria-selected="false">AI 연동</button>
+    </div>
+    <div role="tabpanel" id="tab-angles"><p class="small" id="storeNote">저장소 연결 중…</p><div class="list"></div></div>
+    <div role="tabpanel" id="tab-cam" hidden>
+      <div class="card">
+        <h5>카메라</h5>
+        <div class="sl"><label for="sCamH">카메라 높이</label><input id="sCamH" type="range" min="0.2" max="40" step="0.01"><output id="vCamH"></output></div>
+        <div class="sl"><label for="sTgtH">보는 높이</label><input id="sTgtH" type="range" min="-5" max="12" step="0.01"><output id="vTgtH"></output></div>
+        <div class="sl"><label for="sMM">렌즈</label><input id="sMM" type="range" min="12" max="120" step="1"><output id="vMM"></output></div>
+        <div class="sl"><label for="sShift">세로 시프트</label><input id="sShift" type="range" min="-0.5" max="0.5" step="0.01"><output id="vShift"></output></div>
+        <p class="small">렌즈는 가로 36mm 기준 환산값입니다. 아이폰 1배는 약 26mm, 2배는 약 52mm입니다. 세로 시프트는 건물 수직선을 세운 채 구도를 위아래로 옮깁니다.</p>
+        <div class="row"><button id="copyCam">카메라 값 복사</button></div>
+        <textarea id="camVal" rows="2" hidden readonly aria-label="카메라 값"></textarea>
+      </div>
+      <div class="card">
+        <h5>평면도</h5>
+        <div class="seg" role="radiogroup" aria-label="평면도 클릭 동작">
+          <label><input type="radio" name="miniMode" value="cam" checked> 카메라 옮기기</label>
+          <label><input type="radio" name="miniMode" value="person"> 인물 옮기기</label>
+          <label><input type="radio" name="miniMode" value="mark"> 평면도에 표시</label>
+        </div>
+        <div class="seg" role="radiogroup" aria-label="평면도 범위" style="margin:6px 0">
+          <label><input type="radio" name="miniZoom" value="cafe" checked> 구름다방 확대</label>
+          <label><input type="radio" name="miniZoom" value="all"> 층 전체</label>
+          <label><input type="checkbox" id="showPlanMarks" checked> 저장된 표시 보기</label>
+        </div>
+        <canvas id="mini" aria-label="평면도: 위가 북쪽(창), 주황 부채꼴이 카메라 시야"></canvas>
+        <div class="bar" id="planMarkBar" hidden>
+          <input type="text" id="planMarkNote" placeholder="표시한 곳 설명 (예: 여기에 원형 테이블 3개)">
+          <button id="planMarkUndo">한 획 지우기</button><button class="primary" id="planMarkSave" disabled>수정 요청으로 저장</button>
+        </div>
+        <p class="small">위쪽이 북측 창, 아래쪽이 코어(엘리베이터·계단석)입니다. 주황 점과 부채꼴이 지금 카메라와 시야입니다.</p>
+      </div>
+      <div class="card">
+        <h5>인물 대역</h5>
+        <div class="row"><button id="pAllHide">인물 모두 지우기</button><button id="pReset">처음 배치로</button></div>
+        <div class="chips" id="pplChips"></div>
+        <div class="row"><button id="pVis"></button>
+          <select id="pPose" aria-label="자세"><option value="stand">선 자세</option><option value="sit">앉은 자세</option><option value="ryan">라이언</option></select>
+          <button id="pEye">이 인물 눈높이로 카메라</button></div>
+        <div class="sl"><label for="pScale">크기</label><input id="pScale" type="range" min="0.6" max="1.3" step="0.01"><output id="vScale"></output></div>
+        <div class="sl"><label for="pRot">방향</label><input id="pRot" type="range" min="0" max="359" step="1"><output id="vRot"></output></div>
+        <p class="small">방향 0° = 북쪽(창), 90° = 동쪽, 180° = 남쪽(코어), 270° = 서쪽. 위치는 평면도에서 ‘인물 옮기기’를 고른 뒤 누르거나 끌면 됩니다. <span id="pPos"></span></p>
+      </div>
+    </div>
+    <div role="tabpanel" id="tab-cuts" hidden>
+      <div class="tools"><select id="cutFilter" aria-label="상태"><option value="all">전체</option><option>후보</option><option>채택</option></select><span class="small" id="cutCount"></span></div>
+      <div class="list"></div>
+    </div>
+    <div role="tabpanel" id="tab-marks" hidden><p class="small" id="markCount"></p><div class="list"></div></div>
+    <div role="tabpanel" id="tab-refs" hidden><p class="small">사진을 누르면 크게 봅니다. ‘이 앵글 보기’는 같은 시점의 3D 앵글로 이동하고 원본을 겹쳐 보여 줍니다. 앵글이 없는 사진은 3D에서 구도를 맞춘 뒤 ‘현재 화면을 이 사진 앵글로’를 누르세요.</p><div class="list"></div></div>
+    <div role="tabpanel" id="tab-dims" hidden><p class="small">구분: <b>도면</b> = 시트 평면도에서 잰 값, <b>사진</b> = 실사 사진 역산, <b>추정</b> = 비례·관행으로 가늠한 값. 실측값을 알려 주시면 바꿔 반영합니다.</p><div class="list"></div></div>
+    <div role="tabpanel" id="tab-ai" hidden>
+      <p class="small" id="aiEnv"></p>
+      <div class="card">
+        <h5>API 키</h5>
+        <p class="small">키는 이 브라우저에만 저장되고, 채팅이나 다른 곳으로 보내지 않습니다. 공용 컴퓨터에서는 ‘이 브라우저에 기억’을 끄세요.</p>
+        <div class="sl"><label for="oaKey">OpenAI</label><input type="password" id="oaKey" autocomplete="off" placeholder="sk-..." style="grid-column:span 2"></div>
+        <div class="sl"><label for="elKey">ElevenLabs</label><input type="password" id="elKey" autocomplete="off" placeholder="xi-api-key" style="grid-column:span 2"></div>
+        <div class="row"><label class="small"><input type="checkbox" id="keepKeys" checked> 이 브라우저에 기억</label><button id="clearKeys" class="mini-btn">저장된 키 지우기</button></div>
+      </div>
+      <div class="card">
+        <h5>채색 생성 (OpenAI 이미지 편집)</h5>
+        <div class="sl"><label for="oaSrc">회색 구도</label><select id="oaSrc" style="grid-column:span 2"></select></div>
+        <div class="sl"><label for="oaRef">기준 사진</label><select id="oaRef" style="grid-column:span 2"></select></div>
+        <div class="row"><label class="mini-btn drop" style="min-height:30px;padding:4px 10px">사진 직접 고르기<input type="file" id="oaRefFile" accept="image/*" hidden></label><span class="small" id="oaRefFileName"></span></div>
+        <div class="sl"><label for="oaModel">모델</label><select id="oaModel" style="grid-column:span 2">
+          <option value="gpt-image-1.5">gpt-image-1.5 (구도 유지 강함, 권장)</option>
+          <option value="gpt-image-2.5-sunburst">gpt-image-2.5-sunburst</option>
+          <option value="gpt-image-2.5-flare">gpt-image-2.5-flare</option>
+          <option value="gpt-image-1">gpt-image-1 (2026-10-23 종료 공지)</option></select></div>
+        <div class="sl"><label for="oaSize">크기</label><select id="oaSize"><option>1536x1024</option><option>1024x1536</option><option>1024x1024</option><option>auto</option></select><select id="oaQuality"><option>high</option><option>medium</option><option>low</option></select></div>
+        <label class="small"><input type="checkbox" id="oaFidelity" checked> 입력 충실도 높게 (input_fidelity=high, gpt-image-1.5·1만 적용)</label>
+        <label class="small" for="oaPrompt" style="display:block;margin-top:8px">프롬프트</label>
+        <textarea id="oaPrompt" rows="7" style="width:100%"></textarea>
+        <div class="row"><button class="primary" id="oaGo">채색 생성</button><button id="oaPromptReset" class="mini-btn">기본 프롬프트로</button></div>
+        <div id="oaOut" class="aiout"></div>
+      </div>
+      <div class="card">
+        <h5>비디오자키 나레이션 (ElevenLabs)</h5>
+        <div class="sl"><label for="elVoice">보이스 ID</label><input type="text" id="elVoice" placeholder="ElevenLabs 보이스 ID" style="grid-column:span 2"></div>
+        <div class="sl"><label for="elModel">음성 모델</label><select id="elModel" style="grid-column:span 2"><option value="eleven_multilingual_v2">eleven_multilingual_v2 (한국어)</option><option value="eleven_v3">eleven_v3</option></select></div>
+        <label class="small" for="vjScript">대본</label>
+        <textarea id="vjScript" rows="8" style="width:100%"></textarea>
+        <div class="row"><button class="primary" id="vjGo">나레이션 만들기</button><button id="vjTTS">Claude 음성으로 미리 듣기</button><label class="mini-btn drop" style="min-height:30px;padding:4px 10px">MP3 올리기<input type="file" id="vjUpload" accept="audio/*" hidden></label><button id="vjReset" class="mini-btn">기본 대본으로</button></div>
+        <p class="small" id="vjState">나레이션 없음</p>
+      </div>
+      <p class="small">근거: OpenAI 이미지 편집은 <code>POST /v1/images/edits</code>에 <code>image[]</code> 여러 장(최대 16장)과 prompt를 보내고 <code>data[0].b64_json</code>으로 받습니다. ElevenLabs는 <code>POST /v1/text-to-speech/{voice_id}</code>, 헤더 <code>xi-api-key</code>, 본문 text·model_id입니다.</p>
+    </div>
+  </section>
+</div>
+
+<div class="dlg" id="addAngle" hidden><div>
+  <b>현재 화면을 앵글로 추가</b>
+  <label class="small" for="angName">앵글 이름</label>
+  <input type="text" id="angName" placeholder="예: 카운터 앞 문제 제출">
+  <div class="row"><button id="angCancel">취소</button><button class="primary" id="angSave">추가</button></div>
+</div></div>
+<div class="dlg" id="big" hidden><img id="bigImg" alt="기준 실사 크게 보기"></div>
+<div id="toast" hidden></div>
+
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+// ===== 구름다방 / 7층 그레이박스 씬 빌더 =====
+// 좌표: X = 도면px * S, Z = 도면py * S (m). 도면 = 시트 '좌석지도' 안 평면도 이미지(2048x673px).
+// S 근거: 업무석 1칸 23px = 책상 폭 1.6m 가정 → 1px ≈ 0.0715m (추정).
+const S = 0.0715, P = v => v * S;
+const H = 3.9;          // 슬래브 하부 높이 (추정)
+const G = {};           // group -> mat -> [geometry]
+const PLAN = [];        // 평면 미니맵용 footprint [x0,z0,x1,z1,kind]
+let XF = null;          // 현재 로컬 변환
+let PK = null;          // 현재 평면 kind
+
+function add(group, mat, g) { if (XF) g.applyMatrix4(XF); ((G[group] ??= {})[mat] ??= []).push(g); }
+function B(mat, x0, x1, y0, y1, z0, z1, group = 'arch') {
+  const w = Math.max(Math.abs(x1 - x0), .002), h = Math.max(Math.abs(y1 - y0), .002), d = Math.max(Math.abs(z1 - z0), .002);
+  const g = new THREE.BoxGeometry(w, h, d); g.translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
+  if (PK && !XF && Math.min(y0, y1) < 1.3 && w * d > 0.03) PLAN.push([Math.min(x0, x1), Math.min(z0, z1), Math.max(x0, x1), Math.max(z0, z1), PK]);
+  add(group, mat, g);
+}
+function BP(mat, a, b, y0, y1, c, d, group) { B(mat, P(a), P(b), y0, y1, P(c), P(d), group); }
+function CY(mat, x, z, r, y0, y1, group = 'arch', seg = 18, rTop) {
+  const g = new THREE.CylinderGeometry(rTop ?? r, r, Math.max(y1 - y0, .002), seg); g.translate(x, (y0 + y1) / 2, z); add(group, mat, g);
+}
+function SP(mat, x, y, z, r, group = 'arch', sy = 1, sx = 1, sz = 1) {
+  const g = new THREE.SphereGeometry(r, 18, 12); g.scale(sx, sy, sz); g.translate(x, y, z); add(group, mat, g);
+}
+function at(x, z, ry, fn, y = 0) {
+  const prev = XF; const m = new THREE.Matrix4().makeRotationY(ry); m.setPosition(x, y, z);
+  XF = prev ? prev.clone().multiply(m) : m; fn(); XF = prev;
+}
+function kind(k, fn) { const p = PK; PK = k; fn(); PK = p; }
+
+// ---------- 벽 ----------
+function segs(a, b, gaps) { // a<b, gaps [[ga,gb]]
+  const out = []; let cur = a;
+  for (const [ga, gb] of [...gaps].sort((p, q) => p[0] - q[0])) { if (ga > cur) out.push([cur, ga]); cur = Math.max(cur, gb); }
+  if (cur < b) out.push([cur, b]); return out;
+}
+// 축 정렬 벽 (도면 px). o: {t, h, gaps:[[px,px]], mat, glass}
+function wall(px0, pz0, px1, pz1, o = {}) {
+  const t = o.t ?? 0.12, h = o.h ?? H, mat = o.mat ?? 'wall', gaps = o.gaps ?? [];
+  const horiz = Math.abs(pz1 - pz0) < Math.abs(px1 - px0);
+  const a = horiz ? Math.min(px0, px1) : Math.min(pz0, pz1), b = horiz ? Math.max(px0, px1) : Math.max(pz0, pz1);
+  const c = horiz ? P(pz0) : P(px0);
+  kind('wall', () => {
+    for (const [s, e] of segs(a, b, gaps)) {
+      if (o.glass) glassRun(horiz, P(s), P(e), c, h); else
+        horiz ? B(mat, P(s), P(e), 0, h, c - t / 2, c + t / 2) : B(mat, c - t / 2, c + t / 2, 0, h, P(s), P(e));
+    }
+    for (const [ga, gb] of gaps) { // 문 상부
+      const dh = o.doorH ?? 2.25; if (dh >= h) continue;
+      horiz ? B(mat, P(ga), P(gb), dh, h, c - t / 2, c + t / 2) : B(mat, c - t / 2, c + t / 2, dh, h, P(ga), P(gb));
+    }
+  });
+}
+// 유리 칸막이: 2.7m 까지 유리 + 상부 벽
+function glassRun(horiz, s, e, c, h) {
+  const gh = Math.min(2.7, h), len = e - s, n = Math.max(1, Math.round(len / 1.2));
+  const R = (m, a0, a1, y0, y1, w, grp = 'arch') => horiz ? B(m, a0, a1, y0, y1, c - w / 2, c + w / 2, grp) : B(m, c - w / 2, c + w / 2, y0, y1, a0, a1, grp);
+  R('glass', s, e, 0.05, gh - 0.04, 0.02, 'glass');
+  R('frame', s, e, 0, 0.05, 0.06); R('frame', s, e, gh - 0.04, gh, 0.06);
+  for (let i = 0; i <= n; i++) { const p = s + len * i / n; R('frame', p - 0.025, p + 0.025, 0, gh, 0.06); }
+  if (h > gh) R('wall', s, e, gh, h, 0.12);
+}
+// 외벽 커튼월 (블라인드 포함)
+function curtain(px0, pz0, px1, pz1, seed = 1) {
+  const horiz = Math.abs(pz1 - pz0) < Math.abs(px1 - px0);
+  const s = P(Math.min(horiz ? px0 : pz0, horiz ? px1 : pz1)), e = P(Math.max(horiz ? px0 : pz0, horiz ? px1 : pz1)), c = horiz ? P(pz0) : P(px0);
+  const R = (m, a0, a1, y0, y1, w, off = 0, grp = 'arch') => horiz ? B(m, a0, a1, y0, y1, c - w / 2 + off, c + w / 2 + off, grp) : B(m, c - w / 2 + off, c + w / 2 + off, y0, y1, a0, a1, grp);
+  kind('ext', () => {
+    R('glass', s, e, 0.1, H, 0.03, 0, 'glass');
+    R('frame', s, e, 0, 0.1, 0.25); R('frame', s, e, H - 0.05, H + 0.3, 0.25);
+  });
+  const n = Math.max(1, Math.round((e - s) / 1.5));
+  let r = seed;
+  for (let i = 0; i <= n; i++) { const p = s + (e - s) * i / n; R('frame', p - 0.03, p + 0.03, 0, H, 0.14); }
+  for (let i = 0; i < n; i++) { // 블라인드: 칸마다 내려온 높이 다름
+    r = (r * 9301 + 49297) % 233280; const drop = 0.4 + (r / 233280) * 1.6;
+    const a0 = s + (e - s) * i / n + 0.04, a1 = s + (e - s) * (i + 1) / n - 0.04;
+    const inward = horiz ? (pz0 < 200 ? 0.12 : -0.12) : (px0 < 1000 ? 0.12 : -0.12);
+    R('blind', a0, a1, H - drop, H - 0.08, 0.02, inward);
+  }
+}
+
+// ---------- 가구 (로컬: 사용자는 +Z 를 바라봄) ----------
+function chairOffice() {
+  B('fabric', -0.24, 0.24, 0.42, 0.49, -0.23, 0.23, 'furn');
+  B('fabric', -0.23, 0.23, 0.56, 1.02, -0.29, -0.24, 'furn');
+  B('dark', -0.03, 0.03, 0.49, 0.6, -0.27, -0.23, 'furn');
+  CY('dark', 0, 0, 0.025, 0.08, 0.42, 'furn', 8);
+  for (let k = 0; k < 5; k++) { const a = k * Math.PI * 2 / 5; at(0, 0, a, () => B('dark', -0.02, 0.02, 0.04, 0.08, 0, 0.32, 'furn')); }
+  B('dark', -0.27, -0.24, 0.6, 0.64, -0.12, 0.15, 'furn'); B('dark', 0.24, 0.27, 0.6, 0.64, -0.12, 0.15, 'furn');
+}
+function chairCafe() {
+  B('wood', -0.21, 0.21, 0.44, 0.48, -0.2, 0.2, 'furn');
+  for (const [x, z] of [[-.18, -.17], [.18, -.17], [-.18, .17], [.18, .17]]) B('dark', x - .015, x + .015, 0, .44, z - .015, z + .015, 'furn');
+  B('wood', -0.2, 0.2, 0.62, 0.8, -0.21, -0.18, 'furn'); B('dark', -.18, -.16, .48, .62, -.2, -.18, 'furn'); B('dark', .16, .18, .48, .62, -.2, -.18, 'furn');
+}
+function nodeChair(seed) {
+  CY('dark', 0, 0, 0.3, 0.03, 0.07, 'furn', 20); CY('metal', 0, 0, 0.26, 0.07, 0.13, 'furn', 20);
+  CY('dark', 0, 0, 0.03, 0.13, 0.42, 'furn', 8);
+  B(seed % 2 ? 'seatA' : 'seatB', -0.23, 0.23, 0.42, 0.5, -0.22, 0.2, 'furn');
+  at(0, -0.22, 0, () => { B(seed % 2 ? 'seatA' : 'seatB', -0.22, 0.22, 0.5, 0.88, -0.04, 0.02, 'furn'); });
+  B('furn', 0.12, 0.44, 0.67, 0.69, 0.02, 0.32, 'furn');
+  B('dark', 0.22, 0.25, 0.42, 0.67, 0.02, 0.05, 'furn');
+}
+// IMG_3773 소품: 원목 큐브(앞뒤 뚫림), 원목 블록, 검정 타원 사이드테이블, 빈백, 방석
+function stoolCube() { // 0.42m 큐브, 로컬 z 방향으로 뚫림
+  B('wood', -0.21, 0.21, 0.395, 0.42, -0.21, 0.21, 'furn');
+  B('wood', -0.21, -0.185, 0, 0.395, -0.21, 0.21, 'furn'); B('wood', 0.185, 0.21, 0, 0.395, -0.21, 0.21, 'furn');
+}
+function woodBlock(w = 0.62, d = 0.42, h = 0.4) { B('wood', -w / 2, w / 2, 0, h, -d / 2, d / 2, 'furn'); }
+function stadium(mat, w, d, y0, y1, group = 'furn') { // 양끝이 둥근 판 (w=길이, d=폭)
+  const r = d / 2, a = w / 2 - r, sh = new THREE.Shape();
+  sh.moveTo(-a, -r); sh.lineTo(a, -r); sh.absarc(a, 0, r, -Math.PI / 2, Math.PI / 2, false); sh.lineTo(-a, r); sh.absarc(-a, 0, r, Math.PI / 2, Math.PI * 1.5, false);
+  const g = new THREE.ExtrudeGeometry(sh, { depth: y1 - y0, bevelEnabled: false, curveSegments: 10 }); g.rotateX(-Math.PI / 2); g.translate(0, y0, 0);
+  add(group, mat, g);
+}
+function sideTable() { // 상판 0.50×0.32 타원, 높이 0.60, 다리 4개 + 타원 받침
+  stadium('dark', 0.46, 0.3, 0, 0.012); stadium('dark', 0.5, 0.32, 0.585, 0.6);
+  for (const [x, z] of [[-0.12, -0.1], [0.12, -0.1], [-0.12, 0.1], [0.12, 0.1]]) CY('dark', x, z, 0.008, 0.012, 0.585, 'furn', 6);
+}
+function beanBag(s = 1, mat = 'fabricLight') { // 아래가 퍼지고 위가 접힌 빈백
+  const g = new THREE.SphereGeometry(0.42 * s, 28, 18), p = g.attributes.position, v = new THREE.Vector3();
+  for (let i = 0; i < p.count; i++) {
+    v.fromBufferAttribute(p, i); const t = v.y / (0.42 * s);
+    const spread = t < 0 ? 1.12 - 0.12 * t * t : 1 - 0.38 * t * t;
+    v.x *= spread; v.z *= spread * 1.05; v.y = t < 0 ? v.y * 0.45 : v.y * 1.3;
+    v.z -= Math.max(0, t) * Math.max(0, t) * 0.16 * s;                         // 등받이 쪽으로 접힘
+    v.y += Math.sin(v.x * 9 + v.z * 7) * 0.012 * s;           // 천 주름
+    p.setXYZ(i, v.x, v.y + 0.19 * s, v.z);
+  }
+  g.computeVertexNormals(); add('furn', mat, g);
+}
+function cushion() { CY('fabricLight', 0, 0, 0.2, 0, 0.035, 'furn', 28); CY('fabricLight', 0, 0, 0.19, 0.035, 0.045, 'furn', 28); }
+function monitor(w = 0.6) { B('dark', -w / 2, w / 2, 0.92, 1.28, -0.02, 0.0, 'furn'); B('dark', -0.03, 0.03, 0.76, 0.95, -0.06, -0.03, 'furn'); B('dark', -0.12, 0.12, 0.75, 0.765, -0.14, 0.02, 'furn'); }
+// 업무 책상 1개: 로컬 원점 = 책상 앞변 중앙, 사용자는 -Z 쪽에 앉아 +Z 를 봄. L=폭, D=깊이
+const DESK_L = 1.0, DESK_D = 0.7;   // 사용자 요청: 책상 폭 1.0m (아담하게)
+let DESK_COUNT = 0;
+function deskUnit(L, D, withChair = true) {
+  DESK_COUNT++;
+  B('furn', -L / 2, L / 2, 0.72, 0.75, 0, D, 'furn');
+  B('furn', -L / 2, -L / 2 + 0.035, 0, 0.72, 0.04, D - 0.04, 'furn'); B('furn', L / 2 - 0.035, L / 2, 0, 0.72, 0.04, D - 0.04, 'furn');
+  B('furn', L / 2 - 0.4, L / 2 - 0.05, 0.02, 0.6, 0.08, 0.56, 'furn'); // 서랍
+  at(-0.12, D - 0.12, Math.PI, () => monitor(0.55));
+  if (withChair) at(0, -0.38, 0, chairOffice);
+}
+// 도면 업무석 열: 도면 1칸(23px)마다 책상 1개를 칸 가운데 둠 (좌석 수는 도면 그대로).
+// side: 'both'(마주보기) | 'W' | 'E' (사용자가 앉는 쪽)
+function deskCol(pxA, pxB, py0, n, side = 'both') {
+  const xc = P((pxA + pxB) / 2), L = DESK_L, D = DESK_D, step = P(23), z0 = P(py0);
+  const xw = side === 'E' ? 0 : D, xe = side === 'W' ? 0 : D;
+  PLAN.push([xc - xw, z0, xc + xe, z0 + step * n, 'desk']);
+  for (let i = 0; i < n; i++) {
+    const zc = z0 + step * (i + 0.5);
+    if (side === 'both' || side === 'W') at(xc - D, zc, Math.PI / 2, () => deskUnit(L, D)); // 서쪽 사용자 → +X
+    if (side === 'both' || side === 'E') at(xc + D, zc, -Math.PI / 2, () => deskUnit(L, D));
+    B('panel', xc - 0.012, xc + 0.012, 0.75, 1.15, zc - L / 2, zc + L / 2, 'furn'); // 가림판
+  }
+}
+// 회의 테이블 + 의자 (도면 px)
+function meetTable(a, b, c, d, o = {}) {
+  const x0 = P(a), x1 = P(b), z0 = P(c), z1 = P(d), long = (x1 - x0) >= (z1 - z0);
+  kind('furn', () => B('furn', x0, x1, 0.71, 0.75, z0, z1, 'furn'));
+  B('dark', x0 + 0.15, x0 + 0.21, 0, 0.71, z0 + 0.15, z1 - 0.15, 'furn'); B('dark', x1 - 0.21, x1 - 0.15, 0, 0.71, z0 + 0.15, z1 - 0.15, 'furn');
+  if (o.noChairs) return;
+  const Ln = long ? x1 - x0 : z1 - z0, n = Math.max(1, Math.floor(Ln / 0.75));
+  for (let i = 0; i < n; i++) {
+    const t = (long ? x0 : z0) + Ln * (i + 0.5) / n;
+    if (long) { at(t, z0 - 0.42, 0, o.cafe ? chairCafe : chairOffice); at(t, z1 + 0.42, Math.PI, o.cafe ? chairCafe : chairOffice); }
+    else { at(x0 - 0.42, t, Math.PI / 2, o.cafe ? chairCafe : chairOffice); at(x1 + 0.42, t, -Math.PI / 2, o.cafe ? chairCafe : chairOffice); }
+  }
+}
+function column(a, c, w = 20, d = 15) { kind('core', () => BP('core', a, a + w, 0, H, c, c + d)); }
+
+// ================= 빌드 =================
+function buildScene() {
+  // ----- 바닥 -----
+  const pts = [[59, 36], [1342, 36], [1342, -30], [2010, -30], [2010, 564], [10, 564], [10, 375], [59, 375]];
+  const sh = new THREE.Shape(pts.map(([x, z]) => new THREE.Vector2(P(x), -P(z))));
+  const fg = new THREE.ShapeGeometry(sh); fg.rotateX(-Math.PI / 2); fg.translate(0, -0.001, 0);
+  // ShapeGeometry 는 uv/normal 구성이 Box 와 같으므로 병합 가능
+  add('floor', 'floor', fg);
+  // 테라스 데크 (도면 격자 영역: 외부 테라스로 추정)
+  kind('terrace', () => { BP('deck', 59, 190, 0, 0.01, 36, 237, 'floor'); BP('deck', 190, 531, 0, 0.01, 36, 61, 'floor'); });
+  // 세미나실 카펫
+  BP('carpet', 199, 540, 0, 0.008, 67, 213, 'floor');
+
+  // ----- 외피 -----
+  curtain(531, 38, 1342, 38, 3);
+  curtain(1342, -30, 2010, -30, 5);
+  curtain(2010, -30, 2010, 564, 7);
+  curtain(10, 564, 2010, 564, 11);
+  curtain(10, 375, 10, 564, 13);
+  wall(1342, -30, 1342, 38, { t: 0.4, mat: 'core' });
+  wall(10, 375, 59, 375, { t: 0.4, mat: 'core' });
+  wall(59, 237, 59, 375, { t: 0.4, mat: 'core' });
+  // 테라스 쪽 세미나실 외벽 (유리)
+  curtain(190, 63, 531, 63, 17); curtain(194, 63, 194, 237, 19);
+  // 테라스 난간
+  for (const [a, b, c, d] of [[59, 36, 531, 36], [59, 36, 59, 237], [59, 237, 194, 237]]) wall(a, b, c, d, { glass: true, h: 1.1, t: 0.05 });
+
+  // ----- 구조 기둥 (도면 검정 사각형) -----
+  for (const a of [99, 209, 320, 420, 540, 650, 791, 912, 1022, 1153, 1253]) column(a, 43);
+  for (const a of [1394, 1535, 1675]) column(a, 42);
+  for (const a of [99, 209, 320, 420, 541, 651, 1314, 1454, 1585, 1705, 1825, 1955]) column(a, 545);
+
+  // ----- 코어 (공조실, 화장실, E/V, PS) -----
+  kind('core', () => {
+    BP('core', 80, 280, 0, H, 236, 375);           // 공조실(서)
+    BP('core', 300, 580, 0, H, 236, 350);          // 화장실 코어(서)
+    BP('core', 600, 751, 0, H, 236, 350);          // E/V + EPS (서)
+    BP('core', 782, 822, 0, H, 236, 350);
+    BP('core', 822, 905, 0, H, 236, 252);          // 피난계단 상부 매스
+    BP('core', 822, 905, 0, H, 334, 350);
+    BP('core', 1150, 1192, 0, H, 236, 350);        // E/V (동)
+    BP('core', 1222, 1375, 0, H, 236, 350);
+    BP('core', 1375, 1635, 0, H, 236, 350);        // 화장실 코어(동)
+    BP('core', 1652, 1931, 0, H, 236, 360);        // 공조실(동)
+  });
+  // 피난계단 (822~905): 계단 매스
+  for (let i = 0; i < 12; i++) BP('core', 830, 897, 0, 0.17 * (i + 1), 252 + i * 6.8, 252 + (i + 1) * 6.8);
+  // 엘리베이터 문
+  const evDoor = (x, zc, face) => { // face: +1 = 동쪽 면, -1 = 서쪽 면
+    const xs = P(x) + face * 0.01, z = P(zc);
+    B('frame', xs - 0.02, xs + 0.02 * face + 0.02, 0, 2.5, z - 0.68, z + 0.68);
+    B('dark', xs, xs + face * 0.04, 0, 2.35, z - 0.55, z + 0.55);
+    B('metal', xs + face * 0.04, xs + face * 0.05, 0, 2.35, z - 0.006, z + 0.006);
+  };
+  for (const zc of [272, 322]) { evDoor(751, zc, 1); evDoor(782, zc, -1); evDoor(1192, zc, 1); evDoor(1222, zc, -1); }
+  // E/V 홀 유리문
+  for (const [a, b] of [[751, 782], [1192, 1222]]) { wall(a, 236, b, 236, { glass: true, gaps: [[a + 8, b - 8]], doorH: 2.4 }); wall(a, 350, b, 350, { glass: true, gaps: [[a + 8, b - 8]], doorH: 2.4 }); }
+  // 화장실 출입문 표시
+  for (const [x, z] of [[400, 350], [480, 350], [1440, 236], [1560, 236]]) { B('dark', P(x) - 0.5, P(x) + 0.5, 0, 2.2, P(z) + (z > 300 ? 0 : -0.04), P(z) + (z > 300 ? 0.04 : 0)); }
+
+  // ----- 계단석 (아트리움, 7F→8F 오르는 방향으로 추정) -----
+  buildBleacher();
+
+  // ----- 북측: 세미나실 -----
+  wall(190, 213, 540, 213, { gaps: [[322, 338], [512, 530]] });
+  wall(540, 59, 540, 213);
+  wall(340, 67, 340, 213, { mat: 'panel', gaps: [[190, 205]] }); // 이동식 벽 (추정)
+  kind('furn', () => {
+    BP('cabinet', 200, 340, 0, 2.4, 67, 73); BP('cabinet', 400, 538, 0, 2.4, 67, 73);
+    BP('cabinet', 520, 538, 0, 2.4, 89, 189); BP('cabinet', 219, 320, 0, 2.4, 205, 212); BP('cabinet', 430, 510, 0, 2.4, 205, 212);
+  });
+  // 우드 단 (IMG_3731 우하단)
+  BP('wood', 470, 538, 0, 0.15, 190, 205, 'furn');
+  // 세미나실 천장 (마감, 3.0m) + 원형 조명
+  BP('ceilDark', 194, 540, 3.0, 3.06, 63, 213, 'ceiling');
+  for (const [x, z] of [[270, 100], [270, 170], [380, 100], [470, 100], [380, 170], [470, 170], [425, 135]]) CY('light', P(x), P(z), x === 425 ? 0.9 : 0.55, 2.97, 3.0, 'ceiling', 32);
+  // 책상 6조 (2×2 소책상 ×6)
+  for (const zr of [89, 127, 167]) for (const xa of [229, 270]) {
+    BP('furn', xa, xa + 40, 0.71, 0.74, zr + 3, zr + 13, 'furn');
+    for (const xx of [xa + 10, xa + 30]) { at(P(xx), P(zr + 3) - 0.4, 0, chairOffice); at(P(xx), P(zr + 13) + 0.4, Math.PI, chairOffice); }
+  }
+  // 노드 의자 8x8 (2개 빠짐) — 도면 'O' 62개
+  let nsd = 0;
+  [83, 98, 114, 129, 152, 168, 183, 199].forEach((pz, r) => { for (let c = 0; c < 8; c++) { if (c === 3 && (r === 0 || r === 7)) continue; nsd++; at(P(351 + 20 * c), P(pz), Math.PI + ((nsd * 37) % 50 - 25) * Math.PI / 180, () => nodeChair(nsd)); } });
+
+  // ----- 북측: 회의실들 -----
+  wall(621, 42, 621, 212, { glass: true });           // 긴 테이블실 동측 유리
+  wall(541, 165, 621, 165, { gaps: [[600, 614]] });
+  wall(581, 165, 581, 212); wall(541, 212, 621, 212, { gaps: [[560, 574], [596, 610]] });
+  meetTable(572, 590, 64, 155);
+  // 폰부스 4칸 (도면 붉은 칸)
+  for (const x of [650, 671, 691, 711, 731]) wall(x, 97, x, 120, { t: 0.08 });
+  wall(650, 97, 731, 97);
+  for (const x of [660, 701]) { BP('furn', x - 6, x + 6, 0.72, 0.75, 98, 104, 'furn'); at(P(x), P(110), Math.PI, chairOffice); }
+  // 회의실 A~D
+  wall(650, 120, 731, 120); wall(650, 120, 650, 166, { glass: true }); wall(731, 120, 731, 166, { gaps: [[150, 162]] }); wall(640, 166, 731, 166);
+  meetTable(660, 720, 135, 151);
+  wall(640, 166, 640, 212); wall(720, 166, 720, 212, { gaps: [[195, 207]] }); wall(640, 212, 720, 212);
+  meetTable(650, 710, 180, 196);
+  wall(751, 104, 821, 104); wall(751, 104, 751, 197, { gaps: [[136, 148], [182, 194]] }); wall(751, 151, 821, 151); wall(751, 197, 821, 197);
+  wall(821, 104, 821, 197, { glass: true });
+  meetTable(761, 811, 120, 135); meetTable(751 + 3, 811, 166, 182);
+  wall(731, 151, 751, 151, { glass: true }); wall(720, 190, 751, 190);
+  wall(821, 42, 821, 104, { glass: true });            // 구름다방 서측 유리
+  wall(620, 42, 620, 212, { glass: true, gaps: [[120, 140]] });
+
+  // ----- 구름다방 (정밀) -----
+  buildCafe();
+
+  // ----- 서버실 등 -----
+  wall(1134, 89, 1225, 89); wall(1134, 89, 1134, 143); wall(1134, 143, 1154, 143);
+  kind('core', () => { BP('room', 1154, 1284, 0, H, 143, 190); BP('room', 1225, 1284, 0, H, 190, 212); });
+  wall(1225, 42, 1225, 143); wall(1284, 42, 1284, 143); wall(1225, 70, 1284, 70, { gaps: [[1240, 1255]] });
+
+  // ----- 북동 업무석 (4A~4C) -----
+  deskCol(1315, 1324, 50, 6, 'E'); deskCol(1365, 1385, 50, 6);
+  for (const a of [1425, 1485, 1545, 1605, 1665]) deskCol(a, a + 20, -25, 9);
+  deskCol(1725, 1735, -25, 9, 'W');
+  // 북동 방들
+  wall(1745, -30, 1745, 212, { gaps: [[40, 54], [180, 194]] });
+  wall(1745, 72, 2010, 72, { gaps: [[1895, 1915]] }); wall(1745, 165, 2010, 165, { gaps: [[1895, 1915]] });
+  wall(1895, 72, 1895, 212, { gaps: [[110, 124]] }); wall(1915, 72, 1915, 212, { gaps: [[110, 124]] }); wall(1940, -30, 1940, 72, { gaps: [[40, 54]] });
+  wall(1260, 212, 2010, 212, { gaps: [[1290, 1340], [1860, 1950]] });
+
+  // ----- 남측 업무석 #1 -----
+  for (const a of [59, 110, 160, 210, 260, 310, 361, 411, 461, 511, 562]) deskCol(a, a + 20, 406, 6);
+  wall(30, 382, 600, 382, { t: 0.06, h: 0.02 });
+  wall(602, 382, 602, 564, { gaps: [[395, 420]] });
+  // 남측 회의실 블록
+  wall(601, 382, 1103, 382, { gaps: [[740, 770]] });
+  wall(651, 382, 651, 428); wall(722, 382, 722, 428, { gaps: [[395, 410]] }); wall(601, 428, 742, 428, { gaps: [[655, 670]] });
+  meetTable(661, 711, 397, 421);
+  meetTable(631, 651, 445, 545);
+  wall(681, 452, 681, 564); wall(681, 452, 742, 452); wall(742, 428, 742, 564, { gaps: [[470, 485]] });
+  wall(771, 382, 771, 513, { gaps: [[480, 495]] }); wall(771, 513, 942, 513, { gaps: [[790, 806]] });
+  meetTable(801, 821, 398, 498);
+  wall(851, 382, 851, 513); wall(851, 450, 912, 450); wall(912, 382, 912, 513, { gaps: [[425, 438], [490, 503]] });
+  meetTable(872, 892, 398, 436); meetTable(872, 892, 467, 505);
+  wall(812, 513, 812, 564); wall(942, 382, 942, 564, { gaps: [[520, 535]] });
+  meetTable(821, 871, 521, 545); meetTable(871, 922, 521, 545);
+  wall(1022, 382, 1022, 564); wall(942, 427, 1103, 427); wall(942, 475, 1103, 475);
+  wall(1103, 382, 1103, 564, { gaps: [[395, 410], [440, 455], [520, 535]] });
+  meetTable(952, 1012, 398, 413); meetTable(1032, 1093, 398, 413); meetTable(952, 1012, 444, 460); meetTable(1032, 1093, 444, 460);
+  for (const x of [960, 1050]) kind('furn', () => BP('cabinet', x, x + 40, 0, 1.0, 553, 562)); // 2단 사물함
+  wall(1133, 382, 1193, 382); wall(1133, 382, 1133, 513, { gaps: [[420, 434], [480, 494]] }); wall(1133, 445, 1193, 445); wall(1133, 513, 1193, 513); wall(1193, 382, 1193, 513);
+  meetTable(1153, 1173, 398, 436); meetTable(1153, 1173, 459, 498);
+  // 업무석 #2
+  for (const pz of [405, 490]) { deskCol(1195, 1203, pz, 3, 'E'); deskCol(1243, 1263, pz, 3); deskCol(1303, 1323, pz, 3); deskCol(1365, 1373, pz, 3, 'W'); }
+  // 업무석 #2 동측 회의실 2열
+  wall(1373, 382, 1500, 382);
+  wall(1373, 382, 1373, 564, { gaps: [[425, 438], [480, 493], [540, 553]] }); wall(1435, 382, 1435, 564); wall(1500, 382, 1500, 564, { glass: true, gaps: [[410, 422], [465, 477], [530, 542]] });
+  wall(1373, 445, 1435, 445); wall(1373, 500, 1435, 500); wall(1435, 430, 1500, 430); wall(1435, 485, 1500, 485);
+  meetTable(1375, 1415, 402, 421); meetTable(1375, 1415, 467, 491); meetTable(1375, 1415, 512, 535);
+  meetTable(1445, 1490, 393, 418); meetTable(1445, 1490, 445, 467); meetTable(1445, 1490, 497, 520);
+  // 업무석 #3
+  for (const a of [1595, 1645, 1765, 1815, 1865, 1915, 1965]) deskCol(a, a + 20, 390, 7);
+  deskCol(1695, 1705, 390, 7, 'W'); deskCol(1725, 1735, 390, 7, 'E');
+
+  // ----- 천장 -----
+  buildCeiling();
+}
+
+// ================= 구름다방 =================
+function buildCafe() {
+  // 앵커: 카운터 서측 모서리 (68.20, 13.00). IMG_3755 역산(카메라 x68.15 z16.14 h1.48, 26mm).
+  const X0 = 68.2, ZF = 13.0;
+  const CH = 1.05;
+  // 우드 동선 (IMG_3755: 폭 약 2.5m)
+  const plank = (x0, x1, z0, z1, alongZ) => {
+    const w = 0.19; let k = 0;
+    if (alongZ) for (let x = x0; x < x1 - 0.01; x += w) { let z = z0 + ((k * 0.73) % 1.4); const zs = [z0];
+      while (z < z1) { zs.push(z); z += 1.8 + ((k * 0.37) % 0.9); } zs.push(z1);
+      for (let i = 0; i < zs.length - 1; i++) if (zs[i + 1] - zs[i] > 0.05) B((k + i) % 3 ? 'floorWood' : 'floorWood2', x + 0.004, Math.min(x + w, x1) - 0.004, 0, 0.012, zs[i] + 0.004, zs[i + 1] - 0.004, 'floor'); k++; }
+    else for (let z = z0; z < z1 - 0.01; z += w) { let x = x0 + ((k * 0.61) % 1.5); const xs = [x0];
+      while (x < x1) { xs.push(x); x += 1.8 + ((k * 0.41) % 0.9); } xs.push(x1);
+      for (let i = 0; i < xs.length - 1; i++) if (xs[i + 1] - xs[i] > 0.05) B((k + i) % 3 ? 'floorWood' : 'floorWood2', xs[i] + 0.004, xs[i + 1] - 0.004, 0, 0.012, z + 0.004, Math.min(z + w, z1) - 0.004, 'floor'); k++; }
+  };
+  kind('wood', () => { plank(65.1, 67.85, 3.1, 16.3, true); plank(67.85, 84.5, 14.4, 16.3, false); });
+  B('floorDark', 58.8, 90.5, 0, 0.004, 3.0, 16.3, 'floor'); // 폴리싱 콘크리트(진한 톤)
+
+  // --- 슬랫 헬퍼: 면을 따라 세로 루버 ---
+  const slatsX = (x0, x1, z, dir, h) => { for (let x = x0 + 0.03; x < x1 - 0.02; x += 0.066) B('wood', x, x + 0.036, 0.04, h, z, z + dir * 0.03, 'furn'); };
+  const slatsZ = (z0, z1, x, dir, h) => { for (let z = z0 + 0.03; z < z1 - 0.02; z += 0.066) B('wood', x, x + dir * 0.03, 0.04, h, z, z + 0.036, 'furn'); };
+  kind('counter', () => {
+    // 1) 반환부 (서측 팔): X 68.2~69.0, Z 8.0~13.0
+    B('counterBody', X0 + 0.03, X0 + 0.8, 0, CH - 0.04, 8.0, ZF - 0.03, 'furn');
+    B('dark', X0 - 0.02, X0 + 0.82, CH - 0.04, CH, 8.0, ZF + 0.02, 'furn');
+    // 2) 전면 좌측부: X 68.2~70.7, Z 12.0~13.0 (조미료 단 X 69.0~70.4)
+    B('counterBody', X0 + 0.03, 70.7, 0, CH - 0.04, 12.0, ZF - 0.03, 'furn');
+    B('dark', X0 - 0.02, 69.0, CH - 0.04, CH, 12.0, ZF + 0.02, 'furn');
+    B('dark', 70.4, 70.72, CH - 0.04, CH, 12.0, ZF + 0.02, 'furn');
+    B('dark', 69.0, 70.4, CH - 0.04, CH, 12.0, 12.36, 'furn');
+    B('wood', 69.0, 70.4, 0.9, 0.94, 12.36, ZF + 0.06, 'furn');          // 낮은 조미료 선반
+    B('wood', 69.0, 70.4, 0.94, 1.13, 12.33, 12.37, 'furn');             // 뒤판
+    B('wood', 69.25, 69.75, 0.94, 0.99, 12.4, 12.7, 'furn');              // 커피빈 트레이
+    CY('metal', 69.45, 12.85, 0.07, 0.94, 0.95, 'furn', 16); CY('metal', 69.85, 12.85, 0.08, 0.94, 0.95, 'furn', 16);
+    B('wood', 70.05, 70.35, 0.94, 0.98, 12.65, 12.95, 'furn'); CY('furn', 70.2, 12.8, 0.04, 0.98, 1.1, 'furn', 12);
+    for (const [x, h] of [[69.15, 1.17], [69.3, 1.16], [69.45, 1.18]]) CY('furn', x, 12.45, 0.045, 1.05, h, 'furn', 12);
+    B('furn', 69.6, 69.95, 1.05, 1.18, 12.4, 12.48, 'furn');             // 빨대 꽂이
+    B('dark', 68.4, 69.0, CH, CH + 0.22, 12.25, 12.65, 'furn');          // 카운터 위 검정 케이스
+    B('furn', 69.95, 70.25, CH, CH + 0.28, 12.1, 12.14, 'furn');         // POP 스탠드
+    // 3) 쇼케이스: X 70.7~74.6
+    B('counterBody', 70.7, 74.6, 0, 0.9, 12.0, ZF - 0.03, 'furn');
+    B('wood', 70.7, 74.6, 0.9, 0.94, 11.95, ZF + 0.03, 'furn');
+    B('glass', 70.75, 74.55, 0.94, 1.48, 12.88, 12.9, 'glass');
+    B('glass', 70.75, 74.55, 1.47, 1.49, 12.1, 12.9, 'glass');
+    for (const x of [70.75, 72.65, 74.55]) B('dark', x - 0.02, x + 0.02, 0.94, 1.5, 12.86, 12.92, 'furn');
+    B('dark', 70.72, 74.58, 1.48, 1.52, 12.86, 12.92, 'furn');
+    for (const y of [1.12, 1.3]) B('glass', 70.8, 74.5, y, y + 0.012, 12.15, 12.85, 'glass');
+    for (let x = 70.85; x < 74.4; x += 0.11) { CY('furn', x, 12.5, 0.035, 0.94, 1.1, 'furn', 8); CY('furn', x + 0.05, 12.65, 0.03, 1.13, 1.27, 'furn', 8); }
+    B('dark', 70.7, 74.6, 1.52, 1.54, 12.0, 12.95, 'furn');              // 상단 디스플레이 선반
+    for (const x of [71.4, 72.4, 73.4]) B('furn', x - 0.18, x + 0.18, 1.54, 1.98, 12.4, 12.42, 'furn'); // 메뉴 POP
+    // 4) 우측 픽업 카운터: X 74.6~81.1
+    B('counterBody', 74.6, 81.1, 0, CH - 0.04, 12.0, ZF - 0.03, 'furn');
+    B('dark', 74.6, 81.12, CH - 0.04, CH, 12.0, ZF + 0.02, 'furn');
+    B('counterBody', 80.3, 81.1, 0, CH - 0.04, 8.0, 12.0, 'furn');      // 동측 반환
+    B('dark', 80.28, 81.12, CH - 0.04, CH, 8.0, 12.0, 'furn');
+  });
+  slatsZ(8.0, ZF, X0, -1, CH - 0.04);           // 반환부 서측면
+  slatsX(X0, 70.7, ZF, 1, CH - 0.04);           // 전면 좌측
+  slatsX(70.7, 74.6, ZF, 1, 0.9);               // 쇼케이스 하부
+  slatsX(74.6, 81.1, ZF, 1, CH - 0.04);         // 픽업 카운터
+  slatsZ(8.0, ZF, 81.1, 1, CH - 0.04);
+  // 반환부 상부 POS
+  for (const z of [9.6, 11.0]) { B('dark', 68.45, 68.75, CH, CH + 0.05, z - 0.15, z + 0.15, 'furn'); at(68.6, z, -Math.PI / 2, () => { B('dark', -0.17, 0.17, CH + 0.1, CH + 0.36, 0, 0.03, 'furn'); B('dark', -0.03, 0.03, CH + 0.05, CH + 0.12, 0.0, 0.05, 'furn'); }); }
+  // 카운터 안쪽 장비 (도면 사각 4개)
+  for (const x of [73.9, 75.4, 76.8, 78.3]) B('metal', x - 0.3, x + 0.3, 0, 0.86, 11.15, 11.75, 'furn');
+  // 뒷 카운터 (도면 붉은 L): X 72.4~82.5, Z 9.7~10.8
+  kind('counter', () => { B('counterBody', 72.4, 82.5, 0, 0.88, 9.7, 10.8, 'furn'); B('dark', 72.4, 82.5, 0.88, 0.92, 9.68, 10.82, 'furn'); B('counterBody', 72.4, 73.3, 0, 0.88, 8.0, 9.7, 'furn'); });
+  B('metal', 73.0, 73.85, 0.92, 1.42, 10.0, 10.6, 'furn'); B('dark', 73.95, 74.25, 0.92, 1.55, 10.15, 10.45, 'furn'); B('dark', 74.35, 74.65, 0.92, 1.55, 10.15, 10.45, 'furn'); // 에스프레소·그라인더
+  B('dark', 75.9, 76.6, 0.92, 1.85, 10.05, 10.7, 'furn');            // 소프트아이스크림 머신
+  B('metal', 77.2, 77.7, 0.92, 1.3, 10.1, 10.6, 'furn');
+  B('glass', 78.2, 80.0, 0.92, 1.6, 10.1, 10.75, 'glass'); B('dark', 78.2, 80.0, 1.6, 1.64, 10.1, 10.75, 'furn');
+  B('metal', 80.6, 81.6, 0, 1.95, 9.75, 10.75, 'furn');              // 냉장고
+  // 뒷벽 (벽돌): 도면 X 73.2~81.1 Z 6.9~8.0 / C 상부 X 68.1~70.6
+  kind('wall', () => { B('brick', 73.2, 81.1, 0, 2.75, 6.95, 7.95, 'arch'); B('brick', 68.1, 70.6, 0, 2.75, 6.95, 7.95, 'arch'); });
+  for (let y = 0.1; y < 2.7; y += 0.075) { B('brickLine', 68.1, 70.6, y, y + 0.012, 7.96, 7.975, 'arch'); B('brickLine', 73.2, 81.1, y, y + 0.012, 7.96, 7.975, 'arch'); }
+  B('furn', 73.6, 77.6, 2.75, 3.1, 7.4, 8.2, 'arch');                 // 상부 소핏
+  B('light', 74.2, 76.8, 2.15, 2.38, 7.96, 8.04, 'arch');             // 조명 사인
+  B('glass', 76.0, 80.6, 1.95, 1.97, 7.95, 8.5, 'glass');             // 상부 유리 선반
+  // 목재 기둥 (IMG_3755 좌측 뒤)
+  kind('core', () => B('wood', 67.4, 68.15, 0, H, 6.25, 7.0, 'arch'));
+  // 덩굴 식물
+  for (let i = 0; i < 14; i++) SP('plant', 67.6 + (i % 7) * 0.35, 2.45 - (i * 0.13) % 0.8, 6.9 + (i % 3) * 0.12, 0.17 + (i % 3) * 0.04, 'furn', 1.4);
+  // 메뉴 디스플레이 4대 (55" 추정, IMG_3755 역산: 좌단 x68.15 z11.14 → 우단 x73.2 z11.76, 하단 2.28m)
+  const sx0 = 68.15, sz0 = 11.14, sx1 = 73.2, sz1 = 11.76, ang = Math.atan2(sz1 - sz0, sx1 - sx0), len = Math.hypot(sx1 - sx0, sz1 - sz0);
+  at(sx0, sz0, -ang, () => {
+    const w = len / 4;
+    for (let i = 0; i < 4; i++) { const a = i * w + 0.01, b = (i + 1) * w - 0.01; B('dark', a, b, 2.28, 2.99, -0.03, 0.03, 'furn'); B(['screen', 'screenCyan', 'screenGreen', 'screenYellow'][i], a + 0.015, b - 0.015, 2.295, 2.975, 0.03, 0.035, 'furn'); }
+    B('dark', -0.05, len + 0.05, 3.1, 3.14, -0.03, 0.03, 'furn');      // 행거 바
+    for (const x of [0.3, len / 2, len - 0.3]) B('dark', x - 0.012, x + 0.012, 3.14, H, -0.012, 0.012, 'furn');
+    for (const x of [0.25, w, 2 * w, 3 * w, len - 0.25]) B('dark', x - 0.012, x + 0.012, 2.99, 3.1, -0.012, 0.012, 'furn');
+  });
+  // 펜던트 (카운터 위 3개)
+  for (const [x, y, z, r] of [[69.15, 2.25, 10.0, 0.15], [69.65, 2.33, 10.25, 0.15], [70.35, 2.42, 10.5, 0.17]]) { SP('light', x, y, z, r, 'furn'); B('dark', x - 0.004, x + 0.004, y + r, H, z - 0.004, z + 0.004, 'furn'); }
+  // 펜던트 (좌석 위 줄)
+  for (let i = 0; i < 5; i++) { const x = 64.9 + i * 0.12, z = 12.0 - i * 2.0, y = 3.1; SP('light', x, y, z, 0.2, 'furn'); B('dark', x - 0.004, x + 0.004, y + 0.2, H, z - 0.004, z + 0.004, 'furn'); }
+  // 목재 천장 루버(빔) — 좌석 상부
+  for (let z = 3.4; z < 16.0; z += 0.9) B('wood', 58.9, 67.2, 3.3, 3.55, z, z + 0.09, 'ceiling');
+  // 노출 덕트, 원형 카세트, 트랙 조명
+  const duct = (x0, x1, z, y, r) => { const g = new THREE.CylinderGeometry(r, r, x1 - x0, 20); g.rotateZ(Math.PI / 2); g.translate((x0 + x1) / 2, y, z); add('ceiling', 'metal', g); };
+  duct(67.5, 90, 9.2, 3.5, 0.32); duct(58.9, 90, 4.6, 3.6, 0.22); duct(67.5, 90, 14.8, 3.55, 0.25);
+  for (const [x, z] of [[78.5, 5.5], [84, 12], [62, 15.2]]) { CY('furn', x, z, 0.45, H - 0.05, H, 'ceiling', 28); CY('metal', x, z, 0.3, H - 0.08, H - 0.05, 'ceiling', 28); }
+  for (const z of [11.5, 13.5]) { B('dark', 67.6, 82.0, 3.3, 3.34, z - 0.02, z + 0.02, 'ceiling'); for (let x = 68.2; x < 82; x += 1.3) CY('dark', x, z, 0.04, 3.12, 3.3, 'ceiling', 10); }
+  // 좌석 1열: 우드 동선 바로 서쪽, 높은 등받이 소파 + 테이블 (IMG_3755 좌측)
+  for (let z = 3.6; z < 15.4; z += 1.75) {
+    B('fabric', 62.35, 62.95, 0, 0.45, z, z + 1.55, 'furn'); B('fabric', 62.2, 62.45, 0.45, 1.1, z, z + 1.55, 'furn');
+    kind('furn', () => B('dark', 63.25, 64.05, 0.72, 0.75, z + 0.4, z + 1.15, 'furn')); CY('dark', 63.65, z + 0.78, 0.03, 0, 0.72, 'furn', 8); CY('dark', 63.65, z + 0.78, 0.22, 0, 0.02, 'furn', 16);
+    at(64.5, z + 0.78, -Math.PI / 2, chairCafe);
+  }
+  // 좌석 2열: 서측 유리벽 쪽 벤치 + 2인 테이블
+  for (let z = 3.6; z < 15.4; z += 1.75) {
+    B('fabric', 58.85, 59.4, 0, 0.45, z, z + 1.55, 'furn'); B('wood', 58.8, 59.0, 0.45, 1.05, z, z + 1.55, 'furn');
+    kind('furn', () => B('dark', 59.85, 60.65, 0.72, 0.75, z + 0.4, z + 1.15, 'furn')); CY('dark', 60.25, z + 0.78, 0.03, 0, 0.72, 'furn', 8); CY('dark', 60.25, z + 0.78, 0.22, 0, 0.02, 'furn', 16);
+    at(61.1, z + 0.78, -Math.PI / 2, chairCafe);
+  }
+  // 북측 창가 좌석 (도면 '구름다방' 표기 영역)
+  for (let x = 69.2; x < 89; x += 2.2) { meetTable(x / S, (x + 1.2) / S, 3.9 / S, 4.7 / S, { cafe: true }); }
+  for (let x = 82.5; x < 89; x += 2.2) meetTable(x / S, (x + 0.8) / S, 8.5 / S, 9.3 / S, { cafe: true });
+}
+
+// ================= 계단석 =================
+function buildBleacher() {
+  const Xa = P(905), Xb = P(1098), Zs = P(360), Zn = P(236), Zl = Zn + 1.2, N = 10, rise = 0.42, d = (Zs - Zl) / N, Xw = 75.4;
+  kind('stair', () => B('wood', Xa, Xb, 0, 0.01, Zl, Zs, 'furn'));
+  for (let i = 0; i < N; i++) {
+    const z1 = Zs - i * d, z0 = z1 - d, top = (i + 1) * rise;
+    B('wood', Xa + 0.3, Xw, 0, top, z0, z1, 'furn');
+    // 좌석 단: 몰딩 없음 (IMG_3773 좌측). 걷는 계단: 단코에 검정 ㄱ자 논슬립 (IMG_3773 우하단)
+    for (let k = 0; k < 2; k++) {
+      const zz1 = z1 - k * d / 2, zz0 = zz1 - d / 2, t = i * rise + (k + 1) * rise / 2; B('wood', Xw, Xb - 0.3, 0, t, zz0, zz1, 'furn');
+      B('dark', Xw, Xb - 0.3, t, t + 0.003, zz1 - 0.035, zz1 + 0.004, 'furn'); B('dark', Xw, Xb - 0.3, t - 0.035, t + 0.003, zz1, zz1 + 0.004, 'furn');
+    }
+  }
+  B('wood', Xa + 0.3, Xb - 0.3, 0, N * rise, Zn, Zl, 'furn');               // 상부 랜딩 = 8F 바닥
+  kind('core', () => { B('core', Xa, Xa + 0.3, 0, N * rise + 0.02, Zn, Zs); B('core', Xb - 0.3, Xb, 0, N * rise + 0.02, Zn, Zs); });
+  for (const [x, z] of [[Xa - 0.4, Zn], [Xb - 0.4, Zn], [Xa - 0.4, Zs - 0.8], [Xb - 0.4, Zs - 0.8]]) B('core', x, x + 0.8, 0, H, z, z + 0.8);
+  // 화분 (도면 녹색 사각)
+  const px0 = P(972), px1 = P(1013), pz0 = P(275), pz1 = P(313);
+  const ti = Math.floor((Zs - pz0) / d), ph = (ti + 1) * rise + 0.45;
+  B('wood', px0, px1, 0, ph, pz0, pz1, 'furn');
+  for (let k = 0; k < 9; k++) SP('plant', px0 + 0.4 + (k % 3) * 0.95, ph + 0.35 + (k % 2) * 0.2, pz0 + 0.4 + Math.floor(k / 3) * 0.9, 0.45, 'furn', 0.9);
+  // 소품: 빈백, 방석, 사이드테이블, 원목 큐브 (IMG_3773)
+  const onTier = (i, x, fn, ry = 0) => { const z = Zs - (i + 0.5) * d; at(x, z, ry, fn, (i + 1) * rise); };
+  onTier(2, 66.0, () => beanBag(0.9)); onTier(4, 67.8, () => beanBag(1)); onTier(6, 66.6, () => beanBag(0.85)); onTier(3, 73.6, () => beanBag(0.9, 'fabricDark'), 0.3); onTier(7, 74.2, () => beanBag(1));
+  for (const [i, x] of [[1, 67.0], [1, 72.0], [3, 68.4], [5, 66.0], [5, 73.0], [8, 68.0]]) onTier(i, x, cushion);
+  for (const [i, x] of [[1, 68.4], [2, 72.6], [4, 65.6], [6, 73.6]]) onTier(i, x, sideTable, 0.4);
+  for (const [i, x] of [[2, 70.0], [5, 68.8]]) onTier(i, x, stoolCube);
+  onTier(1, 69.2, () => woodBlock()); onTier(1, 69.85, () => woodBlock(0.6, 0.42, 0.36), 0.08);
+  // 8F 개구부 둘레
+  const T = N * rise;
+  B('glass', Xa, Xb, T, T + 1.1, Zs - 0.02, Zs + 0.02, 'glass'); B('dark', Xa, Xb, T + 1.08, T + 1.12, Zs - 0.04, Zs + 0.04, 'furn');
+  B('slab', Xa, Xb, H, T, Zs, Zs + 3.2, 'ceiling');
+  B('wall', Xa, Xb, T, T + 3.9, Zs + 3.2, Zs + 3.32, 'ceiling'); B('wall', Xa - 0.12, Xa, T, T + 3.9, Zn, Zs + 3.3, 'ceiling'); B('wall', Xb, Xb + 0.12, T, T + 3.9, Zn, Zs + 3.3, 'ceiling'); B('wall', Xa, Xb, T, T + 3.9, Zn - 0.12, Zn, 'ceiling');
+  B('slab', Xa - 0.12, Xb + 0.12, T + 3.9, T + 4.2, Zn - 0.12, Zs + 3.32, 'ceiling');
+  for (let z = Zn + 1; z < Zs + 3; z += 1.6) B('light', Xa + 0.5, Xb - 0.5, T + 3.6, T + 3.65, z, z + 0.06, 'ceiling');
+}
+
+// ================= 천장 =================
+function buildCeiling() {
+  const slab = (a, b, c, d) => BP('slab', a, b, H, H + 0.3, c, d, 'ceiling');
+  slab(194, 1342, 63, 236); slab(531, 1342, 36, 63); slab(1342, 2010, -30, 236);
+  slab(59, 905, 236, 360); slab(1098, 2010, 236, 360); slab(10, 2010, 360, 564);
+  // 업무 구역 선형 조명 + 덕트
+  const lightsX = (a, b, c, d, gapZ = 1.7) => { for (let z = P(c) + 0.6; z < P(d) - 0.3; z += gapZ) for (let x = P(a) + 0.4; x < P(b) - 1.2; x += 1.6) B('light', x, x + 1.25, 3.0, 3.05, z, z + 0.06, 'ceiling'); };
+  lightsX(30, 600, 390, 560); lightsX(1190, 1372, 390, 560); lightsX(1585, 2000, 385, 560); lightsX(1300, 1740, -25, 205); lightsX(1134, 1300, -25, 85);
+  const duct = (x0, x1, z, y, r) => { const g = new THREE.CylinderGeometry(r, r, x1 - x0, 20); g.rotateZ(Math.PI / 2); g.translate((x0 + x1) / 2, y, z); add('ceiling', 'metal', g); };
+  duct(P(30), P(600), P(470), 3.5, 0.3); duct(P(1585), P(2000), P(470), 3.5, 0.3); duct(P(1300), P(2000), P(90), 3.5, 0.3);
+  for (const [a, c] of [[150, 430], [400, 500], [1700, 430], [1900, 500], [1450, 30], [1600, 150], [1190, 520]]) { CY('furn', P(a), P(c), 0.45, H - 0.05, H, 'ceiling', 28); CY('metal', P(a), P(c), 0.3, H - 0.08, H - 0.05, 'ceiling', 28); }
+}
+
+// ===== 앱: 렌더러, 카메라, 관리 기능 =====
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const D2R = Math.PI / 180;
+
+// ---------- 기본 앵글 ----------
+const look = (pos, yawDeg, pitchDeg, dist = 10) => { const y = yawDeg * D2R, p = pitchDeg * D2R; return [pos[0] + Math.sin(y) * Math.cos(p) * dist, pos[1] + Math.sin(p) * dist, pos[2] - Math.cos(y) * Math.cos(p) * dist]; };
+const PRESETS = [
+  { id: 'C-01', group: '구름다방', name: 'IMG_3755 시점 재현', pos: [68.15, 1.48, 16.14], tgt: look([68.15, 1.48, 16.14], 16, -5), mm: 26, ref: 'IMG_3755', aspect: '4:3' },
+  { id: 'C-02', group: '구름다방', name: '카운터 정면', pos: [74.6, 1.55, 16.5], tgt: [74.6, 1.45, 10.0], mm: 18 },
+  { id: 'C-03', group: '구름다방', name: '카운터 사선 (동남쪽에서)', pos: [83.6, 1.6, 16.3], tgt: [71.5, 1.4, 11.0], mm: 24 },
+  { id: 'C-04', group: '구름다방', name: '바리스타 시점 (카운터 안)', pos: [75.8, 1.62, 11.4], tgt: [68.5, 1.3, 19.5], mm: 24 },
+  { id: 'C-05', group: '구름다방', name: '창가 좌석에서 카운터', pos: [60.6, 1.2, 9.0], tgt: [72.5, 1.5, 12.2], mm: 26 },
+  { id: 'C-06', group: '구름다방', name: '우드 동선 따라 북쪽', pos: [66.5, 1.6, 16.4], tgt: [66.3, 1.5, 3.0], mm: 24 },
+  { id: 'C-07', group: '구름다방', name: '문제 제출 컷 (손님 어깨너머)', pos: [70.6, 1.55, 15.0], tgt: [71.6, 1.25, 12.0], mm: 32 },
+  { id: 'C-08', group: '구름다방', name: '하이앵글 전경 (천장 끔)', pos: [61.0, 9.5, 23.5], tgt: [73.0, 0.6, 9.5], mm: 20, ceiling: false },
+  { id: 'C-09', group: '구름다방', name: '탑뷰 (천장 끔)', pos: [73.5, 34, 10.01], tgt: [73.5, 0, 10], mm: 35, ceiling: false },
+  { id: 'S-01', group: '계단석·코어', name: '계단석 정면 (남쪽 복도)', pos: [71.5, 1.6, 27.0], tgt: [71.5, 2.8, 18.5], mm: 16, ref: 'IMG_3773' },
+  { id: 'S-02', group: '계단석·코어', name: '계단석 측면 (동쪽)', pos: [77.6, 2.2, 26.9], tgt: [67.5, 2.6, 21.0], mm: 18 },
+  { id: 'S-03', group: '계단석·코어', name: '서측 엘리베이터 홀', pos: [54.9, 1.6, 26.6], tgt: [54.9, 1.5, 16.0], mm: 20 },
+  { id: 'O-01', group: '층 전체', name: '세미나실 노드 의자 (IMG_3731 유사)', pos: [37.6, 1.55, 14.6], tgt: [27.5, 0.7, 6.0], mm: 22, ref: 'IMG_3731' },
+  { id: 'O-02', group: '층 전체', name: '업무석 4B 구역 (IMG_3762 유사)', pos: [113.5, 1.5, 14.6], tgt: [104.0, 1.0, 4.0], mm: 24, ref: 'IMG_3762' },
+  { id: 'O-03', group: '층 전체', name: '층 전체 조감 (천장 끔)', pos: [72, 92, 78], tgt: [72, 0, 20], mm: 35, ceiling: false },
+  { id: 'O-04', group: '층 전체', name: '층 전체 탑뷰 (천장 끔)', pos: [72, 175, 19.99], tgt: [72, 0, 20], mm: 35, ceiling: false },
+];
+const REFS = [
+  { f: 'IMG_3755', t: '구름다방 카운터·메뉴판', angle: 'C-01' },
+  { f: 'IMG_3773', t: '계단석 소품 (빈백·큐브·사이드테이블)', angle: 'S-01' },
+  { f: 'IMG_3719', t: '계단석 캐릭터 조형물 자리' },
+  { f: 'IMG_3731', t: '세미나실 노드 의자', angle: 'O-01' },
+  { f: 'IMG_3762', t: '업무석 4B 구역', angle: 'O-02' },
+  { f: 'IMG_3768', t: '업무석 (리프 캐노피)' },
+  { f: 'IMG_3769', t: '업무석 3B 구역' },
+  { f: 'IMG_3771', t: '업무석 3A 옆 복도' },
+  { f: 'IMG_3734', t: '업무석 통로' },
+  { f: 'IMG_3735', t: '업무석 전경' },
+  { f: 'IMG_3733', t: '업무 구역 진입 복도' },
+  { f: 'IMG_3732', t: '복도 유리문' },
+  { f: 'IMG_3770', t: '사물함 복도' },
+  { f: 'IMG_3721', t: '홀 입구' },
+  { f: 'IMG_3722', t: '홀 입구 측면' },
+];
+const DIMS = [
+  ['축척', '도면 1px = 7.15cm', '추정', '도면 업무석 1칸 23px = 1.64m. 구름다방 사진(IMG_3755) 역산과도 맞아 그대로 유지 (책상만 1.0m로 줄임)'],
+  ['층 크기', '약 143 × 42m', '도면', '외곽선 2,000×593px × 축척'],
+  ['기둥 간격', '7.9 ~ 10m', '도면', '검정 기둥 사각형 중심 간격 110~140px'],
+  ['천장(슬래브 하부) 높이', '3.9m', '요청', '사용자 지정 3.9m. IMG_3755 펜던트 높이 역산과도 일치'],
+  ['구름다방 카운터 길이', '전면 12.9m + 서측 반환 5.0m', '도면+사진', '도면 인포데스크 8.7m + 반환부(ㄷ자), 서측 모서리 위치는 IMG_3755 역산'],
+  ['카운터 높이', '1.05m (쇼케이스 하부 0.92m)', '추정', 'IMG_3755 비례, 일반 카페 카운터 높이'],
+  ['조미료 단', '폭 1.4m, 높이 0.92m', '사진', 'IMG_3755 역산 (x 69.0~70.4m)'],
+  ['쇼케이스', '폭 3.9m, 상단 1.50m', '사진', 'IMG_3755: 상단이 눈높이선(1.48m)과 일치'],
+  ['메뉴 디스플레이', '4대 × 1.24×0.70m, 하단 2.28m', '사진', '55인치 가정, IMG_3755 좌·우 끝 역산'],
+  ['우드 동선 폭', '2.75m (x 65.1~67.85)', '사진', 'IMG_3755 바닥 경계선 역산'],
+  ['뒷 카운터', '10.1 × 1.1m, 높이 0.92m', '도면', '도면 붉은 L자 윤곽'],
+  ['계단석', '10단, 단 높이 0.42m, 깊이 0.77m', '추정', '도면 아트리움 13.8×8.9m. 오르는 방향(북쪽)은 확인 필요'],
+  ['엘리베이터', '8대 (서 4, 동 4)', '도면', 'E/V 표기 8개'],
+  ['세미나실 노드 의자', '62개', '도면', "도면 'O' 표시 개수"],
+  ['업무 책상', '폭 1.0 × 깊이 0.7m, 높이 0.75m', '요청', '사용자 요청(아담하게 1m). 도면 1칸(1.64m)마다 1개를 가운데 두어 좌석 수는 도면 그대로'],
+  ['업무석', '도면 열 배치대로 생성', '도면', '#1 132석, #2 36석, #3 112석, 북동 76석 (도면 열 길이 기준)'],
+  ['라이언 (주방 응대)', '키 약 1.75m(1.15배), 픽업 카운터 뒤 x 76.3 · z 11.7', '요청', '사용자 요청. 형태 비례는 IMG_3719, 키는 카운터(1.05m) 위로 얼굴이 보이도록 가정'],
+  ['질감', '오크 마루판 폭 14cm · 회색 패브릭 · 검정 타원 사이드테이블', '사진', 'IMG_3773. 판 폭은 사진 속 큐브(0.42m 가정) 대비 추정'],
+  ['카메라 기준', 'IMG_3755: x 68.15, z 16.14, 높이 1.48m, 26mm', '사진', '아이폰 1배 렌즈(26mm 환산) 가정'],
+];
+
+// ---------- 재질 ----------
+// IMG_3755 실사 기준: 밝은 오크, 무광 차콜, 검정 벽돌, 황갈색 좌석.
+const TONES = {
+  floor: 0x55514d, floorDark: 0x34332f, floorWood: 0xffeed5, floorWood2: 0xf0d6ae, deck: 0x8c7355, carpet: 0x413e39,
+  wall: 0xc4beb6, core: 0xb19f89, room: 0xc9c4bc, frame: 0x292a2b, glass: 0xc6d8d6, blind: 0xbcb5ab,
+  wood: 0xffe4bd, woodTone: 0xc59161, counterBody: 0x624d3b, dark: 0x262626, metal: 0x85878a, furn: 0xe5ded2, fabric: 0xbc813a, fabricLight: 0xd6b98d, fabricDark: 0x554a3e, panel: 0xbab5aa, cabinet: 0x99958d,
+  seatA: 0xb2844d, seatB: 0x645344, screen: 0x0b75dc, screenCyan: 0x13a4dd, screenGreen: 0x057365, screenYellow: 0xb6bc06,
+  brick: 0x242629, brickLine: 0x5b5954, light: 0xfff5d8, ceilDark: 0x302e2b, slab: 0x89847b, plant: 0x36583a,
+};
+const MATS = {};
+// ---------- 질감 (절차 생성, IMG_3773 기준: 오크 마루판 · 회색 패브릭) ----------
+// 월드 좌표(m)로 투영하므로 큰 판이든 작은 큐브든 나뭇결 크기가 같습니다.
+const TEX_M = 2.24;                         // 질감 1장이 덮는 길이 (m)
+function rng(seed) { let x = seed >>> 0; return () => ((x = (x * 1664525 + 1013904223) >>> 0) / 4294967296); }
+function woodTexture() {
+  const N = 1024, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d'), r = rng(7);
+  const plankW = 0.14, rows = Math.round(TEX_M / plankW), ph = N / rows, px = N / TEX_M; // 마루판 폭 14cm (사진 비례, 추정)
+  for (let row = 0; row < rows; row++) {
+    let u = -r() * 1.2 * px;
+    const y0 = row * ph;
+    while (u < N) {
+      const len = (0.55 + r() * 1.25) * px, base = r();
+      const hue = 31 + r() * 5, sat = 34 + r() * 10, lit = 60 + base * 8;  // IMG_3773 바닥 평균 hsl(31~38, 30~51%, 55~73%)
+      const lines = 14 + Math.floor(r() * 10), grain = [];
+      for (let k = 0; k < lines; k++) grain.push([r() * ph, 0.6 + r() * 2.2, 0.004 + r() * 0.01, r() * 6.28, 8 + r() * 12, 0.10 + r() * 0.2, 0.6 + r() * 1.3]);
+      const knot = r() < 0.35 ? [r() * len, ph * (0.3 + r() * 0.4)] : null;
+      for (const ox of (u + len > N ? [u, u - N] : [u])) { // 타일 경계에서 넘친 판은 반대편에 이어 그림
+        g.fillStyle = `hsl(${hue} ${sat}% ${lit}%)`; g.fillRect(ox, y0, len, ph);
+        for (const [yy, amp, fr, phs, dl, al, lw] of grain) {
+          g.strokeStyle = `hsla(${hue - 4} ${sat + 10}% ${lit - dl}% / ${al})`; g.lineWidth = lw;
+          g.beginPath(); for (let x = 0; x <= len; x += 6) g.lineTo(ox + x, y0 + yy + Math.sin(x * fr + phs) * amp + Math.sin(x * fr * 3.1) * amp * 0.3); g.stroke();
+        }
+        if (knot) { g.strokeStyle = `hsla(${hue - 6} 50% ${lit - 22}% / .22)`; g.lineWidth = 0.8; for (let k = 1; k < 5; k++) { g.beginPath(); g.ellipse(ox + knot[0], y0 + knot[1], k * 9, k * 2.2, 0, 0, 6.283); g.stroke(); } }
+        g.fillStyle = 'rgba(60,38,20,.55)'; g.fillRect(ox + len - 1.2, y0, 1.2, ph); // 판 끝 이음
+      }
+      u += len;
+    }
+    g.fillStyle = 'rgba(55,35,18,.5)'; g.fillRect(0, y0, N, 1.1); // 판 사이 줄눈
+  }
+  return c;
+}
+function fabricTexture() {
+  const N = 256, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d'), r = rng(3), img = g.createImageData(N, N);
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const i = (y * N + x) * 4, v = 236 + ((x + y) % 2 ? 6 : -6) + (r() - 0.5) * 22 + Math.sin(x * 0.9) * 4;
+    img.data[i] = img.data[i + 1] = img.data[i + 2] = Math.max(0, Math.min(255, v)); img.data[i + 3] = 255;
+  }
+  g.putImageData(img, 0, 0); return c;
+}
+function canvasTex(cv) {
+  const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 8; t.minFilter = THREE.LinearMipmapLinearFilter; return t;
+}
+const TEX_ON = { value: 1 };
+// 월드 좌표 투영 질감: 윗면은 (x,z), 옆면은 (x,y) 또는 (z,y). rot=1 이면 윗면 결 방향을 z축으로.
+function texMat(m, tex, size, rot = 0) {
+  const U = { tMap: { value: tex }, tSize: { value: size }, tRot: { value: rot }, tOn: TEX_ON };
+  m.onBeforeCompile = sh => {
+    Object.assign(sh.uniforms, U);
+    sh.vertexShader = 'varying vec3 vWP; varying vec3 vWN;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vWP = (modelMatrix * vec4(transformed, 1.0)).xyz; vWN = normalize(mat3(modelMatrix) * objectNormal);');
+    sh.fragmentShader = 'uniform sampler2D tMap; uniform float tSize; uniform float tRot; uniform float tOn; varying vec3 vWP; varying vec3 vWN;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+      { vec3 an = abs(vWN); vec2 tuv = an.y > 0.6 ? (tRot > 0.5 ? vWP.zx : vWP.xz) : (an.x > an.z ? vec2(vWP.z, vWP.y) : vec2(vWP.x, vWP.y));
+        vec3 tc = texture2D(tMap, tuv / tSize).rgb; diffuseColor.rgb *= mix(vec3(1.0), tc, tOn); }`);
+  };
+  m.customProgramCacheKey = () => 'tex' + size + '_' + rot;
+}
+function makeMats() {
+  for (const [k, v] of Object.entries(TONES)) {
+    const woody = k === 'wood' || k.startsWith('floorWood');
+    const m = new THREE.MeshStandardMaterial({ color: v, roughness: k.startsWith('screen') ? 0.35 : k === 'glass' ? 0.1 : woody ? 0.62 : 0.85, metalness: k === 'metal' ? 0.25 : 0 });
+    if (k === 'glass') { m.transparent = true; m.opacity = 0.22; m.depthWrite = false; }
+    if (k.startsWith('screen')) { m.emissive = new THREE.Color(v); m.emissiveIntensity = 0.55; }
+    if (k === 'light') { m.emissive = new THREE.Color(0xffffff); m.emissiveIntensity = 0.55; }
+    if (k === 'dark') { m.roughness = 0.55; m.metalness = 0.15; }
+    m.userData.tone = v; MATS[k] = m;
+  }
+  const wood = canvasTex(woodTexture()), fab = canvasTex(fabricTexture());
+  texMat(MATS.wood, wood, TEX_M); texMat(MATS.floorWood, wood, TEX_M, 1); texMat(MATS.floorWood2, wood, TEX_M, 1);
+  for (const k of ['fabric', 'fabricLight', 'fabricDark']) texMat(MATS[k], fab, 0.09);
+}
+function setClay(on) { for (const [k, m] of Object.entries(MATS)) { if (k === 'glass' || k === 'light') continue; m.color.setHex(on ? 0xc8c9ca : m.userData.tone); if (k.startsWith('screen')) m.emissiveIntensity = on ? 0 : 0.55; } }
+function setTex(on) { TEX_ON.value = on ? 1 : 0; if (state.clay) return; for (const k of ['wood', 'floorWood', 'floorWood2']) MATS[k].color.setHex(on ? TONES[k] : k === 'wood' ? TONES.woodTone : k === 'floorWood' ? 0xd4a773 : 0xc39260); }
+
+// ---------- 렌더러 ----------
+let renderer, scene, camera, controls, groups = {}, edgeLines = [], peopleGroup;
+const stage = $('#stage'), frame = $('#frame');
+const state = { aspect: '4:3', mm: 26, shift: 0, step: 0.3, ceiling: true, glass: true, edges: true, clay: false, tex: true, people: false, lookAround: false, curAngle: null, curRef: null, overlay: false };
+
+function init3d() {
+  renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  frame.prepend(renderer.domElement); renderer.domElement.id = 'gl';
+  scene = new THREE.Scene(); scene.background = new THREE.Color(0xe9eaeb);
+  camera = new THREE.PerspectiveCamera(50, 4 / 3, 0.05, 900); camera.filmGauge = 36;
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x9a9a9a, 1.45));
+  const amb = new THREE.AmbientLight(0xffffff, 0.5); scene.add(amb);
+  const sun = new THREE.DirectionalLight(0xffffff, 1.1); sun.position.set(40, 70, 75); sun.target.position.set(72, 0, 20);
+  sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); Object.assign(sun.shadow.camera, { left: -85, right: 85, top: 50, bottom: -50, near: 10, far: 220 }); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03;
+  scene.add(sun, sun.target);
+  makeMats();
+  buildScene();
+  const edgeMat = new THREE.LineBasicMaterial({ color: 0x2b2d30, transparent: true, opacity: 0.28 });
+  for (const [gname, mats] of Object.entries(G)) {
+    const grp = new THREE.Group(); grp.name = gname; groups[gname] = grp; scene.add(grp);
+    for (const [mname, geos] of Object.entries(mats)) {
+      const mixed = geos.some(g => !g.index); const geo = mergeGeometries(geos.map(g => mixed && g.index ? g.toNonIndexed() : g), false); geos.forEach(g => g.dispose());
+      const mesh = new THREE.Mesh(geo, MATS[mname] || MATS.wall);
+      mesh.castShadow = gname === 'furn' || (gname === 'arch' && mname !== 'glass'); mesh.receiveShadow = true;
+      if (gname === 'ceiling') { mesh.castShadow = false; }
+      grp.add(mesh);
+      if (mname !== 'glass' && mname !== 'light' && !mname.startsWith('floor') && mname !== 'deck' && mname !== 'carpet' && mname !== 'brickLine' && !mname.startsWith('fabric')) {
+        const e = new THREE.LineSegments(new THREE.EdgesGeometry(geo, 25), edgeMat); e.userData.group = gname; grp.add(e); edgeLines.push(e);
+      }
+    }
+  }
+  peopleGroup = new THREE.Group(); scene.add(peopleGroup);
+  controls = new OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true; controls.dampingFactor = 0.12; controls.screenSpacePanning = true; controls.zoomSpeed = 0.8;
+  controls.addEventListener('start', userMoved); controls.addEventListener('change', updateInfo);
+  window.addEventListener('resize', fit); new ResizeObserver(fit).observe(stage);
+  fit(); applyAngle(PRESETS[0]);
+  (function loop() { requestAnimationFrame(loop); keyMove(); controls.update(); renderer.render(scene, camera); drawMini(); })();
+}
+let applying = false;
+function userMoved() { if (applying || !state.curAngle) return; state.curAngle = null; markAngle(); updateInfo(); }
+function aspectNum(a = state.aspect) { const [w, h] = a.split(':').map(Number); return w / h; }
+function fit() {
+  const r = stage.getBoundingClientRect(), A = aspectNum();
+  let w = r.width, h = w / A; const maxH = Math.max(260, window.innerHeight * 0.74); if (h > maxH) { h = maxH; w = h * A; }
+  frame.style.width = w + 'px'; frame.style.height = h + 'px';
+  renderer.setSize(w, h); camera.aspect = A; applyLens();
+  const mk = $('#mk'); mk.width = w * devicePixelRatio; mk.height = h * devicePixelRatio; mk.style.width = w + 'px'; mk.style.height = h + 'px'; redrawMarkup();
+}
+function applyLens() {
+  camera.setFocalLength(state.mm);
+  if (state.shift) { const w = 1000, h = Math.round(1000 / camera.aspect); camera.setViewOffset(w, h, 0, -state.shift * h, w, h); } else camera.clearViewOffset();
+  camera.updateProjectionMatrix();
+}
+function setVis() {
+  groups.ceiling && (groups.ceiling.visible = state.ceiling);
+  groups.glass && (groups.glass.visible = state.glass);
+  edgeLines.forEach(e => e.visible = state.edges);
+  peopleGroup.visible = state.people;
+  setClay(state.clay); setTex(state.tex && !state.clay);
+  $$('[data-tg]').forEach(b => b.setAttribute('aria-pressed', !!state[b.dataset.tg]));
+}
+function applyAngle(a) {
+  applying = true;
+  camera.position.set(...a.pos); controls.target.set(...a.tgt);
+  state.mm = a.mm ?? 26; state.shift = a.shift ?? 0;
+  if (a.ceiling !== undefined) state.ceiling = a.ceiling; else state.ceiling = true;
+  if (a.aspect && a.aspect !== state.aspect) { state.aspect = a.aspect; $('#aspect').value = a.aspect; fit(); }
+  applyLens(); controls.update(); setVis();
+  state.curAngle = a; state.curRef = a.ref || refForAngle(a.id) || null;
+  applying = false; markAngle(); updateInfo(); syncSliders(); syncOverlay();
+}
+function camJSON(extra = {}) {
+  const r = v => Math.round(v * 1000) / 1000;
+  return { pos: camera.position.toArray().map(r), tgt: controls.target.toArray().map(r), mm: state.mm, shift: state.shift, ceiling: state.ceiling, aspect: state.aspect, ...extra };
+}
+function yawPitch() { const d = new THREE.Vector3().subVectors(controls.target, camera.position); const yaw = Math.atan2(d.x, -d.z) / D2R, pitch = Math.atan2(d.y, Math.hypot(d.x, d.z)) / D2R; return { yaw: (yaw + 360) % 360, pitch, dist: d.length() }; }
+function updateInfo() {
+  const p = camera.position, { yaw, pitch } = yawPitch();
+  $('#info').textContent = `카메라 x ${p.x.toFixed(2)} · z ${p.z.toFixed(2)} · 바닥에서 ${p.y.toFixed(2)} m · ${state.mm}mm · 방위 ${yaw.toFixed(0)}° · 고개 ${pitch.toFixed(0)}°`;
+  $('#curName').textContent = state.curAngle ? `${state.curAngle.id} · ${state.curAngle.name}` : '내 카메라';
+}
+function syncSliders() {
+  $('#sCamH').value = camera.position.y; $('#vCamH').textContent = camera.position.y.toFixed(2) + ' m';
+  $('#sTgtH').value = controls.target.y; $('#vTgtH').textContent = controls.target.y.toFixed(2) + ' m';
+  $('#sMM').value = state.mm; $('#vMM').textContent = state.mm + ' mm';
+  $('#sShift').value = state.shift; $('#vShift').textContent = state.shift.toFixed(2);
+}
+
+// ---------- 이동 ----------
+const keys = new Set();
+window.addEventListener('keydown', e => { if (e.target.closest('input,textarea,select')) return; const k = e.key.toLowerCase(); if ('wasdqerf'.includes(k) || k.startsWith('arrow')) { keys.add(k); e.preventDefault(); } if (k === 'shift') keys.add('shift'); });
+window.addEventListener('keyup', e => { keys.delete(e.key.toLowerCase()); if (e.key === 'Shift') keys.delete('shift'); });
+let lastT = performance.now();
+function keyMove() {
+  const now = performance.now(), dt = Math.min(0.05, (now - lastT) / 1000); lastT = now; if (!keys.size) return;
+  const sp = (keys.has('shift') ? 4.5 : 1.5) * dt;
+  if (keys.has('w')) move('f', sp); if (keys.has('s')) move('f', -sp); if (keys.has('a')) move('r', -sp); if (keys.has('d')) move('r', sp);
+  if (keys.has('r')) move('u', sp); if (keys.has('f')) move('u', -sp);
+  if (keys.has('q')) turn(-60 * dt); if (keys.has('e')) turn(60 * dt);
+  if (keys.has('arrowleft')) turn(-60 * dt); if (keys.has('arrowright')) turn(60 * dt); if (keys.has('arrowup')) tilt(40 * dt); if (keys.has('arrowdown')) tilt(-40 * dt);
+}
+function move(dir, d) { userMoved();
+  const f = new THREE.Vector3().subVectors(controls.target, camera.position); f.y = 0; f.normalize();
+  const v = dir === 'f' ? f : dir === 'r' ? new THREE.Vector3(-f.z, 0, f.x) : new THREE.Vector3(0, 1, 0);
+  camera.position.addScaledVector(v, d); controls.target.addScaledVector(v, d); controls.update(); syncSliders();
+}
+function turn(deg) { userMoved(); const o = camera.position, t = controls.target, dx = t.x - o.x, dz = t.z - o.z, a = deg * D2R; t.x = o.x + dx * Math.cos(a) - dz * Math.sin(a); t.z = o.z + dx * Math.sin(a) + dz * Math.cos(a); controls.update(); }
+function tilt(deg) { userMoved(); const { yaw, pitch, dist } = yawPitch(); const np = Math.max(-85, Math.min(85, pitch + deg)); controls.target.set(...look(camera.position.toArray(), yaw, np, dist)); controls.update(); syncSliders(); }
+$$('[data-mv]').forEach(b => b.addEventListener('click', () => {
+  const s = state.step, m = b.dataset.mv;
+  ({ f: () => move('f', s), b: () => move('f', -s), l: () => move('r', -s), r: () => move('r', s), u: () => move('u', s), d: () => move('u', -s), tl: () => turn(-5), tr: () => turn(5), pu: () => tilt(3), pd: () => tilt(-3) })[m]();
+}));
+$('#step').addEventListener('change', e => state.step = +e.target.value);
+$('#lookAround').addEventListener('click', e => {
+  state.lookAround = !state.lookAround; e.currentTarget.setAttribute('aria-pressed', state.lookAround);
+  const { yaw, pitch } = yawPitch(); controls.target.set(...look(camera.position.toArray(), yaw, pitch, state.lookAround ? 0.05 : 6));
+  controls.enableZoom = !state.lookAround; controls.rotateSpeed = state.lookAround ? -0.35 : 1; controls.update();
+});
+// 슬라이더
+$('#sCamH').addEventListener('input', e => { camera.position.y = +e.target.value; controls.update(); syncSliders(); });
+$('#sTgtH').addEventListener('input', e => { controls.target.y = +e.target.value; controls.update(); syncSliders(); });
+$('#sMM').addEventListener('input', e => { state.mm = +e.target.value; applyLens(); syncSliders(); updateInfo(); });
+$('#sShift').addEventListener('input', e => { state.shift = +e.target.value; applyLens(); syncSliders(); });
+$('#aspect').addEventListener('change', e => { state.aspect = e.target.value; fit(); });
+$$('[data-tg]').forEach(b => b.addEventListener('click', () => { state[b.dataset.tg] = !state[b.dataset.tg]; setVis(); }));
+
+// ---------- PNG ----------
+const EXPORT = { '16:9': [1920, 1080], '9:16': [1080, 1920], '4:3': [1600, 1200], '3:4': [1200, 1600], '1:1': [1440, 1440] };
+function renderPNG(scale = 1) {
+  const [w, h] = EXPORT[state.aspect].map(v => v * scale); const old = new THREE.Vector2(); renderer.getSize(old); const pr = renderer.getPixelRatio();
+  renderer.setPixelRatio(1); renderer.setSize(w, h, false); renderer.render(scene, camera);
+  return new Promise(res => renderer.domElement.toBlob(b => { renderer.setPixelRatio(pr); renderer.setSize(old.x, old.y, false); renderer.domElement.style.width = old.x + 'px'; renderer.domElement.style.height = old.y + 'px'; res(b); }, 'image/png'));
+}
+const fname = () => `구름다방_${state.curAngle ? state.curAngle.id : 'cam'}_${new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '')}.png`;
+async function savePNG(blob, name = fname()) {
+  const dl = await CAP.downloads;
+  if (!dl) { if (!window.claude) { const u = URL.createObjectURL(blob), el = document.createElement('a'); el.href = u; el.download = name; document.body.appendChild(el); el.click(); el.remove(); setTimeout(() => URL.revokeObjectURL(u), 5000); toast('파일을 저장했습니다.'); return; } toast('이 화면에서는 파일 저장이 막혀 있습니다. 이미지 복사를 쓰세요.'); return; }
+  try { await dl.save({ filename: name, data: blob }); toast('PNG를 저장했습니다.'); } catch (e) { toast(e?.code === 'declined' ? '저장을 취소했습니다.' : '저장하지 못했습니다: ' + (e?.code || e)); }
+}
+async function copyPNG() {
+  try { const p = renderPNG(1); await navigator.clipboard.write([new ClipboardItem({ 'image/png': p })]); toast('이미지를 복사했습니다. GPT 입력창에 붙여 넣으세요.'); }
+  catch (e) { toast('이 환경에서는 이미지 복사가 막혀 있습니다. PNG 저장을 쓰세요.'); }
+}
+$('#btnCopy').addEventListener('click', copyPNG);
+$('#btnPNG').addEventListener('click', async () => savePNG(await renderPNG(+$('#scale').value)));
+$('#btnCut').addEventListener('click', saveCut);
+$('#btnAddAngle').addEventListener('click', () => openAddAngle());
+// 오른쪽 클릭 메뉴
+let rdown = null; const cm = $('#ctx');
+renderer_dom_ready(() => {
+  const el = renderer.domElement;
+  el.addEventListener('pointerdown', e => { if (e.button === 2) rdown = [e.clientX, e.clientY]; });
+  el.addEventListener('contextmenu', e => { e.preventDefault(); if (!rdown || Math.hypot(e.clientX - rdown[0], e.clientY - rdown[1]) > 4) return; const fr = frame.getBoundingClientRect(); cm.style.left = (e.clientX - fr.left) + 'px'; cm.style.top = (e.clientY - fr.top) + 'px'; cm.hidden = false; });
+});
+function renderer_dom_ready(fn) { const t = setInterval(() => { if (renderer) { clearInterval(t); fn(); } }, 50); }
+document.addEventListener('pointerdown', e => { if (!e.target.closest('#ctx')) cm.hidden = true; });
+cm.addEventListener('click', async e => { const a = e.target.dataset.act; cm.hidden = true; if (a === 'copy') copyPNG(); if (a === 'png') savePNG(await renderPNG(1)); if (a === 'cut') saveCut(); });
+
+// ---------- 원본 겹쳐보기 ----------
+function refForAngle(id) { const l = DATA.refLinks.find(r => r.angle === id); return l?.f || REFS.find(r => r.angle === id)?.f; }
+function syncOverlay() {
+  const img = $('#ovImg'), btn = $('#btnOverlay');
+  btn.disabled = !state.curRef; btn.title = state.curRef ? `${state.curRef} 겹쳐보기` : '이 앵글에 연결된 기준 이미지가 없습니다';
+  if (state.overlay && state.curRef) { img.src = `ref/${state.curRef}.jpg`; img.hidden = false; img.style.opacity = $('#ovOp').value; } else img.hidden = true;
+  $('#ovOpWrap').hidden = !(state.overlay && state.curRef);
+  btn.setAttribute('aria-pressed', state.overlay && !!state.curRef);
+}
+$('#btnOverlay').addEventListener('click', () => { state.overlay = !state.overlay; syncOverlay(); });
+$('#ovOp').addEventListener('input', e => $('#ovImg').style.opacity = e.target.value);
+
+// ---------- 인물 대역 ----------
+const DEFAULT_PEOPLE = [
+  { id: 'A', label: 'A · 라이언 (주방 응대)', x: 76.3, z: 11.7, rot: 180, pose: 'ryan', scale: 1.15, visible: true, color: '#e8952e' },
+  { id: 'B', label: 'B · 문제 제출 손님', x: 76.2, z: 13.8, rot: 0, pose: 'stand', scale: 1, visible: true, color: '#3d6fc8' },
+  { id: 'C', label: 'C · 창가 손님', x: 61.15, z: 7.0, rot: 270, pose: 'sit', scale: 1, visible: true, color: '#8a4fc8' },
+  { id: 'D', label: 'D · 지나가는 사람', x: 66.4, z: 17.5, rot: 0, pose: 'stand', scale: 1, visible: false, color: '#3d9c6a' },
+];
+let PEOPLE = structuredClone(DEFAULT_PEOPLE), selPerson = 'A';
+function migratePeople(list) { const a = list.find(q => q.id === 'A'); if (a && /바리스타/.test(a.label) && a.pose === 'stand') Object.assign(a, structuredClone(DEFAULT_PEOPLE[0])); return list; }
+// 라이언 대역 (IMG_3719 비례: 머리가 키의 약 45%, 둥근 귀, 굵은 눈썹, 흰 주둥이, 배의 흰 V). 기본 1.15배 = 키 약 1.75m, 카운터 위로 얼굴이 보이도록 (가정)
+function ryanMesh(g, put) {
+  const M = (c, r = 0.55) => new THREE.MeshStandardMaterial({ color: c, roughness: r });
+  const fur = M(0xe8952e, 0.5), white = M(0xf3efe8, 0.6), black = M(0x1f1f22, 0.4), mugM = M(0xf2c230, 0.45);
+  const sph = (r, m, sx = 1, sy = 1, sz = 1) => { const o = new THREE.Mesh(new THREE.SphereGeometry(r, 32, 22), m); o.scale.set(sx, sy, sz); return o; };
+  const cap = (r, l, m) => new THREE.Mesh(new THREE.CapsuleGeometry(r, l, 8, 16), m);
+  put(cap(0.1, 0.22, fur), -0.12, 0.2, 0); put(cap(0.1, 0.22, fur), 0.12, 0.2, 0);            // 다리
+  put(sph(0.27, fur, 1, 1.2, 0.9), 0, 0.66, 0);                                              // 몸통
+  const belly = put(sph(0.2, white, 1, 1.15, 0.5), 0, 0.62, 0.14);                           // 배
+  put(cap(0.085, 0.2, fur), -0.27, 0.7, 0.12, 1.25); put(cap(0.085, 0.2, fur), 0.27, 0.7, 0.12, 1.25); // 팔 (앞으로)
+  const mug = put(new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.13, 20), mugM), 0, 0.72, 0.33); // 머그
+  put(sph(0.37, fur, 1, 0.93, 0.92), 0, 1.2, 0);                                             // 머리
+  put(sph(0.1, fur, 1, 1, 0.6), -0.26, 1.48, -0.02); put(sph(0.1, fur, 1, 1, 0.6), 0.26, 1.48, -0.02); // 귀
+  put(new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.025, 0.02), black), -0.11, 1.3, 0.325);   // 눈썹
+  put(new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.025, 0.02), black), 0.11, 1.3, 0.325);
+  put(sph(0.022, black), -0.095, 1.22, 0.33); put(sph(0.022, black), 0.095, 1.22, 0.33);    // 눈
+  put(sph(0.062, white, 1, 0.78, 0.6), -0.05, 1.07, 0.32); put(sph(0.062, white, 1, 0.78, 0.6), 0.05, 1.07, 0.32); // 주둥이
+  put(sph(0.028, black, 1.2, 0.8, 0.8), 0, 1.115, 0.36);                                     // 코
+  return { eye: 1.22 };
+}
+function personMesh(p) {
+  const g = new THREE.Group(), mat = new THREE.MeshStandardMaterial({ color: 0xd2d3d4, roughness: 0.8 }), acc = new THREE.MeshStandardMaterial({ color: new THREE.Color(p.color), roughness: 0.7 });
+  const cyl = (r, h, m = mat) => new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 14), m);
+  const sph = (r, m = mat) => new THREE.Mesh(new THREE.SphereGeometry(r, 18, 12), m);
+  const put = (m, x, y, z, rx = 0) => { m.position.set(x, y, z); m.rotation.x = rx; m.castShadow = true; g.add(m); return m; };
+  if (p.pose === 'ryan') { ryanMesh(g, put); }
+  else if (p.pose === 'sit') {
+    put(cyl(0.065, 0.45), -0.1, 0.225, 0.42); put(cyl(0.065, 0.45), 0.1, 0.225, 0.42);
+    put(cyl(0.075, 0.45), -0.1, 0.47, 0.2, Math.PI / 2); put(cyl(0.075, 0.45), 0.1, 0.47, 0.2, Math.PI / 2);
+    put(new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.58, 0.22), mat), 0, 0.82, 0); put(sph(0.105), 0, 1.24, 0.02);
+    put(cyl(0.05, 0.5), -0.24, 0.85, 0.08, 0.5); put(cyl(0.05, 0.5), 0.24, 0.85, 0.08, 0.5);
+  } else {
+    put(cyl(0.07, 0.86), -0.1, 0.43, 0); put(cyl(0.07, 0.86), 0.1, 0.43, 0);
+    put(new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.62, 0.23), mat), 0, 1.17, 0); put(sph(0.11), 0, 1.6, 0.01);
+    put(cyl(0.05, 0.6), -0.26, 1.15, 0); put(cyl(0.05, 0.6), 0.26, 1.15, 0);
+  }
+  if (p.pose !== 'ryan') put(new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.05, 0.06), acc), 0, p.pose === 'sit' ? 1.26 : 1.62, 0.1); // 시선 방향 표시
+  g.position.set(p.x, 0, p.z); g.rotation.y = -p.rot * D2R + Math.PI; g.scale.setScalar(p.scale); g.visible = p.visible; g.userData.id = p.id;
+  return g;
+}
+function rebuildPeople() { peopleGroup.clear(); PEOPLE.forEach(p => peopleGroup.add(personMesh(p))); renderPeopleUI(); }
+function renderPeopleUI() {
+  $('#pplChips').innerHTML = PEOPLE.map(p => `<button class="chip ${p.id === selPerson ? 'on' : ''}" data-pid="${esc(p.id)}"><i style="background:${esc(p.color)}"></i>${esc(p.label)} <small>${p.visible ? ({ sit: '앉음', ryan: '라이언' }[p.pose] || '섬') : '숨김'}</small></button>`).join('');
+  const p = PEOPLE.find(q => q.id === selPerson); if (!p) return;
+  $('#pVis').textContent = p.visible ? `${p.id} 보이는 중 (숨기기)` : `${p.id} 숨김 (보이기)`; $('#pVis').setAttribute('aria-pressed', p.visible);
+  $('#pPose').value = p.pose; $('#pScale').value = p.scale; $('#vScale').textContent = '실제 ' + p.scale.toFixed(2); $('#pRot').value = p.rot; $('#vRot').textContent = p.rot + '°';
+  $('#pPos').textContent = `지금 위치 x ${p.x.toFixed(2)} · z ${p.z.toFixed(2)}`;
+}
+$('#pplChips').addEventListener('click', e => { const b = e.target.closest('[data-pid]'); if (b) { selPerson = b.dataset.pid; renderPeopleUI(); } });
+const curP = () => PEOPLE.find(q => q.id === selPerson);
+$('#pVis').addEventListener('click', () => { const p = curP(); p.visible = !p.visible; commitPeople(); });
+$('#pPose').addEventListener('change', e => { curP().pose = e.target.value; commitPeople(); });
+$('#pScale').addEventListener('input', e => { curP().scale = +e.target.value; rebuildPeople(); });
+$('#pScale').addEventListener('change', commitPeople);
+$('#pRot').addEventListener('input', e => { curP().rot = +e.target.value; rebuildPeople(); });
+$('#pRot').addEventListener('change', commitPeople);
+$('#pEye').addEventListener('click', () => { const p = curP(); const eye = ({ sit: 1.2, ryan: 1.22 }[p.pose] || 1.58) * p.scale, y = p.rot * D2R; camera.position.set(p.x + Math.sin(y) * 0.15, eye, p.z - Math.cos(y) * 0.15); controls.target.set(p.x + Math.sin(y) * 6, eye - 0.2, p.z - Math.cos(y) * 6); controls.update(); syncSliders(); });
+let peopleHidden = null;
+$('#pAllHide').addEventListener('click', () => {
+  if (peopleHidden) { PEOPLE.forEach(p => p.visible = peopleHidden[p.id] ?? p.visible); peopleHidden = null; }
+  else { peopleHidden = Object.fromEntries(PEOPLE.map(p => [p.id, p.visible])); PEOPLE.forEach(p => p.visible = false); }
+  $('#pAllHide').textContent = peopleHidden ? '인물 되돌리기' : '인물 모두 지우기'; commitPeople();
+});
+$('#pReset').addEventListener('click', () => { PEOPLE = structuredClone(DEFAULT_PEOPLE); commitPeople(); });
+function commitPeople() { rebuildPeople(); DBW.setDoc('state/people', { list: PEOPLE }); }
+
+// ---------- 미니맵 (평면도) ----------
+const mini = $('#mini'), mctx = mini.getContext('2d');
+let miniMode = 'cam', miniZoom = 'cafe', planStrokes = [], planCur = null;
+const VIEWS = { all: [-2, -4, 147, 44], cafe: [55, 0, 92, 31] };
+function miniTf() { const [x0, z0, x1, z1] = VIEWS[miniZoom], W = mini.width, Hh = mini.height, s = Math.min(W / (x1 - x0), Hh / (z1 - z0)); return { s, ox: (W - (x1 - x0) * s) / 2 - x0 * s, oz: (Hh - (z1 - z0) * s) / 2 - z0 * s }; }
+function w2m(x, z) { const t = miniTf(); return [x * t.s + t.ox, z * t.s + t.oz]; }
+function m2w(u, v) { const t = miniTf(); return [(u - t.ox) / t.s, (v - t.oz) / t.s]; }
+let planCache = null, planCacheKey = '';
+function drawMini() {
+  if (!mini.offsetParent) return;
+  const W = mini.clientWidth * devicePixelRatio, Hh = mini.clientHeight * devicePixelRatio;
+  if (mini.width !== W || mini.height !== Hh) { mini.width = W; mini.height = Hh; planCacheKey = ''; }
+  const key = miniZoom + W + 'x' + Hh + document.documentElement.dataset.theme + matchMedia('(prefers-color-scheme: dark)').matches;
+  const css = getComputedStyle(document.documentElement);
+  if (key !== planCacheKey) {
+    planCache = document.createElement('canvas'); planCache.width = W; planCache.height = Hh; const c = planCache.getContext('2d');
+    c.fillStyle = css.getPropertyValue('--map-bg'); c.fillRect(0, 0, W, Hh);
+    const col = { wall: css.getPropertyValue('--map-wall'), ext: css.getPropertyValue('--map-wall'), core: css.getPropertyValue('--map-core'), desk: css.getPropertyValue('--map-furn'), furn: css.getPropertyValue('--map-furn'), counter: css.getPropertyValue('--accent'), wood: css.getPropertyValue('--map-wood'), stair: css.getPropertyValue('--map-wood'), terrace: css.getPropertyValue('--map-terr') };
+    for (const k of ['terrace', 'wood', 'stair', 'desk', 'furn', 'counter', 'core', 'wall', 'ext']) {
+      c.fillStyle = col[k]; for (const [x0, z0, x1, z1, kk] of PLAN) if (kk === k) { const [a, b] = w2m(x0, z0), [cc, d] = w2m(x1, z1); c.fillRect(a, b, Math.max(cc - a, 1), Math.max(d - b, 1)); }
+    }
+    c.fillStyle = css.getPropertyValue('--fg-2'); c.font = `${11 * devicePixelRatio}px ${css.getPropertyValue('--f-ui')}`;
+    for (const [t, x, z] of [['구름다방', 74, 5.2], ['계단석', 70.5, 22], ['세미나실', 28, 10], ['E/V', 54.9, 21.5], ['E/V', 86.5, 21.5], ['업무석 #1', 20, 34], ['업무석 #3', 128, 34], ['업무석 4A~4C', 108, 6]]) { const [u, v] = w2m(x, z); c.fillText(t, u, v); }
+    planCacheKey = key;
+  }
+  mctx.drawImage(planCache, 0, 0);
+  // 마크업 (평면)
+  const drawStroke = (pts, color) => { if (pts.length < 2) return; mctx.strokeStyle = color; mctx.lineWidth = 2.5 * devicePixelRatio; mctx.lineJoin = mctx.lineCap = 'round'; mctx.beginPath(); pts.forEach(([x, z], i) => { const [u, v] = w2m(x, z); i ? mctx.lineTo(u, v) : mctx.moveTo(u, v); }); mctx.stroke(); };
+  const red = css.getPropertyValue('--mark');
+  if ($('#showPlanMarks').checked) DATA.markups.filter(m => m.type === 'plan' && m.status !== '반영됨').forEach(m => (m.strokes || []).forEach(s => drawStroke(s, red + '88')));
+  planStrokes.forEach(s => drawStroke(s, red)); if (planCur) drawStroke(planCur, red);
+  // 인물
+  for (const p of PEOPLE) { if (!p.visible) continue; const [u, v] = w2m(p.x, p.z), r = 5 * devicePixelRatio; mctx.fillStyle = p.color; mctx.beginPath(); mctx.arc(u, v, r, 0, 7); mctx.fill(); mctx.strokeStyle = p.color; mctx.lineWidth = 2 * devicePixelRatio; mctx.beginPath(); mctx.moveTo(u, v); mctx.lineTo(u + Math.sin(p.rot * D2R) * r * 2.2, v - Math.cos(p.rot * D2R) * r * 2.2); mctx.stroke(); if (p.id === selPerson && miniMode === 'person') { mctx.strokeStyle = css.getPropertyValue('--fg'); mctx.beginPath(); mctx.arc(u, v, r + 3 * devicePixelRatio, 0, 7); mctx.stroke(); } }
+  // 카메라 + 시야
+  const { yaw } = yawPitch(), [u, v] = w2m(camera.position.x, camera.position.z), hf = Math.atan(18 / state.mm * Math.min(1, aspectNum()) * (aspectNum() >= 1 ? 1 : 1 / aspectNum()) ) ;
+  const fovH = 2 * Math.atan(Math.tan(camera.getEffectiveFOV() * D2R / 2) * camera.aspect), L = 40 * devicePixelRatio;
+  mctx.fillStyle = css.getPropertyValue('--cam') + '33'; mctx.strokeStyle = css.getPropertyValue('--cam'); mctx.lineWidth = 1.5 * devicePixelRatio;
+  mctx.beginPath(); mctx.moveTo(u, v); mctx.arc(u, v, L, (yaw - 90) * D2R - fovH / 2, (yaw - 90) * D2R + fovH / 2); mctx.closePath(); mctx.fill(); mctx.stroke();
+  mctx.fillStyle = css.getPropertyValue('--cam'); mctx.beginPath(); mctx.arc(u, v, 4.5 * devicePixelRatio, 0, 7); mctx.fill();
+}
+const mpos = e => { const r = mini.getBoundingClientRect(); return [(e.clientX - r.left) * devicePixelRatio, (e.clientY - r.top) * devicePixelRatio]; };
+let miniDrag = false;
+mini.addEventListener('pointerdown', e => {
+  mini.setPointerCapture(e.pointerId); miniDrag = true; const [x, z] = m2w(...mpos(e));
+  if (miniMode === 'mark') { planCur = [[x, z]]; return; }
+  miniAct(x, z);
+});
+mini.addEventListener('pointermove', e => { if (!miniDrag) return; const [x, z] = m2w(...mpos(e)); if (miniMode === 'mark') planCur?.push([+x.toFixed(2), +z.toFixed(2)]); else miniAct(x, z); });
+mini.addEventListener('pointerup', () => { miniDrag = false; if (planCur && planCur.length > 1) planStrokes.push(planCur); planCur = null; if (miniMode === 'person') commitPeople(); $('#planMarkSave').disabled = !planStrokes.length; });
+function miniAct(x, z) {
+  if (miniMode === 'cam') { const dx = x - camera.position.x, dz = z - camera.position.z; camera.position.x = x; camera.position.z = z; controls.target.x += dx; controls.target.z += dz; controls.update(); }
+  else if (miniMode === 'person') { const p = curP(); p.x = +x.toFixed(2); p.z = +z.toFixed(2); rebuildPeople(); }
+}
+$$('[name=miniMode]').forEach(r => r.addEventListener('change', e => { miniMode = e.target.value; $('#planMarkBar').hidden = miniMode !== 'mark'; }));
+$$('[name=miniZoom]').forEach(r => r.addEventListener('change', e => { miniZoom = e.target.value; planCacheKey = ''; }));
+$('#planMarkUndo').addEventListener('click', () => { planStrokes.pop(); $('#planMarkSave').disabled = !planStrokes.length; });
+$('#planMarkSave').addEventListener('click', async () => {
+  const note = $('#planMarkNote').value.trim();
+  await DBW.add('markups', { type: 'plan', note, strokes: planStrokes.map(s => s.map(([x, z]) => [+x.toFixed(2), +z.toFixed(2)])), view: miniZoom, status: '요청', createdAt: Date.now() });
+  planStrokes = []; $('#planMarkNote').value = ''; $('#planMarkSave').disabled = true; toast('평면도 표시를 수정 요청에 저장했습니다.');
+});
+
+// ---------- 3D 마크업 ----------
+const mk = $('#mk'), kctx = mk.getContext('2d'); let mkOn = false, mkStrokes = [], mkCur = null;
+function redrawMarkup() {
+  kctx.clearRect(0, 0, mk.width, mk.height); kctx.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue('--mark'); kctx.lineWidth = 3.5 * devicePixelRatio; kctx.lineCap = kctx.lineJoin = 'round';
+  for (const s of [...mkStrokes, ...(mkCur ? [mkCur] : [])]) { kctx.beginPath(); s.forEach(([u, v], i) => i ? kctx.lineTo(u * mk.width, v * mk.height) : kctx.moveTo(u * mk.width, v * mk.height)); kctx.stroke(); }
+}
+$('#btnMark').addEventListener('click', () => { mkOn = !mkOn; mk.classList.toggle('on', mkOn); $('#markBar').hidden = !mkOn; $('#btnMark').setAttribute('aria-pressed', mkOn); controls.enabled = !mkOn; });
+mk.addEventListener('pointerdown', e => { if (!mkOn) return; mk.setPointerCapture(e.pointerId); const r = mk.getBoundingClientRect(); mkCur = [[(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height]]; });
+mk.addEventListener('pointermove', e => { if (!mkCur) return; const r = mk.getBoundingClientRect(); mkCur.push([+((e.clientX - r.left) / r.width).toFixed(4), +((e.clientY - r.top) / r.height).toFixed(4)]); redrawMarkup(); });
+mk.addEventListener('pointerup', () => { if (mkCur?.length > 1) mkStrokes.push(mkCur); mkCur = null; redrawMarkup(); });
+$('#markUndo').addEventListener('click', () => { mkStrokes.pop(); redrawMarkup(); });
+$('#markSave').addEventListener('click', async () => {
+  if (!mkStrokes.length) { toast('먼저 화면에 그려 주세요.'); return; }
+  const blob = await renderPNG(0.5), img = await createImageBitmap(blob), c = new OffscreenCanvas(img.width, img.height), x = c.getContext('2d');
+  x.drawImage(img, 0, 0); x.strokeStyle = '#e5322d'; x.lineWidth = 5; x.lineCap = x.lineJoin = 'round';
+  for (const s of mkStrokes) { x.beginPath(); s.forEach(([u, v], i) => i ? x.lineTo(u * c.width, v * c.height) : x.moveTo(u * c.width, v * c.height)); x.stroke(); }
+  const out = await c.convertToBlob({ type: 'image/png' }), up = await uploadAsset(out);
+  await DBW.add('markups', { type: '3d', note: $('#markNote').value.trim(), strokes: mkStrokes, cam: camJSON({ angle: state.curAngle?.id || null }), assetId: up?.id || null, url: up?.url || null, status: '요청', createdAt: Date.now() });
+  mkStrokes = []; $('#markNote').value = ''; redrawMarkup(); toast('3D 마크업을 수정 요청에 저장했습니다.');
+});
+
+// ---------- 저장소 (db / assets / downloads) ----------
+const CAP = {};
+const DATA = { angles: [], cuts: [], markups: [], refLinks: [] };
+let dbRef = null;
+const DBW = {
+  async add(col, data) { if (dbRef) { try { await dbRef.collection(col).add(data); return; } catch (e) { toast('저장 실패: ' + (e?.code || e)); return; } } DATA[col].push({ id: 'l' + Date.now(), ...data }); localSave(); renderAll(); },
+  async update(col, id, data) { if (dbRef) { try { await dbRef.collection(col).doc(id).update(data); } catch (e) { toast('저장 실패: ' + (e?.code || e)); } return; } Object.assign(DATA[col].find(d => d.id === id) || {}, data); localSave(); renderAll(); },
+  async del(col, id) { if (dbRef) { try { await dbRef.collection(col).doc(id).delete(); } catch (e) { toast('삭제 실패: ' + (e?.code || e)); } return; } DATA[col] = DATA[col].filter(d => d.id !== id); localSave(); renderAll(); },
+  async setDoc(path, data) { if (dbRef) { try { await dbRef.doc(path).set(data); } catch (e) { } return; } try { localStorage.setItem('gb:' + path, JSON.stringify(data)); } catch (e) { } },
+};
+function localSave() { try { localStorage.setItem('gb:data', JSON.stringify(DATA)); } catch (e) { } }
+function localLoad() { try { Object.assign(DATA, JSON.parse(localStorage.getItem('gb:data') || '{}')); const p = JSON.parse(localStorage.getItem('gb:state/people') || 'null'); if (p?.list) PEOPLE = migratePeople(p.list); } catch (e) { } }
+async function uploadAsset(blob) { const a = await CAP.assets; if (!a && !window.claude) return localAsset(blob); if (!a) return null; try { return await a.upload(blob); } catch (e) { toast('이미지 업로드 실패: ' + (e?.code || e)); return null; } }
+async function localAsset(blob) { // 로컬 사본: 이미지는 축소 JPEG data URL, 그 외는 object URL
+  if (!blob.type.startsWith('image/')) return { id: null, url: URL.createObjectURL(blob) };
+  const bm = await createImageBitmap(blob), s = Math.min(1, 1280 / Math.max(bm.width, bm.height)), c = document.createElement('canvas'); c.width = bm.width * s; c.height = bm.height * s; c.getContext('2d').drawImage(bm, 0, 0, c.width, c.height);
+  return { id: null, url: c.toDataURL('image/jpeg', 0.82) };
+}
+async function initStore() {
+  const use = n => window.claude?.use ? window.claude.use(n).catch(() => null) : Promise.resolve(null);
+  CAP.downloads = use('downloads'); CAP.assets = use('assets');
+  const db = await use('db');
+  if (!db) { localLoad(); $('#storeNote').textContent = '저장소에 연결되지 않아 이 브라우저에만 저장됩니다.'; rebuildPeople(); renderAll(); return; }
+  dbRef = db; $('#storeNote').textContent = '앵글·컷·마크업은 이 페이지에 저장되어 다음에 열어도 남습니다.';
+  const timer = setTimeout(() => $('#storeNote').textContent = '저장소 응답이 늦습니다. 잠시 후 다시 열어 주세요.', 10000);
+  for (const col of ['angles', 'cuts', 'markups', 'refLinks']) {
+    db.collection(col).onSnapshot(snap => { clearTimeout(timer); DATA[col] = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0)); renderAll(); }, err => { clearTimeout(timer); $('#storeNote').textContent = '저장소를 읽지 못했습니다 (' + err.code + ').'; });
+  }
+  loadVJ(); db.doc('state/people').onSnapshot(s => { const d = s.data(); if (d?.list?.length) { PEOPLE = migratePeople(d.list); } rebuildPeople(); });
+}
+
+// ---------- 앵글 탭 ----------
+function allAngles() { return [...PRESETS, ...DATA.angles.map(a => ({ ...a, user: true }))]; }
+function markAngle() { $$('.ang').forEach(el => el.classList.toggle('on', state.curAngle && el.dataset.id === state.curAngle.id)); }
+function renderAngles() {
+  const groupsOrder = ['구름다방', '계단석·코어', '층 전체'];
+  let h = '';
+  for (const g of groupsOrder) {
+    h += `<h4>${g}</h4><div class="angs">` + PRESETS.filter(p => p.group === g).map(angCard).join('') + '</div>';
+  }
+  h += `<h4>내가 추가한 앵글 <small>${DATA.angles.length}개</small></h4>`;
+  h += DATA.angles.length ? `<div class="angs">${DATA.angles.map(a => angCard({ ...a, user: true })).join('')}</div>` : `<p class="empty">아직 없습니다. 원하는 구도를 잡고 3D 화면 위 ‘기본 앵글로 추가’를 누르면 여기에 쌓입니다.</p>`;
+  $('#tab-angles .list').innerHTML = h; markAngle();
+}
+function angCard(a) {
+  const ref = a.ref || refForAngle(a.id);
+  return `<div class="ang" data-id="${esc(a.id)}"><button class="ang-main" data-view="${esc(a.id)}"><b>${esc(a.id)}</b><span>${esc(a.name)}</span><small>${a.mm}mm${a.ceiling === false ? ' · 천장 끔' : ''}${ref ? ' · 기준 ' + esc(ref) : ''}</small></button>${a.user ? `<button class="mini-btn" data-delang="${esc(a.dbid)}" aria-label="삭제">삭제</button>` : ''}</div>`;
+}
+$('#tab-angles').addEventListener('click', e => {
+  const v = e.target.closest('[data-view]'); if (v) { const a = allAngles().find(x => x.id === v.dataset.view); if (a) applyAngle(a); }
+  const d = e.target.closest('[data-delang]'); if (d) confirmInline(d, () => DBW.del('angles', d.dataset.delang));
+});
+function nextUserId() { const n = DATA.angles.length + 1; return 'U-' + String(n).padStart(2, '0'); }
+function openAddAngle(ref) { const dlg = $('#addAngle'); dlg.hidden = false; $('#angName').value = ref ? `${ref} 시점` : ''; $('#angName').focus(); dlg.dataset.ref = ref || ''; }
+$('#angCancel').addEventListener('click', () => $('#addAngle').hidden = true);
+$('#angSave').addEventListener('click', async () => {
+  const name = $('#angName').value.trim() || '이름 없는 앵글', ref = $('#addAngle').dataset.ref || state.curRef || null;
+  const id = nextUserId();
+  await DBW.add('angles', { id, name, ...camJSON(), ref, group: '내 앵글', createdAt: Date.now() });
+  if ($('#addAngle').dataset.ref) await DBW.add('refLinks', { f: ref, angle: id, createdAt: Date.now() });
+  $('#addAngle').hidden = true; toast(`${id} 앵글을 추가했습니다.`);
+});
+
+// ---------- 컷 보관함 ----------
+async function saveCut() {
+  const blob = await renderPNG(1);
+  try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]); } catch (e) { }
+  const up = await uploadAsset(blob);
+  if (!up) { toast('보관함 저장은 편집 권한이 있을 때만 됩니다. PNG로 내려받습니다.'); savePNG(blob); return; }
+  await DBW.add('cuts', { assetId: up.id, url: up.url, angle: state.curAngle?.id || null, angleName: state.curAngle?.name || '내 카메라', cam: camJSON(), ref: state.curRef || null, status: '후보', note: '', createdAt: Date.now() });
+  toast('컷 보관함에 저장했습니다. (클립보드에도 복사)');
+}
+const blobUrl = c => c.url || (c.assetId ? '/_blob/' + c.assetId : '');
+function renderCuts() {
+  const f = $('#cutFilter').value, list = DATA.cuts.filter(c => f === 'all' || c.status === f).slice().reverse();
+  $('#cutCount').textContent = `${DATA.cuts.length}컷 · 채택 ${DATA.cuts.filter(c => c.status === '채택').length}`;
+  $('#tab-cuts .list').innerHTML = list.length ? list.map(c => `
+    <figure class="cut" data-id="${esc(c.id)}">
+      <div class="pair"><img src="${esc(blobUrl(c))}" alt="회색 구도 ${esc(c.angle || '')}" loading="lazy">${c.finalUrl || c.finalAssetId ? `<img src="${esc(c.finalUrl || '/_blob/' + c.finalAssetId)}" alt="완성본" loading="lazy">` : `<label class="drop">완성본 올리기<input type="file" accept="image/*" data-final="${esc(c.id)}" hidden></label>`}</div>
+      <figcaption><span class="pill ${c.status === '채택' ? 'ok' : ''}">${esc(c.status)}</span> <b>${esc(c.angle || '내 카메라')}</b> ${esc(c.angleName || '')}<small>${new Date(c.createdAt).toLocaleString('ko-KR')}</small></figcaption>
+      <div class="row"><button data-cutview="${esc(c.id)}">이 앵글 보기</button><button data-cutst="${esc(c.id)}">${c.status === '채택' ? '후보로' : '채택'}</button><button data-cutdl="${esc(c.id)}">내려받기</button><button data-cutdel="${esc(c.id)}">삭제</button></div>
+    </figure>`).join('') : `<p class="empty">저장된 컷이 없습니다. 앵글을 고르고 3D 화면 위 ‘복사 · 컷 보관함에 저장’을 누르면 회색 구도가 여기에 쌓입니다. GPT로 채색한 완성본은 각 컷의 ‘완성본 올리기’로 짝지어 둘 수 있습니다.</p>`;
+}
+$('#cutFilter').addEventListener('change', renderCuts);
+$('#tab-cuts').addEventListener('click', async e => {
+  const g = (k) => e.target.closest(`[data-${k}]`)?.dataset[k];
+  let id;
+  if ((id = g('cutview'))) { const c = DATA.cuts.find(x => x.id === id); applyAngle({ ...c.cam, id: c.angle || '컷', name: c.angleName || '', ref: c.ref }); }
+  if ((id = g('cutst'))) { const c = DATA.cuts.find(x => x.id === id); DBW.update('cuts', id, { status: c.status === '채택' ? '후보' : '채택' }); }
+  if ((id = g('cutdl'))) { const c = DATA.cuts.find(x => x.id === id); try { const b = await (await fetch(blobUrl(c))).blob(); savePNG(b, `구름다방_${c.angle || 'cut'}_${c.id}.png`); } catch (err) { toast('이미지를 불러오지 못했습니다.'); } }
+  if ((id = g('cutdel'))) { const btn = e.target.closest('[data-cutdel]'); confirmInline(btn, async () => { const c = DATA.cuts.find(x => x.id === id); await DBW.del('cuts', id); const a = await CAP.assets; if (a && c?.assetId) a.delete(c.assetId).catch(() => { }); }); }
+});
+$('#tab-cuts').addEventListener('change', async e => {
+  const id = e.target.dataset.final; if (!id || !e.target.files[0]) return;
+  const up = await uploadAsset(e.target.files[0]); if (up) DBW.update('cuts', id, { finalAssetId: up.id, finalUrl: up.url });
+});
+
+// ---------- 수정 요청 ----------
+function renderMarks() {
+  const list = DATA.markups.slice().reverse();
+  $('#markCount').textContent = `요청 ${DATA.markups.filter(m => m.status !== '반영됨').length} · 반영됨 ${DATA.markups.filter(m => m.status === '반영됨').length}`;
+  $('#tab-marks .list').innerHTML = list.length ? list.map(m => `
+    <div class="mark" data-id="${esc(m.id)}">
+      ${m.type === '3d' ? `<img src="${esc(m.url || (m.assetId ? '/_blob/' + m.assetId : ''))}" alt="3D 마크업">` : `<canvas class="planthumb" data-plan="${esc(m.id)}" width="320" height="140"></canvas>`}
+      <div><span class="pill ${m.status === '반영됨' ? 'ok' : 'warn'}">${esc(m.status)}</span> <b>${m.type === '3d' ? '3D 마크업' : '평면도 표시'}</b>${m.cam?.angle ? ' · ' + esc(m.cam.angle) : ''}<p>${esc(m.note || '(메모 없음)')}</p><small>${new Date(m.createdAt).toLocaleString('ko-KR')}</small>
+      <div class="row">${m.type === '3d' ? `<button data-mkview="${esc(m.id)}">이 앵글 보기</button>` : ''}<button data-mkst="${esc(m.id)}">${m.status === '반영됨' ? '다시 요청' : '반영됨 표시'}</button><button data-mkdel="${esc(m.id)}">삭제</button></div></div>
+    </div>`).join('') : `<p class="empty">저장된 수정 요청이 없습니다. 3D 화면 아래 ‘마크업’으로 그리거나, 카메라·인물 탭의 평면도에서 ‘평면도에 표시’로 그린 뒤 저장하면 여기에 모입니다. 저장한 뒤 Claude에게 “수정 요청대로 고쳐줘”라고 말하면 좌표 그대로 반영합니다.</p>`;
+  $$('.planthumb').forEach(cv => { const m = DATA.markups.find(x => x.id === cv.dataset.plan); drawPlanThumb(cv, m); });
+}
+function drawPlanThumb(cv, m) {
+  const c = cv.getContext('2d'), css = getComputedStyle(document.documentElement), pts = (m.strokes || []).flat();
+  if (!pts.length) return; let [x0, z0, x1, z1] = [Infinity, Infinity, -Infinity, -Infinity]; pts.forEach(([x, z]) => { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); });
+  const pad = 6, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, span = Math.max(x1 - x0 + pad * 2, (z1 - z0 + pad * 2) * cv.width / cv.height), s = cv.width / span, ox = cv.width / 2 - cx * s, oz = cv.height / 2 - cz * s;
+  c.fillStyle = css.getPropertyValue('--map-bg'); c.fillRect(0, 0, cv.width, cv.height);
+  for (const [a, b, cc, d, k] of PLAN) { if (cc < cx - span / 2 || a > cx + span / 2) continue; c.fillStyle = css.getPropertyValue(k === 'wall' || k === 'ext' ? '--map-wall' : k === 'core' ? '--map-core' : k === 'counter' ? '--accent' : '--map-furn'); c.fillRect(a * s + ox, b * s + oz, Math.max((cc - a) * s, 1), Math.max((d - b) * s, 1)); }
+  c.strokeStyle = css.getPropertyValue('--mark'); c.lineWidth = 2.5; c.lineCap = 'round';
+  for (const st of m.strokes) { c.beginPath(); st.forEach(([x, z], i) => i ? c.lineTo(x * s + ox, z * s + oz) : c.moveTo(x * s + ox, z * s + oz)); c.stroke(); }
+}
+$('#tab-marks').addEventListener('click', e => {
+  const g = (k) => e.target.closest(`[data-${k}]`)?.dataset[k]; let id;
+  if ((id = g('mkview'))) { const m = DATA.markups.find(x => x.id === id); applyAngle({ ...m.cam, id: m.cam.angle || '마크업', name: '수정 요청 앵글' }); mkStrokes = structuredClone(m.strokes); redrawMarkup(); }
+  if ((id = g('mkst'))) { const m = DATA.markups.find(x => x.id === id); DBW.update('markups', id, { status: m.status === '반영됨' ? '요청' : '반영됨' }); }
+  if ((id = g('mkdel'))) confirmInline(e.target.closest('[data-mkdel]'), () => DBW.del('markups', id));
+});
+
+// ---------- 기준 이미지 ----------
+function renderRefs() {
+  $('#tab-refs .list').innerHTML = REFS.map(r => {
+    const link = DATA.refLinks.slice().reverse().find(l => l.f === r.f)?.angle || r.angle;
+    return `<figure class="ref"><button class="refimg" data-big="${r.f}"><img src="ref/${r.f}.jpg" alt="${esc(r.t)}" loading="lazy"><span>${link ? esc(link) : '앵글 없음'}</span></button>
+    <figcaption><b>${esc(r.t)}</b><small>${r.f} 실사 사진</small></figcaption>
+    <div class="row">${link ? `<button data-refview="${r.f}" data-ang="${esc(link)}">이 앵글 보기</button>` : ''}<button data-reflink="${r.f}">${link ? '현재 화면으로 다시 연결' : '현재 화면을 이 사진 앵글로'}</button></div></figure>`;
+  }).join('');
+}
+$('#tab-refs').addEventListener('click', e => {
+  const v = e.target.closest('[data-refview]'); if (v) { const a = allAngles().find(x => x.id === v.dataset.ang); if (a) { applyAngle(a); state.curRef = v.dataset.refview; state.overlay = true; syncOverlay(); } }
+  const l = e.target.closest('[data-reflink]'); if (l) { state.curRef = l.dataset.reflink; openAddAngle(l.dataset.reflink); }
+  const b = e.target.closest('[data-big]'); if (b) { $('#bigImg').src = `ref/${b.dataset.big}.jpg`; $('#big').hidden = false; }
+});
+$('#big').addEventListener('click', () => $('#big').hidden = true);
+
+// ---------- 치수·근거 ----------
+function renderDims() {
+  $('#tab-dims .list').innerHTML = `<div class="tablewrap"><table><thead><tr><th>항목</th><th>값</th><th>구분</th><th>근거</th></tr></thead><tbody>${DIMS.map(([a, b, c, d]) => `<tr><td>${a}</td><td class="num">${b}</td><td><span class="pill ${c === '추정' ? 'warn' : 'ok'}">${c}</span></td><td>${d}</td></tr>`).join('')}</tbody></table></div>`;
+}
+
+// ---------- 공통 ----------
+function renderAll() { renderAngles(); renderCuts(); renderMarks(); renderRefs(); syncOverlay(); typeof renderAiCuts === 'function' && renderAiCuts(); }
+function toast(t) { const el = $('#toast'); el.textContent = t; el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => el.hidden = true, 3200); }
+function confirmInline(btn, fn) { if (btn.dataset.armed) { fn(); return; } btn.dataset.armed = 1; const o = btn.textContent; btn.textContent = '한 번 더 누르면 삭제'; setTimeout(() => { delete btn.dataset.armed; btn.textContent = o; }, 2500); }
+$$('[role=tab]').forEach(t => t.addEventListener('click', () => { $$('[role=tab]').forEach(x => x.setAttribute('aria-selected', x === t)); $$('[role=tabpanel]').forEach(p => p.hidden = p.id !== t.getAttribute('aria-controls')); try { localStorage.setItem('gb:tab', t.id); } catch (e) { } }));
+try { const t = localStorage.getItem('gb:tab'); t && document.getElementById(t)?.click(); } catch (e) { }
+$('#copyCam').addEventListener('click', () => { const j = JSON.stringify(camJSON({ angle: state.curAngle?.id || null })); navigator.clipboard.writeText(j).then(() => toast('카메라 값을 복사했습니다. Claude에게 붙여 넣으면 같은 앵글을 만들 수 있습니다.'), () => { $('#camVal').value = j; $('#camVal').hidden = false; $('#camVal').select(); }); });
+
+
+// ===== AI 연동 (gpt-image-1 채색, ElevenLabs 비디오자키) + 구름다방 라디오 =====
+const IN_ARTIFACT = !!window.claude;
+const LS = { get(k, d = '') { try { return localStorage.getItem('ai:' + k) ?? d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem('ai:' + k, v); } catch (e) { } }, del(k) { try { localStorage.removeItem('ai:' + k); } catch (e) { } } };
+const DEFAULT_PROMPT = `첫 번째 이미지는 사무실 카페 '구름다방'의 채색된 3D 세트 구도입니다. 카메라 위치, 원근, 모든 물체의 위치·크기·형태를 그대로 유지하세요.
+두 번째 이미지는 같은 공간의 실사 사진입니다. 두 번째 사진의 재질과 조명, 색감을 첫 번째 구도에 입혀 사실적인 사진으로 완성하세요: 세로 원목 루버 카운터, 검정 석재 상판, 오크 우드 바닥 동선, 진회색 폴리싱 콘크리트 바닥, 검정 벽돌 벽, 노출 천장과 목재 루버, 흰 구형 펜던트, 밝게 켜진 메뉴 디스플레이 4대.
+회색 사람 모형은 자연스러운 사람으로 바꾸고, 새로운 물체를 추가하거나 구도를 바꾸지 마세요.`;
+const DEFAULT_SCRIPT = `안녕하세요, 여기는 구름다방입니다. 오늘도 음악 한 잔, 문제 한 잔 하고 가세요. 저는 이 다방의 비디오자키예요.
+규칙은 간단합니다. 하나, 카운터에서 오늘의 문제 카드를 받아 가세요. 둘, 창가 자리든 계단석이든 편한 곳에 앉아 문제를 풀어 보세요. 셋, 다 푸셨으면 다시 구름다방 카운터에 답안을 제출해 주세요. 저희가 회수해서 확인해 드립니다.
+잘 푼 문제와 멋진 풀이는 문제 갤러리에 걸어 둘게요. 자, 신청곡 받습니다. 구름다방, 지금 시작합니다.`;
+
+function aiInit() {
+  $('#aiEnv').innerHTML = IN_ARTIFACT
+    ? `<b>게시된 링크에서는 외부 API 호출이 막혀 있습니다.</b> 채색·나레이션 생성은 컴퓨터에 내려받은 사본(index.html)을 열어서 쓰세요. 음악 재생, 나레이션 파일 올리기·재생은 여기서도 됩니다.`
+    : `<b>로컬 사본에서 실행 중입니다.</b> 키는 이 브라우저에만 저장되고 OpenAI, ElevenLabs로 직접 전송됩니다.`;
+  $('#oaKey').value = LS.get('oaKey'); $('#elKey').value = LS.get('elKey'); $('#elVoice').value = LS.get('elVoice'); $('#oaModel').value = LS.get('oaModel', 'gpt-image-1.5');
+  $('#oaPrompt').value = LS.get('oaPrompt', DEFAULT_PROMPT); $('#vjScript').value = LS.get('vjScript', DEFAULT_SCRIPT);
+  $('#keepKeys').checked = LS.get('keep', '1') === '1';
+  const saveKeys = () => { if ($('#keepKeys').checked) { LS.set('oaKey', $('#oaKey').value.trim()); LS.set('elKey', $('#elKey').value.trim()); LS.set('keep', '1'); } else { LS.del('oaKey'); LS.del('elKey'); LS.set('keep', '0'); } LS.set('elVoice', $('#elVoice').value.trim()); LS.set('oaModel', $('#oaModel').value); };
+  ['#oaKey', '#elKey', '#elVoice', '#oaModel', '#keepKeys'].forEach(s => $(s).addEventListener('change', saveKeys));
+  $('#oaPrompt').addEventListener('change', e => LS.set('oaPrompt', e.target.value)); $('#vjScript').addEventListener('change', e => LS.set('vjScript', e.target.value));
+  $('#oaPromptReset').addEventListener('click', () => { $('#oaPrompt').value = DEFAULT_PROMPT; LS.set('oaPrompt', DEFAULT_PROMPT); });
+  $('#vjReset').addEventListener('click', () => { $('#vjScript').value = DEFAULT_SCRIPT; LS.set('vjScript', DEFAULT_SCRIPT); });
+  $('#clearKeys').addEventListener('click', () => { LS.del('oaKey'); LS.del('elKey'); $('#oaKey').value = ''; $('#elKey').value = ''; toast('저장된 키를 지웠습니다.'); });
+  $('#oaRef').innerHTML = REFS.map(r => `<option value="${r.f}">${r.f} · ${esc(r.t)}</option>`).join('');
+  $('#oaGo').addEventListener('click', colorize); $('#vjGo').addEventListener('click', makeNarration);
+  $('#oaRefFile').addEventListener('change', e => { refFileBlob = e.target.files[0] || null; $('#oaRefFileName').textContent = refFileBlob ? refFileBlob.name : ''; });
+  $('#vjUpload').addEventListener('change', async e => { const f = e.target.files[0]; if (f) await setNarration(f, true); });
+  $('#vjTTS').addEventListener('click', previewTTS);
+}
+function renderAiCuts() {
+  const sel = $('#oaSrc'), cur = sel.value;
+  sel.innerHTML = `<option value="live">지금 3D 화면</option>` + DATA.cuts.slice().reverse().map(c => `<option value="${esc(c.id)}">보관함 · ${esc(c.angle || '내 카메라')} ${esc(c.angleName || '')} (${new Date(c.createdAt).toLocaleDateString('ko-KR')})</option>`).join('');
+  if ([...sel.options].some(o => o.value === cur)) sel.value = cur;
+}
+let refFileBlob = null, lastColor = null;
+async function blobFromImgUrl(url) { const r = await fetch(url); if (!r.ok) throw new Error('img'); return r.blob(); }
+async function colorize() {
+  const key = $('#oaKey').value.trim(), out = $('#oaOut');
+  if (!key) { toast('OpenAI 키를 먼저 입력하세요.'); return; }
+  out.innerHTML = '<p class="small">채색 중입니다. 보통 30초~1분 걸립니다…</p>'; $('#oaGo').disabled = true;
+  try {
+    const srcId = $('#oaSrc').value; let grey, cut = null;
+    if (srcId === 'live') grey = await renderPNG(1); else { cut = DATA.cuts.find(c => c.id === srcId); grey = await blobFromImgUrl(blobUrl(cut)); }
+    let ref = refFileBlob; if (!ref) { try { ref = await blobFromImgUrl(`ref/${$('#oaRef').value}.jpg`); } catch (e) { throw new Error('기준 사진을 읽지 못했습니다. 아래 ‘사진 직접 고르기’로 사진 파일을 선택하세요.'); } }
+    const fd = new FormData(), model = $('#oaModel').value;
+    fd.append('model', model);
+    fd.append('image[]', grey, 'greybox.png'); fd.append('image[]', ref, 'reference.jpg');
+    fd.append('prompt', $('#oaPrompt').value); fd.append('size', $('#oaSize').value); fd.append('quality', $('#oaQuality').value);
+    if ($('#oaFidelity').checked && (model === 'gpt-image-1.5' || model === 'gpt-image-1')) fd.append('input_fidelity', 'high');
+    const r = await fetch('https://api.openai.com/v1/images/edits', { method: 'POST', headers: { Authorization: 'Bearer ' + key }, body: fd });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j?.error?.message || ('HTTP ' + r.status));
+    const b64 = j.data?.[0]?.b64_json; if (!b64) throw new Error('응답에 이미지가 없습니다.');
+    const bin = Uint8Array.from(atob(b64), c => c.charCodeAt(0)); lastColor = { blob: new Blob([bin], { type: 'image/png' }), cut };
+    const url = URL.createObjectURL(lastColor.blob);
+    out.innerHTML = `<img src="${url}" alt="채색 결과"><div class="row"><button id="oaSave">PNG 저장</button>${cut ? '<button id="oaToCut">이 컷의 완성본으로 저장</button>' : '<button id="oaToNewCut">회색 구도와 함께 컷 보관함에 저장</button>'}</div><p class="small">사용량: ${esc(JSON.stringify(j.usage || {}))}</p>`;
+    $('#oaSave').addEventListener('click', () => savePNG(lastColor.blob, `구름다방_채색_${Date.now()}.png`));
+    $('#oaToCut')?.addEventListener('click', async () => { const up = await uploadAsset(lastColor.blob); if (up) { DBW.update('cuts', cut.id, { finalAssetId: up.id, finalUrl: up.url }); toast('완성본을 컷에 붙였습니다.'); } });
+    $('#oaToNewCut')?.addEventListener('click', async () => { const g = await uploadAsset(grey), f = await uploadAsset(lastColor.blob); if (g) { await DBW.add('cuts', { assetId: g.id, url: g.url, finalAssetId: f?.id || null, finalUrl: f?.url || null, angle: state.curAngle?.id || null, angleName: state.curAngle?.name || '내 카메라', cam: camJSON(), ref: $('#oaRef').value, status: '후보', createdAt: Date.now() }); toast('컷 보관함에 저장했습니다.'); } });
+  } catch (e) {
+    out.innerHTML = `<p class="small err">${esc(IN_ARTIFACT && /fetch|Failed|NetworkError|CSP/i.test(String(e)) ? '게시된 링크에서는 OpenAI 호출이 막혀 있습니다. 내려받은 사본에서 실행하세요.' : '채색 실패: ' + (e.message || e))}</p>`;
+  } finally { $('#oaGo').disabled = false; }
+}
+// ---------- 비디오자키 나레이션 ----------
+let narration = null; // {url}
+const vjAudio = new Audio(); vjAudio.preload = 'auto';
+vjAudio.addEventListener('play', () => { radio.duck(true); $('#vjPlay').setAttribute('aria-pressed', 'true'); $('#vjPlay').textContent = '나레이션 멈춤'; });
+['pause', 'ended'].forEach(ev => vjAudio.addEventListener(ev, () => { radio.duck(false); $('#vjPlay').setAttribute('aria-pressed', 'false'); $('#vjPlay').textContent = '▶ 나레이션'; }));
+async function setNarration(blob, persist) {
+  narration = { url: URL.createObjectURL(blob) }; vjAudio.src = narration.url; $('#vjPlay').disabled = false; $('#vjState').textContent = '나레이션 준비됨';
+  if (persist) { const up = await uploadAsset(blob); if (up?.id) { DBW.setDoc('state/vj', { assetId: up.id, url: up.url, updatedAt: Date.now() }); toast('나레이션을 이 페이지에 저장했습니다. 다음에 열어도 재생됩니다.'); } }
+}
+async function makeNarration() {
+  const key = $('#elKey').value.trim(), voice = $('#elVoice').value.trim();
+  if (!key || !voice) { toast('ElevenLabs 키와 보이스 ID를 입력하세요.'); return; }
+  $('#vjGo').disabled = true; $('#vjState').textContent = '나레이션 생성 중…';
+  try {
+    const r = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(voice)}?output_format=mp3_44100_128`, {
+      method: 'POST', headers: { 'xi-api-key': key, 'Content-Type': 'application/json', Accept: 'audio/mpeg' },
+      body: JSON.stringify({ text: $('#vjScript').value, model_id: $('#elModel').value, voice_settings: { stability: 0.45, similarity_boost: 0.8, style: 0.35, use_speaker_boost: true } })
+    });
+    if (!r.ok) { const t = await r.text(); throw new Error(t.slice(0, 200) || ('HTTP ' + r.status)); }
+    const blob = await r.blob(); await setNarration(blob, true); lastNarr = blob;
+    $('#vjState').innerHTML = '나레이션 준비됨 · <button id="vjDl" class="mini-btn">MP3 저장</button>';
+    $('#vjDl').addEventListener('click', () => savePNG(lastNarr, `구름다방_비디오자키_${Date.now()}.mp3`));
+  } catch (e) { $('#vjState').textContent = IN_ARTIFACT ? '게시된 링크에서는 ElevenLabs 호출이 막혀 있습니다. 내려받은 사본에서 만든 MP3를 ‘MP3 올리기’로 넣으세요.' : '생성 실패: ' + (e.message || e); }
+  finally { $('#vjGo').disabled = false; }
+}
+let lastNarr = null;
+$('#vjPlay').addEventListener('click', () => { if (vjAudio.paused) { radio.start(); vjAudio.currentTime = 0; vjAudio.play().catch(() => toast('재생하지 못했습니다.')); } else vjAudio.pause(); });
+async function previewTTS() {
+  const t = await (window.claude?.use ? window.claude.use('tts').catch(() => null) : null);
+  if (!t) { toast('Claude 음성 미리듣기는 게시된 링크(크롬·데스크톱 앱)에서만 됩니다.'); return; }
+  radio.start(); radio.duck(true);
+  try { await t.speak($('#vjScript').value.slice(0, 2000), { voice: 'rounded', language: 'ko', rate: 0.95 }); } catch (e) { if (e?.code !== 'viewer_stopped') toast('미리듣기 실패: ' + (e?.code || e)); }
+  radio.duck(false);
+}
+
+// ---------- 구름다방 라디오: 코드로 합성하는 다방풍 라운지 음악 (외부 음원 없음) ----------
+const radio = (() => {
+  let ctx, master, music, timer, step = 0, nextT = 0, playing = false, vol = 0.5;
+  const bpm = 78, beat = 60 / bpm;
+  // ii-V-I-VI 진행 (Dm9 G13 Cmaj9 A7b9), 각 2마디
+  const CH = [[50, 53, 57, 60, 64], [43, 53, 57, 59, 64], [48, 52, 55, 59, 62], [45, 55, 58, 61, 64]];
+  const f = m => 440 * Math.pow(2, (m - 69) / 12);
+  function ep(t, m, d, g) { // 일렉트릭 피아노 비슷한 음색
+    for (const [mul, gg] of [[1, 1], [2, 0.25], [3.01, 0.08]]) { const o = ctx.createOscillator(), a = ctx.createGain(); o.type = 'sine'; o.frequency.value = f(m) * mul; a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(g * gg, t + 0.01); a.gain.exponentialRampToValueAtTime(0.0008, t + d); o.connect(a).connect(music); o.start(t); o.stop(t + d + 0.05); }
+  }
+  function bass(t, m, d) { const o = ctx.createOscillator(), a = ctx.createGain(), lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 400; o.type = 'triangle'; o.frequency.value = f(m); a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(0.32, t + 0.02); a.gain.exponentialRampToValueAtTime(0.001, t + d); o.connect(lp).connect(a).connect(music); o.start(t); o.stop(t + d + 0.05); }
+  let noiseBuf;
+  function brush(t, g, d = 0.18, fq = 3500) { const s = ctx.createBufferSource(), a = ctx.createGain(), bp = ctx.createBiquadFilter(); s.buffer = noiseBuf; bp.type = 'bandpass'; bp.frequency.value = fq; bp.Q.value = 0.6; a.gain.setValueAtTime(g, t); a.gain.exponentialRampToValueAtTime(0.001, t + d); s.connect(bp).connect(a).connect(music); s.start(t, Math.random()); s.stop(t + d + 0.05); }
+  function crackle() { const s = ctx.createBufferSource(), a = ctx.createGain(), hp = ctx.createBiquadFilter(); const b = ctx.createBuffer(1, ctx.sampleRate * 4, ctx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() < 0.0006 ? (Math.random() * 2 - 1) * 0.8 : (Math.random() * 2 - 1) * 0.01; s.buffer = b; s.loop = true; hp.type = 'highpass'; hp.frequency.value = 1500; a.gain.value = 0.35; s.connect(hp).connect(a).connect(music); s.start(); }
+  function schedule() {
+    while (nextT < ctx.currentTime + 0.3) {
+      const bar = Math.floor(step / 8), ch = CH[Math.floor(bar / 2) % 4], pos = step % 8, t = nextT, sw = pos % 2 ? beat * 0.16 : 0;
+      if (pos === 0) ch.slice(1).forEach(m => ep(t, m + 12, beat * 3.2, 0.05));
+      if (pos === 5) ch.slice(2).forEach(m => ep(t + sw, m + 12, beat * 1.5, 0.035));
+      if (pos % 2 === 0) bass(t, ch[0] - 12 + (pos === 4 ? 7 : pos === 6 ? 5 : 0), beat * 0.9);
+      if (pos === 2 || pos === 6) brush(t, 0.12, 0.25, 2500);
+      brush(t + sw, 0.04, 0.08, 8000);
+      if (bar % 4 === 3 && pos === 7) ep(t + sw, ch[4] + 24, beat, 0.03);
+      step++; nextT += beat / 2 + (step % 2 ? beat * 0.08 : -beat * 0.08);
+    }
+  }
+  return {
+    start() {
+      if (playing) return; ctx ??= new (window.AudioContext || window.webkitAudioContext)();
+      if (!master) { master = ctx.createGain(); master.gain.value = vol; music = ctx.createGain(); music.gain.value = 0.9; const comp = ctx.createDynamicsCompressor(); music.connect(comp).connect(master).connect(ctx.destination); noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; crackle(); }
+      ctx.resume(); nextT = ctx.currentTime + 0.05; playing = true; timer = setInterval(schedule, 60); master.gain.setTargetAtTime(vol, ctx.currentTime, 0.3);
+      $('#radioBtn').setAttribute('aria-pressed', 'true'); $('#radioBtn').textContent = '음악 멈춤';
+    },
+    stop() { if (!playing) return; playing = false; clearInterval(timer); master.gain.setTargetAtTime(0, ctx.currentTime, 0.2); $('#radioBtn').setAttribute('aria-pressed', 'false'); $('#radioBtn').textContent = '▶ 구름다방 음악'; },
+    toggle() { playing ? this.stop() : this.start(); },
+    duck(on) { if (music) music.gain.setTargetAtTime(on ? 0.22 : 0.9, ctx.currentTime, 0.4); },
+    vol(v) { vol = v; if (master && playing) master.gain.setTargetAtTime(v, ctx.currentTime, 0.1); },
+  };
+})();
+$('#radioBtn').addEventListener('click', () => radio.toggle());
+$('#radioVol').addEventListener('input', e => radio.vol(+e.target.value));
+async function loadVJ() { if (!dbRef) return; dbRef.doc('state/vj').onSnapshot(s => { const d = s.data(); if (d?.url || d?.assetId) { const u = d.url || '/_blob/' + d.assetId; if (vjAudio.src !== u) { vjAudio.src = u; $('#vjPlay').disabled = false; $('#vjState').textContent = '저장된 나레이션 있음'; } } }); }
+
+init3d(); renderDims(); rebuildPeople(); aiInit(); renderAll(); initStore();
+window.GB = { THREE, scene, applyAngle, PRESETS, controls, camera, state, setVis, peopleGroup }; // 참가자 모드 연결 (추가한 줄)
+
+</script>
+<script src="participant-mode.js"></script>
+</body></html>

@@ -1,0 +1,18 @@
+# 공개 저장소에 올리지 않는 것 (프로젝트 공유 폴더에만 둔다)
+# 정답·채점: 진행자 전용
+handson/facilitator/
+handson/gen.py
+quiz/
+points/*.gs
+*정답*
+answers.json
+# 사진·내부 보고서·인터뷰 원문
+*.jpg
+*.jpeg
+*.heic
+*.pdf
+uploads/
+interviews/
+# 기타
+.DS_Store
+__pycache__/

@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>구름다방 포인트 관리</title>
+<style>
+:root{--bg:#fbfaf8;--fg:#1d1d1f;--mut:#5d6469;--line:#d6d2ca;--acc:#13a4dd;--btn:#d06a2c}
+body{margin:0;background:var(--bg);color:var(--fg);font:19px/1.55 system-ui,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+main{max-width:860px;margin:0 auto;padding:24px 16px 64px}
+h1{font-size:28px;margin:0 0 4px}.mut{color:var(--mut);font-size:16px}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;margin:16px 0}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:10px 8px;border-bottom:1px solid #ece8e1;vertical-align:middle}th{font-size:16px;color:var(--mut)}
+td.num{width:160px}input[type=number]{font:inherit;width:120px;min-height:48px;padding:6px 10px;border:2px solid var(--line);border-radius:10px;box-sizing:border-box}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+button,label.btn{min-height:48px;padding:8px 16px;border-radius:10px;border:2px solid var(--line);background:#fff;font:600 18px/1.3 inherit;cursor:pointer;color:inherit;display:inline-flex;align-items:center}
+button.pri{background:var(--btn);border-color:var(--btn);color:#fff}
+.sum{font-size:22px;font-weight:700;color:#0b75dc}
+#msg{min-height:28px;font-weight:600;color:#2f7d55}
+:focus-visible{outline:4px solid #ff9f1a;outline-offset:2px}
+@media (max-width:560px){td.num{width:auto}th:nth-child(3),td:nth-child(3){display:none}}
+</style></head><body><main>
+<h1>구름다방 포인트 관리</h1>
+<p class="mut">구름다방 태스크의 포인트와 운영 시트 연결을 관리합니다. 진행자용입니다. 포인트의 정본은 운영 시트 "태스크" 탭이고, 시트를 연결하면 참가자 화면은 시트 값을 씁니다.</p>
+<div class="card"><b>운영 시트 연결</b><p class="mut" style="margin:4px 0 8px">운영 시트 Apps Script를 웹 앱으로 배포한 주소(https://script.google.com/…/exec)를 넣으면, 참가자 화면이 ?type=tasks로 포인트와 제출 폼 주소를 읽습니다. 개인 점수는 읽지 않습니다.</p><input id="url" type="url" placeholder="https://script.google.com/macros/s/…/exec" style="font:inherit;width:100%;min-height:48px;padding:6px 10px;border:2px solid var(--line);border-radius:10px;box-sizing:border-box"><div class="row"><button id="saveUrl">연결 주소 저장</button><button id="test">시트 읽기 시험</button></div><div id="urlMsg" class="mut" role="status" style="margin-top:8px"></div></div>
+<h2 style="font-size:22px;margin:20px 0 0">시트 연결 전 임시 포인트</h2>
+<div class="card">
+<table><thead><tr><th>태스크</th><th>포인트</th><th>확인 방식</th></tr></thead><tbody id="rows"></tbody></table>
+<p>모두 달성하면 <span class="sum" id="sum">0P</span> <span class="mut" id="tix"></span></p>
+<div class="row"><button class="pri" id="save">저장</button><button id="reset">기본값으로</button><button id="export">파일로 내보내기</button><label class="btn" for="imp">파일 불러오기</label><input id="imp" type="file" accept="application/json" hidden></div>
+<div id="msg" role="status"></div>
+</div>
+<div class="card mut">
+<b style="color:var(--fg)">알아 둘 점</b>
+<ul>
+<li>기본값은 포인트 체계 초안(points-1기.json v0.3: 미션은 CEO 보고안 ★ 기준 ★1 10P·★2 20P·★3 40P, 보너스 없음)입니다. 10P = 럭키 드로우 응모권 1장이니 단위를 바꾸지 마세요.</li>
+<li>여기서 고친 값은 이 브라우저의 참가자 화면에만 쓰입니다. 실제 계산이 맞으려면 운영 시트 "태스크" 탭에도 같은 값을 넣어야 합니다.</li>
+<li>시제품은 포인트를 이 브라우저(localStorage "gurum:points")에 저장합니다. 다른 PC에서 쓰려면 "파일로 내보내기"로 받은 파일을 그 PC에서 불러오세요.</li>
+<li>회수: 참가자는 구글 폼으로 제출하고, 포인트는 시트가 정답 대조·진행자 확인 뒤 확정합니다. 3D 화면은 시트에 쓰지 않습니다.</li>
+<li>이 페이지에는 정답이 없습니다.</li>
+</ul></div>
+</main>
+<script>
+"use strict";
+const MISSIONS=[{"id": "m0", "zone": "#0", "title": "내 AI에 회사 규칙 넣기 (Rules.md 셋팅)", "stars": 1, "form": "개인 · 전원 기본", "minutes": 3}, {"id": "m1", "zone": "#1", "title": "아침 기사 브리핑을 한 번에 받아내기", "stars": 1, "form": "개인", "minutes": 20}, {"id": "m2", "zone": "#2", "title": "메모로 주간보고 자동 초안 만들기", "stars": 2, "form": "개인", "minutes": 25}, {"id": "m3", "zone": "#3", "title": "세 장의 계약 대장을 하나로, 만료 임박 건 찾기", "stars": 3, "form": "팀(3~5명 파티)", "minutes": 35}, {"id": "m4", "zone": "#4", "title": "어디까지 맡길까: 위임 카드와 숨은 지시", "stars": 2, "form": "팀(3~5명 파티)", "minutes": 40}, {"id": "m5", "zone": "#5", "title": "최고 난도: 다섯 장의 표를 이어 환불 대상 찾기", "stars": 5, "form": "개인 또는 파티", "minutes": 60}], TASKS=[{"id": "m0", "source": "m0", "points": 10, "verify": "키워드 비교: 답 첫 줄에 '회사'와 '계정'이 모두 있으면 인정(m0_q1, 핸즈온 제안)"}, {"id": "m1", "source": "m1", "points": 10, "verify": "정답 대조(m1_q1)"}, {"id": "m2", "source": "m2", "points": 20, "verify": "정답 대조 m2_q1 10 + 캡처 링크 m2_q2 10"}, {"id": "m3", "source": "m3", "points": 40, "verify": "정답 대조 m3_q1·m3_q2 각 20"}, {"id": "m4", "source": "m4", "points": 20, "verify": "정답 대조 m4_q1~q3 각 5 + Cheat Sheet 링크 m4_q4 5"}, {"id": "m5", "source": "m5", "points": 1000, "verify": "m5_q1(환불 총액)·m5_q2(거래처코드) 둘 다 맞아야 1000P. 회차별 변형 정답(12/10=A, 12/15=B)"}].concat([]);
+const KEY="gurum:points", UKEY="gurum:sheet-url";
+const ROWS=TASKS.map(t=>({t,m:MISSIONS.find(m=>m.id===t.source)||{}})), DEF=Object.fromEntries(TASKS.map(t=>[t.id,t.points]));
+const VER={auto_answer:"정답 자동 대조",facilitator:"진행자 확인",completion_code:"완료 코드",link_submitted:"링크 제출",submitted:"제출"};
+const $=s=>document.querySelector(s), esc=t=>String(t??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function load(){ try{ const p=JSON.parse(localStorage.getItem(KEY)||"null"); return Object.assign({},DEF,(p&&p.points)||{}); }catch(e){ return {...DEF}; } }
+function draw(p){ $("#rows").innerHTML=ROWS.map(({t,m})=>`<tr><td><b>${esc(t.id)}${m.zone?" · "+esc(m.zone):""}</b> ${esc(m.title||t.title)}<div class="mut">${esc(m.form||"")}${m.minutes?" · "+m.minutes+"분":""}</div></td><td class="num"><input type="number" min="0" step="5" id="p_${t.id}" value="${+p[t.id]||0}" aria-label="${esc(t.id)} 포인트"> P</td><td class="mut">${esc(String(t.verify||"").split("+").map(v=>VER[v]||v).join(" + "))}</td></tr>`).join(""); sum(); document.querySelectorAll("#rows input").forEach(i=>i.oninput=sum); }
+function read(){ return Object.fromEntries(TASKS.map(t=>[t.id,Math.max(0,Math.round(+$("#p_"+t.id).value||0))])); }
+function sum(){ const v=Object.values(read()).reduce((a,b)=>a+b,0); $("#sum").textContent=v+"P"; $("#tix").textContent=`(응모권 ${Math.floor(v/10)}장)`; }
+function msg(t){ $("#msg").textContent=t; }
+const okUrl=u=>/^https:\/\/script\.google(usercontent)?\.com\//.test(u);
+try{ $("#url").value=localStorage.getItem(UKEY)||""; }catch(e){}
+$("#saveUrl").onclick=()=>{ const u=$("#url").value.trim(); if(u&&!okUrl(u)){ $("#urlMsg").textContent="script.google.com 주소만 받습니다."; return; } try{ u?localStorage.setItem(UKEY,u):localStorage.removeItem(UKEY); $("#urlMsg").textContent=u?"저장했습니다. 참가자 화면이 시트 값을 읽습니다.":"연결을 지웠습니다. 임시 포인트를 씁니다."; }catch(e){ $("#urlMsg").textContent="이 브라우저에서는 저장이 막혀 있습니다."; } };
+$("#test").onclick=async()=>{ const u=$("#url").value.trim(); if(!okUrl(u)){ $("#urlMsg").textContent="먼저 script.google.com 주소를 넣으세요."; return; } $("#urlMsg").textContent="읽는 중…"; try{ const j=await (await fetch(u+(u.includes("?")?"&":"?")+"type=tasks")).json(); const mine=(j.tasks||[]).filter(t=>DEF[t.id]!=null); $("#urlMsg").textContent=`읽었습니다: 태스크 ${(j.tasks||[]).length}개 중 구름다방 ${mine.length}개 · `+mine.map(t=>`${t.id} ${t.points}P${t.submitUrl?"":" (폼 주소 없음)"}`).join(", "); }catch(e){ $("#urlMsg").textContent="읽지 못했습니다. 웹 앱 배포 권한(모든 사용자 또는 조직 내)과 주소를 확인하세요."; } };
+$("#save").onclick=()=>{ try{ localStorage.setItem(KEY,JSON.stringify({points:read(),updated:new Date().toISOString()})); msg("저장했습니다. 이 브라우저의 참가자 화면에 바로 반영됩니다. 운영 시트 \"태스크\" 탭에도 같은 값을 넣어 주세요."); }catch(e){ msg("이 브라우저에서는 저장이 막혀 있습니다."); } };
+$("#reset").onclick=()=>{ draw(DEF); msg("기본값을 채웠습니다. 저장을 눌러야 반영됩니다."); };
+$("#export").onclick=()=>{ const b=new Blob([JSON.stringify({points:read()},null,2)],{type:"application/json"}); const a=document.createElement("a"); a.href=URL.createObjectURL(b); a.download="gurum-points.json"; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),1000); };
+$("#imp").onchange=e=>{ const f=e.target.files[0]; if(!f) return; f.text().then(t=>{ const j=JSON.parse(t); const p=Object.assign({},DEF); TASKS.forEach(x=>{ if(j.points&&j.points[x.id]!=null) p[x.id]=+j.points[x.id]; }); draw(p); msg("불러왔습니다. 저장을 눌러야 반영됩니다."); }).catch(()=>msg("파일을 읽지 못했습니다.")); };
+draw(load());
+</script></body></html>
