@@ -186,6 +186,8 @@ s = s.replace("</style>", CREW_CSS2 + "\n</style>", 1)
 #  (a) 회차별 기록: 12/10·12/15 각각 받은 태스크·열어 본 제출 페이지를 따로 저장. 잠금은 '내가 고른 회차의 당일'에만 풀림
 #  (b) 제출: 크루 웹앱(제출 페이지)을 여는 것만으로는 완료가 아님. '제출 페이지 열림 · 확인 대기'로 두고,
 #      완료·포인트는 크루 웹앱 ?type=me(JSONP, 회사 계정 로그인, 본인 것만)가 submitted라고 할 때만 표시
+# v16 원본(카드 전달 영상 PM_CLIP·pmHandoff)인지: 몇몇 치환 대상 문구가 다름
+V16 = "function pmHandoff(" in s
 def rep(s, a, b, cnt=1):
     assert s.count(a) == cnt, (s.count(a), a[:80])
     return s.replace(a, b)
@@ -316,9 +318,9 @@ s = rep(s, "const PM_VOICE = {};", "const PM_TOOL_STEPS = " + TOOLJ + "; // #0 �
 s = rep(s, "${opened && !done ? `<p class=\"pm-note\">크루 웹앱에서 제출을 마치면 확인 뒤 라이언 온보딩이 올라가요. ${esc(pmMeNote())}</p>` : ''}",
         "${opened && !done ? `<div class=\"pm-pending\"><b>제출했는데 그대로인가요?</b><ol><li>크루 웹앱에서 마지막 ‘제출’ 버튼까지 눌렀는지 확인하세요.</li><li>${CREW_APP ? `<a href=\"${CREW_APP}?type=mepage\" target=\"_blank\" rel=\"noopener\">내 포인트 ↗</a>` : '내 포인트'}에서 이 태스크가 점수로 보이면 제출된 거예요. 사진·링크 문항은 진행자 확인 뒤 바뀔 수 있어요.</li><li>여기서 ‘제출 확인하기’를 누르면 라이언 온보딩에 반영돼요. 그동안 다음 태스크를 해도 돼요.</li></ol>${pmMeNote() ? `<small>${esc(pmMeNote())}</small>` : ''}<button class=\"mini-btn\" id=\"pmNextTask\">다음 태스크 보기 ▶</button></div>` : ''}")
 # (6) 새 미션 공개: 보던 카드는 그대로, '새 미션 도착' 알림을 눌러야 열림
-s = rep(s, "if (nt) { pmBubble(pmRadioLine(nt)); pmCard(nt); pmAnnounce(nt); }",
+s = rep(s, "if (nt) { pmBubble(pmRadioLine(nt)); " + ("pmHandoff(nt, true)" if V16 else "pmCard(nt)") + "; pmAnnounce(nt); }",
         "if (nt) { pmBubble(pmRadioLine(nt)); pmAnnounce(nt); const nb = $('#pmNew'); nb.dataset.pmt = nt.id; const nn = pmOpened().filter(t => !pmOpenSeen.split(',').includes(t.id)); if (nn.length > 1) nb.dataset.newid = nn[0].id; nb.textContent = nn.length > 1 ? `🆕 새 미션 ${nn.length}개 도착 · 눌러서 보기` : `🆕 새 미션 도착 · ${nt.title}`; nb.hidden = false; }")
-s = rep(s, "<audio id=\"pmAudio\" preload=\"none\"></audio>`);", "<audio id=\"pmAudio\" preload=\"none\"></audio><button id=\"pmNew\" class=\"pm-new\" hidden></button>`);")
+s = rep(s, "<audio id=\"pmAudio\" preload=\"none\"></audio>", "<audio id=\"pmAudio\" preload=\"none\"></audio><button id=\"pmNew\" class=\"pm-new\" hidden></button>")
 s = rep(s, "    if (e.target.id === 'pmClose') {",
         """    if (e.target.id === 'pmNew') { const t = PM.tasks.find(x => x.id === e.target.dataset.pmt); e.target.hidden = true; if (t) pmCard(t); return; }
     if (e.target.id === 'pmStart') { const t = pmFirst(); if (t) pmCard(t); if (!pmSt.session) toast('먼저 내 참가 회차(12/10 또는 12/15)를 골라 주세요.'); return; }
@@ -496,7 +498,7 @@ s = s.replace("@media (max-width:700px){.pm-new{", "@media (max-width:900px){.pm
 s = rep(s, "matchMedia('(max-width:700px)')", "matchMedia('(max-width:900px)')")
 # 3D: 휠로 너무 멀리·가까이 가서 검게 되는 것 막기 + '처음 화면으로' 버튼
 s = rep(s, "applyLens(); controls.update(); setVis();", "{ const dd = camera.position.distanceTo(controls.target); controls.minDistance = Math.min(0.4, dd); controls.maxDistance = Math.max(6, dd * 2.5); } applyLens(); controls.update(); setVis();")
-s = rep(s, "<button id=\"pmNew\" class=\"pm-new\" hidden></button>`);", "<button id=\"pmNew\" class=\"pm-new\" hidden></button><button id=\"pmHome\" class=\"pm-home\">처음 화면으로</button>`);")
+s = rep(s, "<button id=\"pmNew\" class=\"pm-new\" hidden></button>", "<button id=\"pmNew\" class=\"pm-new\" hidden></button><button id=\"pmHome\" class=\"pm-home\">처음 화면으로</button>")
 s = rep(s, "    if (e.target.id === 'pmNew') {", "    if (e.target.id === 'pmHome') { const pa = PRESETS.find(p => p.id === 'C-10'); if (pa) applyAngle(pa); return; }\n    if (e.target.id === 'pmNew') {")
 # 용어·잔손질: 딤드 문구, 나레이션 버튼 숨김, 파비콘
 s = rep(s, "<small>딤드 · 아직 시작 못 해요</small>", "<small>아직 시작할 수 없어요</small>")
@@ -533,7 +535,7 @@ s = rep(s, "제출은 현장과 같아요. 카드의 ④ 버튼으로 크루 웹
 # 퀴즈(q1·q2): ① 퀴즈 풀기 → ② 제출 → ③ (선택) AI에게 물어보기. 다른 태스크는 그대로
 s = rep(s, "      return (pmFiles(t).length ? H('파일 받기')", "      if (/^q\\d/.test(t.id)) return H('퀴즈 풀기') + (t.steps ? `<ol>${li(t.steps)}</ol>` : '') + (t.principles?.length ? `<h5>카카오엔터프라이즈 AXS 다섯 원칙</h5><ul>${li(t.principles)}</ul>` : '')\n        + (t.vj_hint ? `<details><summary>라이언에게 힌트 듣기</summary><p>${esc(t.vj_hint)}</p></details>` : '')\n        + H('제출') + (t.submit?.length ? `<ol>${li(t.submit)}</ol>` : '') + '<p class=\"pm-note\">퀴즈를 마치고 아래 버튼으로 크루 웹앱을 열어 결과를 내면 돼요.</p>'\n        + (t.prompt_template ? H('(선택) AI에게 물어보기 <button class=\"mini-btn\" id=\"pmCopy\">복사</button>') + `<pre>${esc(t.prompt_template)}</pre>` : '');\n      return (pmFiles(t).length ? H('파일 받기')")
 s = rep(s, "window.addEventListener('keydown', e => { if (e.target.closest('input,textarea,select')) return;",
-        "window.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#pmCard') && !$('#pmCard').hidden) { $('#pmCard').hidden = true; e.preventDefault(); return; } if (e.target.closest('input,textarea,select')) return;")
+        "window.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#pmClip') && !$('#pmClip').hidden) { $('#pmClip button').click(); e.preventDefault(); return; } if (e.key === 'Escape' && $('#pmCard') && !$('#pmCard').hidden) { $('#pmCard').hidden = true; e.preventDefault(); return; } if (e.target.closest('input,textarea,select')) return;")
 
 # 4-11) 카드에 '단계별 튜토리얼' 링크 (missions v0.9 tutorial)
 s = rep(s, '<a class="mini-btn" href="${HANDSON}index.html#${esc(t.id)}" target="_blank" rel="noopener">핸즈온 페이지</a></p>',
