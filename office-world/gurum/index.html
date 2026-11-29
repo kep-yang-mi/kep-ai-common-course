@@ -4,7 +4,7 @@
 <title>구름다방 · 라이언 온보딩</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%98%95%3C/text%3E%3C/svg%3E">
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css"><link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600&family=Noto+Sans+KR:wght@400;500;700;900&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <style>
 /* 레이아웃: 왼쪽 3D 스테이지(작업대) + 오른쪽 탭 패널. 회색 그레이박스와 어울리는 차가운 회색 + 카메라 주황 포인트 */
@@ -169,6 +169,42 @@ label[for="aspect"],#aspect,label[for="scale"],#scale,[data-tg="edges"],[data-tg
 .pm-need{color:#b3261e;font-style:normal;font-size:12px;margin-left:6px}.pm-sessrow{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:4px 0 6px;font-size:12.5px}.pm-card h5{margin:8px 0 2px;font-size:12.5px}.pm-home{position:absolute;left:8px;top:8px;z-index:6;min-height:36px;background:rgba(255,255,255,.92);border:0;border-radius:18px;padding:0 12px;font-weight:600}#vjPlay{display:none!important}@media (max-width:600px){.pm-home{top:auto;bottom:8px}}
 .pm-online{background:#eef6ff;border-radius:10px;padding:8px 12px;margin:6px 0;font-size:12.5px}.pm-online ol,.pm-online ul{margin:4px 0;padding-left:18px}.pm-online a{font-weight:700}
 @media (min-width:601px) and (max-width:900px){.pm-panel{width:min(300px,46%)}.pm-card{width:min(380px,52%)}}
+
+/* 4-16 디자인 맞춤: 참가자 페이지(participant/)와 같은 토큰. 3D 장면·배치는 그대로, 색·글꼴·카드·버튼만 */
+:root{--k-bg:#f5f7fb;--k-card:#fff;--k-fg:#111827;--k-mut:#4b5563;--k-faint:#6b7280;--k-line:#e5e7eb;--k-navy:#0f172a;--k-blue:#2563eb;--k-blue-soft:#eff6ff;--k-blue-line:#bfdbfe;--k-acc:#b45309;--k-acc-soft:#fffbeb;--k-acc-line:#fde68a;--k-chip:#f1f5f9;--k-ok:#0f766e;--k-okbg:#ecfdf5;--k-code:#0f172a;--k-font:"Pretendard Variable",Pretendard,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+body{background:var(--k-bg);color:var(--k-fg);font-family:var(--k-font);letter-spacing:-.005em;word-break:keep-all}
+button,input,select,textarea{font-family:inherit}
+h1{font-size:19px;font-weight:800;letter-spacing:-.02em;color:var(--k-fg)}header p{color:var(--k-mut);font-size:13px}
+#frame{border-radius:18px;box-shadow:0 0 0 1px var(--k-line)}
+.pm-panel,.pm-card{background:var(--k-card);color:var(--k-fg);font-size:14px;line-height:1.6;border:1px solid var(--k-line);box-shadow:0 10px 30px rgba(15,23,42,.14)}
+@media (min-width:601px){.pm-panel,.pm-card{border-radius:18px}.pm-panel{padding:12px 14px}.pm-card{padding:16px 18px}}
+.pm-card h3{font-size:18px;font-weight:800;line-height:1.45;letter-spacing:-.01em;margin:0}
+.pm-card h4{font-size:15px;font-weight:800;color:var(--k-fg);margin:16px 0 6px}.pm-card h5{font-size:14px;font-weight:800;color:var(--k-fg)}
+.pm-step i{width:24px;height:24px;background:var(--k-navy);font-size:13px;font-weight:700}
+.pm-card p,.pm-card li{color:var(--k-fg)}.pm-card small,.pm-head small{color:var(--k-faint)}
+.pm-card pre{background:var(--k-code);color:#e5e7eb;border-radius:12px;padding:14px;font:13px/1.65 ui-monospace,SFMono-Regular,Menlo,monospace}
+.pm-ryan{background:var(--k-acc-soft);border:1px solid var(--k-acc-line);border-left:4px solid #f59e0b;border-radius:12px;padding:10px 12px;margin:10px 0}
+.pm-ben{background:var(--k-blue-soft);border:1px solid var(--k-blue-line);border-radius:12px;padding:8px 12px}
+.pm-note{color:var(--k-acc);font-size:13px}.pm-done{color:var(--k-ok)}.pm-req,.pm-need{color:#b91c1c!important}
+.pm-guide,.pm-clock,.pm-wait{background:var(--k-acc-soft);border:1px solid var(--k-acc-line);border-radius:12px}
+.pm-prev{background:var(--k-blue-soft)!important;border-color:var(--k-blue-line)!important;color:#1d4ed8}
+.pm-online,.pm-pending{background:var(--k-blue-soft);border:1px solid var(--k-blue-line);border-radius:12px}
+.pm-lock{background:var(--k-chip);border:1px solid var(--k-line);border-radius:12px;color:var(--k-mut)}
+.pm-item{border:1px solid var(--k-line);border-radius:12px;padding:8px 10px;transition:border-color .15s,box-shadow .15s}
+.pm-item:hover{border-color:#cbd5e1}.pm-item b,.pm-pt{color:var(--k-acc)}.pm-item em.ok{color:var(--k-ok)}.pm-item em.go{color:var(--k-acc)}.pm-item em.new{color:var(--k-blue)}.pm-item em.lk{color:var(--k-faint)}
+.pm-item.next{filter:grayscale(.6)}
+.pm-split{border-top-color:var(--k-line);color:var(--k-faint)}
+.pm-files a{background:var(--k-blue-soft);border:1px solid var(--k-blue-line);color:#1d4ed8;font-size:13px;padding:3px 10px}
+.pm-panel .mini-btn,.pm-card .mini-btn,.pm-sessrow .mini-btn{border-radius:999px;border:1px solid var(--k-line);background:#fff;color:var(--k-fg);font-weight:600;font-size:13px;padding:6px 12px}
+.pm-panel .mini-btn.on,.pm-card .mini-btn.on,.pm-tools .mini-btn.on{background:var(--k-navy);color:#fff;border-color:var(--k-navy)}
+.pm-sessrow [data-pmsess].on{background:var(--k-blue);border-color:var(--k-blue);color:#fff}
+.pm-panel button.primary,.pm-card button.primary,.pm-panel .primary,.pm-card .primary{background:var(--k-navy);border:0;color:#fff;border-radius:12px;font-weight:700;font-size:15px;min-height:44px}
+.pm-row button:not(.primary){border-radius:12px;background:var(--k-chip);border:1px solid var(--k-line);color:var(--k-fg);font-weight:600}
+.pm-x{background:var(--k-chip);color:var(--k-fg)}
+.pm-radio{background:rgba(15,23,42,.92);border-radius:14px;font-family:var(--k-font)}
+.pm-badge{background:#fcd34d}.pm-new{background:var(--k-ok)}
+.pm-home{background:rgba(255,255,255,.95);color:var(--k-fg);border:1px solid var(--k-line);border-radius:999px;font-weight:700}
+.pm-guide .primary,.pm-guide button.primary{background:#c2410c}
 </style>
 
 <header>
