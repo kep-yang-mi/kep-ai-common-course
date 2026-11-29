@@ -143,7 +143,8 @@ if miss:
 SLOT_ORDER = ["basic", "opener", "solo", "party", "boss", "after"]
 PMD = {"rounds": CAT["rounds"], "categories": CAT["categories"], "notices": [n for n in MS.get("notices", []) if isinstance(n, str)],
        "slots": [{"id": k, "label": CR.get("slots", {}).get(k, k)} for k in SLOT_ORDER],
-       "onboarding": CR.get("onboarding", {}), "after_deadline": CR.get("after_deadline"), "tasks": tasks,
+       "onboarding": CR.get("onboarding", {}), "after_deadline": CR.get("after_deadline"),
+       "badge_deadline": CR.get("badge_deadline"), "badge": (CR.get("badge") or {}).get("all_of", []), "tasks": tasks,
        "source": "kep-ai-common-course: handson/missions.json " + str(MS.get("version", "")) + " · tasks-catalog.json " + str(CAT.get("version", ""))}
 s, n = re.subn(r"^const PM = \{.*?\};$", lambda _: "const PM = " + json.dumps(PMD, ensure_ascii=False) + ";", s, count=1, flags=re.M)
 assert n == 1, "const PM"
@@ -178,7 +179,7 @@ s = s.replace("<b>5 · 내 포인트</b>", "<b>내 포인트</b>")
 # 카드: 라이언 대사(말풍선 대신 카드 맨 위 한 줄)와 과정 후 마감
 a = "<p>${esc(t.desc || '')}</p>${t.placeholder ?"
 assert s.count(a) == 1
-s = s.replace(a, "${t.ryan ? `<p class=\"pm-ryan\">🦁 “${esc(t.ryan)}”</p>` : ''}<p>${esc(t.desc || '')}</p>${t.slot === 'after' && PM.after_deadline ? `<p class=\"pm-note\">과정 후 태스크 · ${+PM.after_deadline.slice(5, 7)}월 ${+PM.after_deadline.slice(8, 10)}일까지 제출</p>` : ''}${t.placeholder ?")
+s = s.replace(a, "${t.ryan ? `<p class=\"pm-ryan\">🦁 “${esc(t.ryan)}”</p>` : ''}<p>${esc(t.desc || '')}</p>${t.round === 'current' && ((PM.badge || []).includes(t.id) || t.slot === 'after') && (PM.badge_deadline || PM.after_deadline) ? `<p class=\"pm-note\">📅 ${t.slot === 'after' ? '과정 후 태스크 · ' : ''}${esc(pmKD(t.slot === 'after' ? (PM.after_deadline || PM.badge_deadline) : PM.badge_deadline))}까지 제출</p>` : ''}${t.placeholder ?")
 CREW_CSS2 = ".pm-load .pm-rule{grid-column:1/-1;font-size:12px;opacity:.8;margin-top:2px}.pm-ryan{font-weight:600;margin:.2em 0 .4em}"
 s = s.replace("</style>", CREW_CSS2 + "\n</style>", 1)
 
@@ -567,6 +568,17 @@ s = rep(s, "  camera.position.addScaledVector(v, d); controls.target.addScaledVe
         "  camera.position.addScaledVector(v, d); controls.target.addScaledVector(v, d); controls.update(); syncSliders();")
 
 s = rep(s, "function move(dir, d) {", 'const pmCamWall = o => { if (!o.isMesh || !o.visible || (o.material?.transparent && o.material.opacity < 0.6)) return false; const g = o.geometry; if (!g) return false; g.boundingSphere || g.computeBoundingSphere(); const k = new THREE.Vector3(); o.getWorldScale(k); return g.boundingSphere.radius * Math.max(k.x, k.y, k.z) > 0.6; }; // 벽·천장·큰 가구만 (컵·라이언 얼굴 같은 작은 것은 무시)\nfunction move(dir, d) {')
+
+# 4-14) 뱃지용 태스크는 12월 22일까지 제출(11/29 양 님 결정, 외부 QA 회신 반영): course_rules.badge.all_of 태스크는
+#       회차 다음 날부터 badge_deadline까지 열어 둠(m5는 제외), 마감 표기는 'M월 D일까지 제출'로 통일
+s = rep(s, "const pmIsOpen = t => { if (t.round !== 'current') return false;",
+        "const pmKD = d => d ? (+d.slice(5, 7)) + '월 ' + (+d.slice(8, 10)) + '일' : '';\n"
+        "const pmIsOpen = t => { if (t.round !== 'current') return false;")
+s = rep(s, "if (t.slot === 'after' && today > (ss || PM.rounds.current.sessions[0]) && (!PM.after_deadline || today <= PM.after_deadline)) return true; }",
+        "if (t.slot === 'after' && today > (ss || PM.rounds.current.sessions[0]) && (!PM.after_deadline || today <= PM.after_deadline)) return true;\n"
+        "    if ((PM.badge || []).includes(t.id) && PM.badge_deadline && today > (ss || PM.rounds.current.sessions[0]) && today <= PM.badge_deadline) return true; }")
+s = rep(s, "`과정 후 태스크가 열려 있어요 · ${esc((PM.after_deadline || '').slice(5).replace('-', '/'))}까지 제출`",
+        "`과정 후 태스크가 열려 있어요 · ${esc(pmKD(PM.after_deadline || ''))}까지 제출`")
 
 # 5) 남으면 안 되는 것 검사 (코드 주석의 사진 파일 이름 IMG_37xx는 이름만 있고 사진은 없음)
 for bad in ("api.openai.com", "api.elevenlabs.io", "oaKey", "elKey", "xi-api-key", "/_blob/2849", "ref/${", "verify", "answers"):
