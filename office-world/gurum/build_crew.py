@@ -547,7 +547,7 @@ s = rep(s, "controls.addEventListener('start', userMoved); controls.addEventList
         "  { const rc = new THREE.Raycaster(), dir = new THREE.Vector3(); let busy = false; // 카메라 충돌: 보는 점에서 카메라까지 사이에 벽·물체가 있으면 그 앞으로 당김\n"
         "    controls.addEventListener('change', () => { if (busy || state.lookAround) return; const d = camera.position.distanceTo(controls.target); if (!(d > 0.05)) return;\n"
         "      dir.subVectors(camera.position, controls.target).normalize(); rc.set(controls.target, dir); rc.far = d;\n"
-        "      const hit = rc.intersectObjects(scene.children, true).find(h => h.object.isMesh && h.object.visible && !(h.object.material?.transparent && h.object.material.opacity < 0.6));\n"
+        "      const hit = rc.intersectObjects(scene.children, true).find(h => pmCamWall(h.object));\n"
         "      if (hit && hit.distance < d - 0.02) { busy = true; camera.position.copy(controls.target).addScaledVector(dir, Math.max(0.25, hit.distance - 0.12)); controls.update(); busy = false; } }); }")
 s = rep(s, "  if (!t) return `<div class=\"pm-online\"><b>🖥 온라인 참여</b><ul><li>${roomA}에 들어와 진행자 안내를 들어요.</li><li>막히면 ${helpA}</li>${tip}</ul></div>`;",
         "  if (!t) return `<div class=\"pm-online\"><b>🖥 온라인 참여 순서</b><ol><li><b>입장</b> ${room ? roomA + '으로 들어와 진행자 안내를 들어요.' : '과정 안내로 받은 회의 링크로 들어와 진행자 안내를 들어요.'}</li><li><b>조 편성</b> 실습 시간에 진행자가 소회의실(3~5명)로 나눠요. 혼자 하고 싶으면 메인 회의방에 남아도 돼요.</li><li><b>제출</b> 현장과 같아요. 태스크 카드의 제출 버튼으로 크루 웹앱에서 내요.</li><li><b>도움</b> ${helpA}</li>${tip}</ol></div>`;")
@@ -556,6 +556,17 @@ for a, b in [("온라인으로 파티 미션 하기", "온라인으로 파티 �
              ("`🆕 새 미션 ${nn.length}개 도착 · 눌러서 보기` : `🆕 새 미션 도착 · ${nt.title}`", "`🆕 새 태스크 ${nn.length}개 도착 · 눌러서 보기` : `🆕 새 태스크 도착 · ${nt.title}`"),
              ("과정 후 미션이 열려 있어요", "과정 후 태스크가 열려 있어요")]:
     s = rep(s, a, b)
+
+# 4-13) 검은 화면 재발: 위로 크게 돌리면 어두운 천장만 보이고, 오른쪽 드래그·방향키로 벽을 지나가던 것
+#  - 위아래 회전 범위 제한(천장·바닥만 보이는 각도 금지), 오른쪽 드래그 이동 끔, 방향키 이동도 벽 앞에서 멈춤, 카메라 높이 0.4~3m
+s = rep(s, "    controls.addEventListener('change', () => { if (busy || state.lookAround) return; const d = camera.position.distanceTo(controls.target); if (!(d > 0.05)) return;",
+        "    controls.enablePan = false; controls.minPolarAngle = Math.PI * 0.32; controls.maxPolarAngle = Math.PI * 0.56;\n"
+        "    controls.addEventListener('change', () => { if (busy) return; const cy = Math.min(3, Math.max(0.4, camera.position.y)); if (cy !== camera.position.y) { busy = true; controls.target.y += cy - camera.position.y; camera.position.y = cy; controls.update(); busy = false; } if (state.lookAround) return; const d = camera.position.distanceTo(controls.target); if (!(d > 0.05)) return;")
+s = rep(s, "  camera.position.addScaledVector(v, d); controls.target.addScaledVector(v, d); controls.update(); syncSliders();",
+        "  { const rc = new THREE.Raycaster(camera.position.clone(), v.clone().multiplyScalar(Math.sign(d) || 1), 0, Math.abs(d) + 0.35); if (rc.intersectObjects(scene.children, true).some(h => pmCamWall(h.object))) return; } // 벽 앞에서 멈춤\n"
+        "  camera.position.addScaledVector(v, d); controls.target.addScaledVector(v, d); controls.update(); syncSliders();")
+
+s = rep(s, "function move(dir, d) {", 'const pmCamWall = o => { if (!o.isMesh || !o.visible || (o.material?.transparent && o.material.opacity < 0.6)) return false; const g = o.geometry; if (!g) return false; g.boundingSphere || g.computeBoundingSphere(); const k = new THREE.Vector3(); o.getWorldScale(k); return g.boundingSphere.radius * Math.max(k.x, k.y, k.z) > 0.6; }; // 벽·천장·큰 가구만 (컵·라이언 얼굴 같은 작은 것은 무시)\nfunction move(dir, d) {')
 
 # 5) 남으면 안 되는 것 검사 (코드 주석의 사진 파일 이름 IMG_37xx는 이름만 있고 사진은 없음)
 for bad in ("api.openai.com", "api.elevenlabs.io", "oaKey", "elKey", "xi-api-key", "/_blob/2849", "ref/${", "verify", "answers"):

@@ -1499,9 +1499,10 @@ function init3d() {
   controls.enableDamping = true; controls.dampingFactor = 0.12; controls.screenSpacePanning = true; controls.zoomSpeed = 0.8;
   controls.addEventListener('start', userMoved); controls.addEventListener('change', updateInfo);
   { const rc = new THREE.Raycaster(), dir = new THREE.Vector3(); let busy = false; // 카메라 충돌: 보는 점에서 카메라까지 사이에 벽·물체가 있으면 그 앞으로 당김
-    controls.addEventListener('change', () => { if (busy || state.lookAround) return; const d = camera.position.distanceTo(controls.target); if (!(d > 0.05)) return;
+    controls.enablePan = false; controls.minPolarAngle = Math.PI * 0.32; controls.maxPolarAngle = Math.PI * 0.56;
+    controls.addEventListener('change', () => { if (busy) return; const cy = Math.min(3, Math.max(0.4, camera.position.y)); if (cy !== camera.position.y) { busy = true; controls.target.y += cy - camera.position.y; camera.position.y = cy; controls.update(); busy = false; } if (state.lookAround) return; const d = camera.position.distanceTo(controls.target); if (!(d > 0.05)) return;
       dir.subVectors(camera.position, controls.target).normalize(); rc.set(controls.target, dir); rc.far = d;
-      const hit = rc.intersectObjects(scene.children, true).find(h => h.object.isMesh && h.object.visible && !(h.object.material?.transparent && h.object.material.opacity < 0.6));
+      const hit = rc.intersectObjects(scene.children, true).find(h => pmCamWall(h.object));
       if (hit && hit.distance < d - 0.02) { busy = true; camera.position.copy(controls.target).addScaledVector(dir, Math.max(0.25, hit.distance - 0.12)); controls.update(); busy = false; } }); }
   window.addEventListener('resize', fit); new ResizeObserver(fit).observe(stage);
   fit(); applyAngle(PRESETS[0]);
@@ -1570,9 +1571,11 @@ function keyMove() {
   if (keys.has('q')) turn(-60 * dt); if (keys.has('e')) turn(60 * dt);
   if (keys.has('arrowleft')) turn(-60 * dt); if (keys.has('arrowright')) turn(60 * dt); if (keys.has('arrowup')) tilt(40 * dt); if (keys.has('arrowdown')) tilt(-40 * dt);
 }
+const pmCamWall = o => { if (!o.isMesh || !o.visible || (o.material?.transparent && o.material.opacity < 0.6)) return false; const g = o.geometry; if (!g) return false; g.boundingSphere || g.computeBoundingSphere(); const k = new THREE.Vector3(); o.getWorldScale(k); return g.boundingSphere.radius * Math.max(k.x, k.y, k.z) > 0.6; }; // 벽·천장·큰 가구만 (컵·라이언 얼굴 같은 작은 것은 무시)
 function move(dir, d) { userMoved();
   const f = new THREE.Vector3().subVectors(controls.target, camera.position); f.y = 0; f.normalize();
   const v = dir === 'f' ? f : dir === 'r' ? new THREE.Vector3(-f.z, 0, f.x) : new THREE.Vector3(0, 1, 0);
+  { const rc = new THREE.Raycaster(camera.position.clone(), v.clone().multiplyScalar(Math.sign(d) || 1), 0, Math.abs(d) + 0.35); if (rc.intersectObjects(scene.children, true).some(h => pmCamWall(h.object))) return; } // 벽 앞에서 멈춤
   camera.position.addScaledVector(v, d); controls.target.addScaledVector(v, d); controls.update(); syncSliders();
 }
 function turn(deg) { userMoved(); const o = camera.position, t = controls.target, dx = t.x - o.x, dz = t.z - o.z, a = deg * D2R; t.x = o.x + dx * Math.cos(a) - dz * Math.sin(a); t.z = o.z + dx * Math.sin(a) + dz * Math.cos(a); controls.update(); }
