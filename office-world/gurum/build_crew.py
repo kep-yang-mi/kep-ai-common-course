@@ -110,7 +110,7 @@ CAT = json.load(open(os.path.join(ROOT, "office-world", "participant", "tasks-ca
 PTS = json.load(open(os.path.join(ROOT, "points", "points-1기.json"), encoding="utf-8"))
 PTOF = {t["id"]: t.get("points") for t in PTS.get("tasks", [])}
 KEEP = ["zone", "minutes", "form", "stars", "steps", "prompt_template", "vj_intro", "vj_hint", "files", "files_by_session",
-        "learn", "artifact", "benefit", "slot", "principles"]
+        "learn", "artifact", "benefit", "slot", "principles", "rule_questions"]
 MM = {m["id"]: m for m in MS["missions"]}
 CR = MS.get("course_rules", {}) or {}
 tasks = []
@@ -130,6 +130,8 @@ for c in CAT["tasks"]:
         if m.get("form_url") and re.match(r"^https://(docs\.google\.com/forms/|forms\.gle/)", m["form_url"]):
             t["form_url"] = m["form_url"]
         t["submit"] = [q["question"] if isinstance(q, dict) else str(q) for q in m.get("submit", [])]
+        if t.get("steps"):
+            t["steps"] = [x.replace("POINT 제출 폼", "크루 웹앱 제출 화면(아래 ④ 제출)") for x in t["steps"]]
     else:
         t["points"] = c.get("points")
     tasks.append(t)
@@ -444,6 +446,82 @@ s = rep(s, "PM_OPEN_ALL ? '테스트 기간' : '미리보기 모드'", "PM_OPEN_
 
 # 4-7) 회차를 바꾸면 열려 있는 카드도 그 회차 기준(실습 파일 5A/5B, 받기·제출 상태)으로 다시 그림 (GPT 재검증 11/29)
 s = rep(s, "if (sb) { pmSt.session = sb.dataset.pmsess; pmSave();", "if (sb) { pmSt.session = sb.dataset.pmsess; pmSave(); if (pmCur && !$('#pmCard').hidden) pmCard(pmCur);")
+
+# 4-8) Grok·양팀 QA(11/29) 반영
+# 날짜 미리보기(테스트용): ?date=2026-12-16(&time=14:00) → 그 날짜·시각으로 보고 잠금 판단. 이때는 테스트 기간 전체 열림을 끔
+s = rep(s, "let PM_SRV = null, PM_SKEW = 0;", """const PM_FAKE = (location.search.match(/[?&]date=(\\d{4}-\\d{2}-\\d{2})/) || [])[1] || '', PM_FAKE_T = (location.search.match(/[?&]time=(\\d{1,2}:\\d{2})/) || [])[1] || '';
+function pmNow() { const d = new Date(Date.now() + PM_SKEW); if (PM_FAKE) { const [y, m, dd] = PM_FAKE.split('-').map(Number); d.setFullYear(y, m - 1, dd); } if (PM_FAKE_T) { const [h, mi] = PM_FAKE_T.split(':').map(Number); d.setHours(h, mi); } return d; }
+let PM_SRV = null, PM_SKEW = 0;""")
+s = rep(s, "  const d = new Date(Date.now() + PM_SKEW), real", "  const d = pmNow(), real")
+n0 = s.count("new Date().toLocaleDateString('sv-SE')"); assert n0 >= 3, n0
+s = s.replace("new Date().toLocaleDateString('sv-SE')", "pmNow().toLocaleDateString('sv-SE')")
+s = rep(s, "let PM_PREVIEW = PM_OPEN_ALL || PM_URL_PREVIEW;", "let PM_PREVIEW = !PM_FAKE && (PM_OPEN_ALL || PM_URL_PREVIEW);")
+s = rep(s, "PM_PREVIEW = PM_OPEN_ALL || PM_URL_PREVIEW;", "PM_PREVIEW = !PM_FAKE && (PM_OPEN_ALL || PM_URL_PREVIEW);")
+s = rep(s, "$('#pmList').innerHTML = `${PM_PREVIEW ?", "$('#pmList').innerHTML = `${PM_FAKE ? `<p class=\"pm-clock pm-prev\">🗓 날짜 미리보기 · ${esc(PM_FAKE)}${PM_FAKE_T ? ' ' + esc(PM_FAKE_T) : ''} 기준으로 보고 있어요 (테스트용)</p>` : ''}${PM_PREVIEW ?")
+# 과정 후 미션: 회차를 안 고른 사람도 첫 회차 다음 날부터 열림, 열려 있으면 '모두 잠겨 있어요' 대신 안내
+s = rep(s, "if (t.slot === 'after' && ss && today > ss &&", "if (t.slot === 'after' && today > (ss || PM.rounds.current.sessions[0]) &&")
+s = rep(s, "ph === 'off' ? (pmSt.session && pmSessionDay()", "ph === 'off' && pmCurTasks().some(t => t.slot === 'after' && pmIsOpen(t)) ? `과정 후 미션이 열려 있어요 · ${esc((PM.after_deadline || '').slice(5).replace('-', '/'))}까지 제출` : ph === 'off' ? (pmSt.session && pmSessionDay()")
+# 안내 단계는 '제출 확인'만 체크(열기만으로 ✓ 안 됨)
+s = rep(s, "const has = id => pmSt.done.includes(id) || pmSt.opened.includes(id), quiz", "const has = id => pmSt.done.includes(id), quiz")
+# 회차: 목록 맨 위(모바일에서도 바로 보이게), 카드 안에도 표시, 회차 없이 받기 막기, 중복 안내 제거, 크루 웹앱에 회차를 넘김
+s = rep(s, "const groups = pmGuide() + `<div class=\"pm-sess\">", "const groups = `<div class=\"pm-sess\">")
+s = rep(s, "${esc(s.slice(5).replace('-', '/'))}</button>`).join('')}</div>`", "${esc(s.slice(5).replace('-', '/'))}</button>`).join('')}${pmSt.session ? '' : '<em class=\"pm-need\">먼저 골라 주세요</em>'}</div>` + pmGuide()")
+s = rep(s, " 회차로 골랐어요. 제출 폼 첫 질문에서도 같은 회차를 골라 주세요.`);", " 회차로 골랐어요.`);")
+s = rep(s, "<p class=\"small\">${esc(PM.notices?.[0] || '')}</p>", "")
+s = rep(s, "function pmGuide() {", """function pmSessRow() { return `<p class="pm-sessrow"><span>내 회차</span>${PM.rounds.current.sessions.map(x => `<button class="mini-btn${pmSt.session === x ? ' on' : ''}" data-pmsess="${esc(x)}" aria-pressed="${pmSt.session === x}">${esc(x.slice(5).replace('-', '/'))}</button>`).join('')}${pmSt.session ? '' : '<em class="pm-need">회차를 먼저 골라야 받을 수 있어요</em>'}</p>`; }
+const pmAppUrl = id => PM_FORM[id] ? PM_FORM[id] + (pmSt.session ? '&session=' + encodeURIComponent(pmSt.session.slice(5).replace('-', '/')) : '') : '';
+function pmGuide() {""")
+s = rep(s, "${t.ryan ? `<p class=\"pm-ryan\">", "${t.round === 'current' ? pmSessRow() : ''}${t.ryan ? `<p class=\"pm-ryan\">")
+# 받기·제출 흐름: 퀴즈 폼(form_url)이 있으면 '시작'은 퀴즈 폼, 제출은 크루 웹앱. 회차 없으면 막음
+s, n = re.subn(r"    if \(e\.target\.id === 'pmTake'\) \{.*?return; \}\n",
+               lambda _: """    if (e.target.id === 'pmTake') { if (!pmSt.session) { toast('먼저 내 참가 회차(12/10 또는 12/15)를 골라 주세요.'); return; } if (!pmSt.taken.includes(pmCur.id)) pmSt.taken.push(pmCur.id);
+      if (pmCur.form_url) { window.open(pmCur.form_url, '_blank', 'noopener'); pmSave(); pmCard(pmCur); pmBubble('퀴즈를 마치면 카드의 ④ 제출에서 결과를 크루 웹앱에 내 주세요.'); return; }
+      const u = pmAppUrl(pmCur.id); if (u) { window.open(u, '_blank', 'noopener'); if (!pmSt.opened.includes(pmCur.id)) pmSt.opened.push(pmCur.id); } pmSave(); pmCard(pmCur); pmBubble(u ? '크루 웹앱에서 열었어요. 거기서 풀고 제출하면 확인 뒤 라이언 온보딩에 반영돼요.' : '받았어요. 자리에서 풀어 주세요.'); return; }
+""", s, count=1, flags=re.S)
+assert n == 1, "pmTake2"
+s = rep(s, "if (e.target.id === 'pmSubmit') { const u = pmCur.form_url || PM_FORM[pmCur.id];", "if (e.target.id === 'pmSubmit') { if (!pmSt.session) { toast('먼저 내 참가 회차를 골라 주세요.'); return; } const u = pmAppUrl(pmCur.id);")
+s = rep(s, "${PM_FORM[t.id] ? '크루 웹앱에서 숙제 받기·제출' : '제출 페이지 (준비 중)'}", "${t.id === 'q1' ? '크루 웹앱에 내 단계 제출 ↗' : PM_FORM[t.id] ? '크루 웹앱에서 제출 ↗' : '제출 페이지 (준비 중)'}")
+s = rep(s, "<button id=\"pmSubmit\">제출 페이지 다시 열기</button>", "<button id=\"pmSubmit\">제출 페이지 다시 열기</button>${t.form_url ? `<a class=\"mini-btn\" href=\"${esc(t.form_url)}\" target=\"_blank\" rel=\"noopener\">퀴즈 다시 열기 ↗</a>` : ''}")
+# 카드 ③에 원칙 본문(q2)·규정 질문(m4)·#0 확인용 질문 안내
+s = rep(s, "t.steps ? `<ol>${li(t.steps)}</ol>` : '')",
+        "t.steps ? `<ol>${li(t.steps)}</ol>` : '') + (t.principles?.length ? `<h5>카카오엔터프라이즈 AXS 다섯 원칙</h5><ul>${li(t.principles)}</ul>` : '') + (t.rule_questions?.length ? `<h5>규정에 물어볼 질문</h5><ol>${li(t.rule_questions)}</ol>` : '')"
+        " + (t.id === 'm0' ? '<p class=\"pm-note\">💡 이 질문은 일부러 회사 규칙에 걸리게 만든 확인용 질문이에요. AI가 멈추고 회사 계정을 권하면 규칙이 잘 들어간 거예요.</p>' : '')")
+# 제출 상태를 못 불러올 때: 단정하지 않기
+s = rep(s, "'여기 표시만 못 불러왔어요. 크루 웹앱에 낸 제출은 그대로 기록돼 있어요. 내 포인트에서 확인하고, 잠시 뒤 새로고침을 눌러 주세요.'",
+        "'제출 상태를 불러오지 못했어요. 회사 계정으로 로그인했는지 확인하고, 크루 웹앱의 ‘내 포인트’에서 직접 확인해 주세요. 잠시 뒤 새로고침을 눌러도 돼요.'")
+# 701~900px: 목록은 아래 시트, 카드는 전체 화면(카드가 목록을 가리지 않게)
+s = s.replace("@media (max-width:700px){.pm-panel{position:fixed", "@media (max-width:900px){.pm-panel{position:fixed", 1)
+s = s.replace("@media (max-width:700px){.pm-new{", "@media (max-width:900px){.pm-new{", 1)
+s = rep(s, "matchMedia('(max-width:700px)')", "matchMedia('(max-width:900px)')")
+# 3D: 휠로 너무 멀리·가까이 가서 검게 되는 것 막기 + '처음 화면으로' 버튼
+s = rep(s, "applyLens(); controls.update(); setVis();", "{ const dd = camera.position.distanceTo(controls.target); controls.minDistance = Math.min(0.4, dd); controls.maxDistance = Math.max(6, dd * 2.5); } applyLens(); controls.update(); setVis();")
+s = rep(s, "<button id=\"pmNew\" class=\"pm-new\" hidden></button>`);", "<button id=\"pmNew\" class=\"pm-new\" hidden></button><button id=\"pmHome\" class=\"pm-home\">처음 화면으로</button>`);")
+s = rep(s, "    if (e.target.id === 'pmNew') {", "    if (e.target.id === 'pmHome') { const pa = PRESETS.find(p => p.id === 'C-10'); if (pa) applyAngle(pa); return; }\n    if (e.target.id === 'pmNew') {")
+# 용어·잔손질: 딤드 문구, 나레이션 버튼 숨김, 파비콘
+s = rep(s, "<small>딤드 · 아직 시작 못 해요</small>", "<small>아직 시작할 수 없어요</small>")
+s = rep(s, "<title>구름다방 · 라이언 온보딩</title>", "<title>구름다방 · 라이언 온보딩</title>\n<link rel=\"icon\" href=\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%98%95%3C/text%3E%3C/svg%3E\">")
+s = s.replace("</style>", ".pm-need{color:#b3261e;font-style:normal;font-size:12px;margin-left:6px}.pm-sessrow{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:4px 0 6px;font-size:12.5px}"
+              ".pm-card h5{margin:8px 0 2px;font-size:12.5px}.pm-home{position:absolute;left:8px;top:8px;z-index:6;min-height:36px;background:rgba(255,255,255,.92);border:0;border-radius:18px;padding:0 12px;font-weight:600}"
+              "#vjPlay{display:none!important}@media (max-width:900px){.pm-home{top:auto;bottom:8px}}\n</style>", 1)
+
+# 4-9) 온라인 참여 동선(양 님 11/29: 온라인 참여자 있음). 회의방·도움 링크는 운영 시트 설정(?type=schedule 의 online.roomUrl·helpUrl·note), 코드에 넣지 않음
+s = rep(s, "function pmGuide() {", """const pmHttps = u => /^https:\\/\\/[^\\s"'<>]+$/.test(u || '') ? u : '';
+function pmOnline(t) { // 온라인 참여 안내: 참여 방식이 '온라인'일 때만
+  if (pmAll.mode !== 'online') return ''; const on = PM_SRV?.online || {}, room = pmHttps(on.roomUrl), help = pmHttps(on.helpUrl);
+  const roomA = room ? `<a href="${esc(room)}" target="_blank" rel="noopener">회의방 입장 ↗</a>` : '회의방(링크는 당일 진행자가 알려 드려요)', helpA = help ? `<a href="${esc(help)}" target="_blank" rel="noopener">도움 요청 ↗</a>` : '회의방 채팅에 ‘도움’이라고 남기기';
+  const tip = on.note ? `<li>${esc(on.note)}</li>` : '';
+  if (!t) return `<div class="pm-online"><b>🖥 온라인 참여</b><ul><li>${roomA}에 들어와 진행자 안내를 들어요.</li><li>막히면 ${helpA}</li>${tip}</ul></div>`;
+  if (t.slot === 'party') return `<div class="pm-online"><b>🖥 온라인으로 파티 미션 하기</b><ol><li>${roomA}에서 진행자가 나눠 주는 소회의실(온라인 파티 3~5명)로 이동해요.</li><li>파티가 모이지 않으면 같은 미션을 혼자 해도 돼요.</li><li>제출은 현장과 같아요. 카드의 ④ 버튼으로 크루 웹앱에서 내요.</li><li>막히면 ${helpA}</li>${tip}</ol></div>`;
+  if (t.id === 'q2') return `<div class="pm-online"><b>🖥 온라인 참여</b><p>제출한 뒤 ${roomA}의 화면 공유로 진행자 화면의 사례 비교를 함께 봐요.</p></div>`;
+  return '';
+}
+function pmModeRow() { const m = pmAll.mode || ''; return `<p class="pm-sessrow"><span>참여 방식</span>${[['onsite', '현장'], ['online', '온라인']].map(([k, l]) => `<button class="mini-btn${m === k ? ' on' : ''}" data-pmmode="${k}" aria-pressed="${m === k}">${l}</button>`).join('')}</p>`; }
+function pmGuide() {""")
+s = rep(s, "${pmSt.session ? '' : '<em class=\"pm-need\">먼저 골라 주세요</em>'}</div>` + pmGuide()",
+        "${pmSt.session ? '' : '<em class=\"pm-need\">먼저 골라 주세요</em>'}</div>` + pmModeRow() + pmOnline() + pmGuide()")
+s = rep(s, "${t.round === 'current' ? pmSessRow() : ''}", "${t.round === 'current' ? pmSessRow() : ''}${pmOnline(t)}")
+s = rep(s, "    if (e.target.id === 'pmHome') {", "    { const mb = e.target.closest('[data-pmmode]'); if (mb) { pmAll.mode = mb.dataset.pmmode; pmSave(); if (pmCur && !$('#pmCard').hidden) pmCard(pmCur); return; } }\n    if (e.target.id === 'pmHome') {")
+s = s.replace("</style>", ".pm-online{background:#eef6ff;border-radius:10px;padding:8px 12px;margin:6px 0;font-size:12.5px}.pm-online ol,.pm-online ul{margin:4px 0;padding-left:18px}.pm-online a{font-weight:700}\n</style>", 1)
 
 # 5) 남으면 안 되는 것 검사 (코드 주석의 사진 파일 이름 IMG_37xx는 이름만 있고 사진은 없음)
 for bad in ("api.openai.com", "api.elevenlabs.io", "oaKey", "elKey", "xi-api-key", "/_blob/2849", "ref/${", "verify", "answers"):
