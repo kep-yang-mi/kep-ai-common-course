@@ -352,8 +352,8 @@ let pmMeTry = 0;
 function pmFetchMe(force) {""")
 # (c) 제출 확인 실패: 자동 재시도 2번, 문구는 '제출 기록은 그대로'
 s = rep(s, "sc.onerror = () => end('blocked'); setTimeout(() => end('blocked'), 12000);",
-        "const fail = () => { end('blocked'); if (pmMeTry < 2) { pmMeTry++; setTimeout(() => pmFetchMe(true), pmMeTry * 15000); } };\n  sc.onerror = fail; setTimeout(fail, 12000);")
-s = rep(s, "window[cb] = d => { pmMe = d;", "window[cb] = d => { pmMe = d; pmMeTry = 0;")
+        "const fail = () => { if (done) return; clearTimeout(tmo); end('blocked'); if (pmMeTry < 2) { pmMeTry++; setTimeout(() => pmFetchMe(true), pmMeTry * 15000); } };\n  sc.onerror = fail; const tmo = setTimeout(fail, 12000);")  # 성공·실패 뒤에는 타이머·재시도 없음(GPT 재검증 11/29)
+s = rep(s, "window[cb] = d => { pmMe = d;", "window[cb] = d => { clearTimeout(tmo); pmMe = d; pmMeTry = 0;")
 s = rep(s, "'여기서는 제출 확인을 못 불러왔어요. 크루 웹앱의 내 포인트에서 확인해 주세요.'",
         "'여기 표시만 못 불러왔어요. 크루 웹앱에 낸 제출은 그대로 기록돼 있어요. 내 포인트에서 확인하고, 잠시 뒤 새로고침을 눌러 주세요.'")
 s = rep(s, "  pmFetchMe(true); addEventListener('focus', () => pmFetchMe());",
