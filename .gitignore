@@ -2,7 +2,8 @@
 # 정답·채점: 진행자 전용
 handson/facilitator/
 handson/gen.py
-quiz/
+quiz/*
+!quiz/index.html
 points/*.gs
 *정답*
 answers.json
