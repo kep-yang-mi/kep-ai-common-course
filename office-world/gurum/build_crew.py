@@ -266,7 +266,7 @@ s, n = re.subn(r"    if \(e\.target\.id === 'pmTake'\) \{.*?return; \}\n",
                lambda _: """    if (e.target.id === 'pmTake') { if (!pmSt.taken.includes(pmCur.id)) pmSt.taken.push(pmCur.id); const u = PM_FORM[pmCur.id]; if (u) { window.open(u, '_blank', 'noopener'); if (!pmSt.opened.includes(pmCur.id)) pmSt.opened.push(pmCur.id); } pmSave(); pmCard(pmCur); pmBubble(u ? '크루 웹앱에서 태스크를 열었어요. 거기서 풀고 제출하면 확인 뒤 라이언 온보딩에 반영돼요.' : '태스크를 받으셨네요. 자리에서 풀고, 다 되면 카운터에서 제출해 주세요.'); return; }
 """, s, count=1, flags=re.S)
 assert n == 1, "pmTake"
-s = s.replace(".pm-wait{", ".pm-prev{background:#e8f4ff!important;color:#1f5fa8}.pm-wait{", 1)
+s = s.replace(".pm-wait{", ".pm-prev{background:#e8f4ff!important;color:#1f5fa8}.pm-clock:empty{display:none}.pm-wait{", 1)
 
 # 4-4) 참가자 UX(GPT 참가자 시점 피드백 11/29, 양 님 수료 기준 확정: 퀴즈 2개 + 회사 규칙 설정(#0)이면 수료, 실습은 선택·보너스)
 RULE = "퀴즈 2개 + 회사 규칙 설정(#0)이면 수료, 실습은 선택(보너스)"
