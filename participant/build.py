@@ -34,6 +34,9 @@ for t in auto + cat["tasks"]:
                  files_variant=[pre + f for f in m.get("files_variant", [])],
                  variant=m.get("variant"), form_url=m.get("form_url"), rule_questions=m.get("rule_questions"),
                  tool_claude=TOOL.get(m["id"], ("", ""))[0], tool_chatgpt=TOOL.get(m["id"], ("", ""))[1])
+        tut = os.path.join("handson", "tutorial", m["id"] + ".html")
+        if os.path.exists(os.path.join(R, tut)):
+            x["tutorial"] = pre + "tutorial/" + m["id"] + ".html"
     tasks.append(x)
 data = {"rounds": cat["rounds"], "categories": cat["categories"], "notices": doc.get("notices", []),
         "base_date": doc.get("base_date"), "rules": doc.get("course_rules", {}), "pointsPerTicket": pts.get("pointsPerTicket", 10), "tasks": tasks}
