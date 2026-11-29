@@ -1270,7 +1270,7 @@ function pmInit() {
   $('#btnPM').addEventListener('click', () => pmToggle());
   $('#pmBadge').addEventListener('click', pmTalk);
   fr.addEventListener('click', e => {
-    const sb = e.target.closest('[data-pmsess]'); if (sb) { pmSt.session = sb.dataset.pmsess; pmSave(); toast(`${sb.dataset.pmsess.slice(5).replace('-', '/')} 회차로 골랐어요. 제출 폼 첫 질문에서도 같은 회차를 골라 주세요.`); return; }
+    const sb = e.target.closest('[data-pmsess]'); if (sb) { pmSt.session = sb.dataset.pmsess; pmSave(); if (pmCur && !$('#pmCard').hidden) pmCard(pmCur); toast(`${sb.dataset.pmsess.slice(5).replace('-', '/')} 회차로 골랐어요. 제출 폼 첫 질문에서도 같은 회차를 골라 주세요.`); return; }
     const b = e.target.closest('[data-pmt]'); if (b) { const t = PM.tasks.find(x => x.id === b.dataset.pmt); pmCard(t); return; }
     if (e.target.id === 'pmCopy') { navigator.clipboard?.writeText(pmCur.prompt_template).then(() => toast('요청문을 복사했어요.'), () => toast('복사가 막혀 있어요. 직접 선택해 복사해 주세요.')); return; }
     if (e.target.id === 'pmTake') { if (!pmSt.taken.includes(pmCur.id)) pmSt.taken.push(pmCur.id); const u = pmCur.form_url || PM_FORM[pmCur.id]; if (u) { window.open(u, '_blank', 'noopener'); if (!pmSt.opened.includes(pmCur.id)) pmSt.opened.push(pmCur.id); } pmSave(); pmCard(pmCur); pmBubble(u ? '크루 웹앱에서 태스크를 열었어요. 거기서 풀고 제출하면 확인 뒤 라이언 온보딩에 반영돼요.' : '태스크를 받으셨네요. 자리에서 풀고, 다 되면 카운터에서 제출해 주세요.'); return; }
