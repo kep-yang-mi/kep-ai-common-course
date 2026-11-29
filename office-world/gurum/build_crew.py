@@ -541,6 +541,22 @@ s = rep(s, "window.addEventListener('keydown', e => { if (e.target.closest('inpu
 s = rep(s, '<a class="mini-btn" href="${HANDSON}index.html#${esc(t.id)}" target="_blank" rel="noopener">핸즈온 페이지</a></p>',
         '${t.tut ? `<a class="mini-btn" href="${HANDSON}tutorial/${encodeURIComponent(t.id)}.html" target="_blank" rel="noopener">단계별 튜토리얼 ↗</a>` : \'\'}<a class="mini-btn" href="${HANDSON}index.html#${esc(t.id)}" target="_blank" rel="noopener">핸즈온 페이지</a></p>')
 
+# 4-12) 팀 QA 재검증: 카메라가 벽·물체 안으로 들어가 검게 보이는 것 막기, 온라인 참여 순서, 화면 용어 '태스크'로 통일
+s = rep(s, "controls.addEventListener('start', userMoved); controls.addEventListener('change', updateInfo);",
+        "controls.addEventListener('start', userMoved); controls.addEventListener('change', updateInfo);\n"
+        "  { const rc = new THREE.Raycaster(), dir = new THREE.Vector3(); let busy = false; // 카메라 충돌: 보는 점에서 카메라까지 사이에 벽·물체가 있으면 그 앞으로 당김\n"
+        "    controls.addEventListener('change', () => { if (busy || state.lookAround) return; const d = camera.position.distanceTo(controls.target); if (!(d > 0.05)) return;\n"
+        "      dir.subVectors(camera.position, controls.target).normalize(); rc.set(controls.target, dir); rc.far = d;\n"
+        "      const hit = rc.intersectObjects(scene.children, true).find(h => h.object.isMesh && h.object.visible && !(h.object.material?.transparent && h.object.material.opacity < 0.6));\n"
+        "      if (hit && hit.distance < d - 0.02) { busy = true; camera.position.copy(controls.target).addScaledVector(dir, Math.max(0.25, hit.distance - 0.12)); controls.update(); busy = false; } }); }")
+s = rep(s, "  if (!t) return `<div class=\"pm-online\"><b>🖥 온라인 참여</b><ul><li>${roomA}에 들어와 진행자 안내를 들어요.</li><li>막히면 ${helpA}</li>${tip}</ul></div>`;",
+        "  if (!t) return `<div class=\"pm-online\"><b>🖥 온라인 참여 순서</b><ol><li><b>입장</b> ${room ? roomA + '으로 들어와 진행자 안내를 들어요.' : '과정 안내로 받은 회의 링크로 들어와 진행자 안내를 들어요.'}</li><li><b>조 편성</b> 실습 시간에 진행자가 소회의실(3~5명)로 나눠요. 혼자 하고 싶으면 메인 회의방에 남아도 돼요.</li><li><b>제출</b> 현장과 같아요. 태스크 카드의 제출 버튼으로 크루 웹앱에서 내요.</li><li><b>도움</b> ${helpA}</li>${tip}</ol></div>`;")
+s = rep(s, "'회의방(링크는 당일 진행자가 알려 드려요)'", "'회의방(과정 안내로 받은 회의 링크)'")
+for a, b in [("온라인으로 파티 미션 하기", "온라인으로 파티 태스크 하기"), ("같은 미션을 혼자 해도", "같은 태스크를 혼자 해도"),
+             ("`🆕 새 미션 ${nn.length}개 도착 · 눌러서 보기` : `🆕 새 미션 도착 · ${nt.title}`", "`🆕 새 태스크 ${nn.length}개 도착 · 눌러서 보기` : `🆕 새 태스크 도착 · ${nt.title}`"),
+             ("과정 후 미션이 열려 있어요", "과정 후 태스크가 열려 있어요")]:
+    s = rep(s, a, b)
+
 # 5) 남으면 안 되는 것 검사 (코드 주석의 사진 파일 이름 IMG_37xx는 이름만 있고 사진은 없음)
 for bad in ("api.openai.com", "api.elevenlabs.io", "oaKey", "elKey", "xi-api-key", "/_blob/2849", "ref/${", "verify", "answers"):
     if bad in s:
