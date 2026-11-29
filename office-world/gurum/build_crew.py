@@ -442,6 +442,9 @@ s = rep(s, "  pmFetchSheet(); setInterval(pmFetchSheet, 60000);\n  pmFetchMe(tru
         "  { const jit = Math.random() * 8000; setTimeout(() => { pmFetchSheet(); setInterval(pmFetchSheet, 60000); }, jit); setTimeout(() => pmFetchMe(true), Math.random() * 8000); }\n  addEventListener('focus', () => pmFetchMe());")
 s = rep(s, "PM_OPEN_ALL ? '테스트 기간' : '미리보기 모드'", "PM_OPEN_ALL ? '테스트 기간' : '미리보기 모드'")
 
+# 4-7) 회차를 바꾸면 열려 있는 카드도 그 회차 기준(실습 파일 5A/5B, 받기·제출 상태)으로 다시 그림 (GPT 재검증 11/29)
+s = rep(s, "if (sb) { pmSt.session = sb.dataset.pmsess; pmSave();", "if (sb) { pmSt.session = sb.dataset.pmsess; pmSave(); if (pmCur && !$('#pmCard').hidden) pmCard(pmCur);")
+
 # 5) 남으면 안 되는 것 검사 (코드 주석의 사진 파일 이름 IMG_37xx는 이름만 있고 사진은 없음)
 for bad in ("api.openai.com", "api.elevenlabs.io", "oaKey", "elKey", "xi-api-key", "/_blob/2849", "ref/${", "verify", "answers"):
     if bad in s:
