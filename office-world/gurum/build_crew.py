@@ -523,6 +523,17 @@ s = rep(s, "${t.round === 'current' ? pmSessRow() : ''}", "${t.round === 'curren
 s = rep(s, "    if (e.target.id === 'pmHome') {", "    { const mb = e.target.closest('[data-pmmode]'); if (mb) { pmAll.mode = mb.dataset.pmmode; pmSave(); if (pmCur && !$('#pmCard').hidden) pmCard(pmCur); return; } }\n    if (e.target.id === 'pmHome') {")
 s = s.replace("</style>", ".pm-online{background:#eef6ff;border-radius:10px;padding:8px 12px;margin:6px 0;font-size:12.5px}.pm-online ol,.pm-online ul{margin:4px 0;padding-left:18px}.pm-online a{font-weight:700}\n</style>", 1)
 
+# 4-10) 어사이드 QA 남은 것: 내 포인트 링크=mepage, Esc로 카드 닫기, 회차 고르면 DJ 갱신, 퀴즈 카드 순서·단계 번호
+s = rep(s, '<a href="${CREW_APP}" target="_blank" rel="noopener">내 포인트 보기 ↗</a>', '<a href="${CREW_APP}?type=mepage" target="_blank" rel="noopener">내 포인트 보기 ↗</a>')
+s = rep(s, "pmCard(pmCur); toast(`${sb.dataset.pmsess.slice(5).replace('-', '/')} 회차로 골랐어요.`); return; }",
+        "pmCard(pmCur); { const d = sb.dataset.pmsess.slice(5).replace('-', '/'); toast(`${d} 회차로 골랐어요.`); pmBubble(`${d} 회차로 골랐어요. ${pmCur && !$('#pmCard').hidden ? '이제 카드에서 이 태스크를 받을 수 있어요.' : '메뉴 보드에서 태스크를 골라 받아 보세요.'}`); } return; }")
+s = rep(s, "pmBubble('퀴즈를 마치면 카드의 ④ 제출에서 결과를 크루 웹앱에 내 주세요.')", "pmBubble('퀴즈를 마치면 카드의 ‘제출’ 단계대로 결과를 크루 웹앱에 내 주세요.')")
+s = rep(s, "제출은 현장과 같아요. 카드의 ④ 버튼으로 크루 웹앱에서 내요.", "제출은 현장과 같아요. 카드 맨 아래 제출 버튼으로 크루 웹앱에서 내요.")
+# 퀴즈(q1·q2): ① 퀴즈 풀기 → ② 제출 → ③ (선택) AI에게 물어보기. 다른 태스크는 그대로
+s = rep(s, "      return (pmFiles(t).length ? H('파일 받기')", "      if (/^q\\d/.test(t.id)) return H('퀴즈 풀기') + (t.steps ? `<ol>${li(t.steps)}</ol>` : '') + (t.principles?.length ? `<h5>카카오엔터프라이즈 AXS 다섯 원칙</h5><ul>${li(t.principles)}</ul>` : '')\n        + (t.vj_hint ? `<details><summary>라이언에게 힌트 듣기</summary><p>${esc(t.vj_hint)}</p></details>` : '')\n        + H('제출') + (t.submit?.length ? `<ol>${li(t.submit)}</ol>` : '') + '<p class=\"pm-note\">퀴즈를 마치고 아래 버튼으로 크루 웹앱을 열어 결과를 내면 돼요.</p>'\n        + (t.prompt_template ? H('(선택) AI에게 물어보기 <button class=\"mini-btn\" id=\"pmCopy\">복사</button>') + `<pre>${esc(t.prompt_template)}</pre>` : '');\n      return (pmFiles(t).length ? H('파일 받기')")
+s = rep(s, "window.addEventListener('keydown', e => { if (e.target.closest('input,textarea,select')) return;",
+        "window.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#pmCard') && !$('#pmCard').hidden) { $('#pmCard').hidden = true; e.preventDefault(); return; } if (e.target.closest('input,textarea,select')) return;")
+
 # 5) 남으면 안 되는 것 검사 (코드 주석의 사진 파일 이름 IMG_37xx는 이름만 있고 사진은 없음)
 for bad in ("api.openai.com", "api.elevenlabs.io", "oaKey", "elKey", "xi-api-key", "/_blob/2849", "ref/${", "verify", "answers"):
     if bad in s:
