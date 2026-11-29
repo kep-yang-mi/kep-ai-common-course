@@ -1150,9 +1150,9 @@ function pmFetchMe(force) { // 크루 웹앱 JSONP: 로그인한 본인 것만 �
   if (!CREW_APP || (!force && Date.now() - pmMeAt < 15000)) return; pmMeAt = Date.now(); pmMeState = 'loading';
   const cb = '__pmMe' + Date.now(), sc = document.createElement('script'); let done = false;
   const end = st => { if (done) return; done = true; pmMeState = st; try { delete window[cb]; } catch (e) { } sc.remove(); pmSave(); if (pmCur && !$('#pmCard').hidden) pmCard(pmCur); };
-  window[cb] = d => { pmMe = d; pmMeTry = 0; if (d?.ok && !pmAll.session && pmNormS(d.session)) pmAll.session = pmNormS(d.session); end(d?.ok ? 'ok' : 'login'); };
-  const fail = () => { end('blocked'); if (pmMeTry < 2) { pmMeTry++; setTimeout(() => pmFetchMe(true), pmMeTry * 15000); } };
-  sc.onerror = fail; setTimeout(fail, 12000);
+  window[cb] = d => { clearTimeout(tmo); pmMe = d; pmMeTry = 0; if (d?.ok && !pmAll.session && pmNormS(d.session)) pmAll.session = pmNormS(d.session); end(d?.ok ? 'ok' : 'login'); };
+  const fail = () => { if (done) return; clearTimeout(tmo); end('blocked'); if (pmMeTry < 2) { pmMeTry++; setTimeout(() => pmFetchMe(true), pmMeTry * 15000); } };
+  sc.onerror = fail; const tmo = setTimeout(fail, 12000);
   sc.src = CREW_APP + '?type=me&callback=' + cb; document.head.appendChild(sc);
 }
 const pmMeNote = () => !CREW_APP ? '크루 웹앱 주소가 아직 없어요(시연).' : pmMeState === 'ok' ? '' : pmMeState === 'loading' ? '크루 웹앱에서 내 제출을 확인하는 중…' : pmMeState === 'login' ? '회사 구글 계정으로 크루 웹앱에 로그인하면 내 제출이 여기 반영돼요.' : '여기 표시만 못 불러왔어요. 크루 웹앱에 낸 제출은 그대로 기록돼 있어요. 내 포인트에서 확인하고, 잠시 뒤 새로고침을 눌러 주세요.';
