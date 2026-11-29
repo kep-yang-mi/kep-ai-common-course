@@ -54,6 +54,9 @@ body[data-tool=claude] .only-chatgpt,body[data-tool=chatgpt] .only-claude{displa
 .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
 .hint{color:var(--mut);font-size:15px;margin-top:12px}
 .empty{color:var(--mut);padding:16px 0}
+.guide h2{margin:0 0 6px;font-size:18px}.guide ol{margin:6px 0 0;padding-left:22px}.guide li{margin:4px 0}.guide .rule{margin:10px 0 0;padding:10px 12px;border-radius:10px;background:var(--chip);font-weight:600}
+.slot{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}.slot .req{font-size:13px;padding:2px 8px;border-radius:999px;background:var(--acc);color:#fff}.slot .opt{font-size:13px;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--mut)}
+.detail h3 .n{display:inline-block;min-width:1.6em}.after{margin-top:10px;font-size:14px;color:var(--mut)}
 :focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 @media (max-width:560px){.detail{margin-left:0}h1{font-size:22px}.tools{order:3;margin-left:68px}}
 </style></head>
@@ -64,6 +67,17 @@ body[data-tool=claude] .only-chatgpt,body[data-tool=chatgpt] .only-claude{displa
  <div class="tools" role="group" aria-label="내 AI 도구"><button data-tool="claude">Claude</button><button data-tool="chatgpt">ChatGPT</button></div>
 </div>
 
+<section class="box guide" aria-label="오늘 할 일">
+ <h2>오늘은 라이언의 첫 출근을 도와주세요</h2>
+ <ol>
+  <li>크루 웹앱에서 <b>내 참가 회차</b>(12/10 또는 12/15)를 고르세요.</li>
+  <li><b>필수</b>: 진단 퀴즈 · AX 퀴즈 · 회사 규칙 넣기(#0)</li>
+  <li><b>선택</b>: 내 업무와 가까운 실습을 하나 골라 보세요. 처음이라면 <a href="#m6">라이언 보고서의 실수 찾기</a>를 추천해요.</li>
+  <li>카드마다 ① 파일 받기 → ② 요청문 복사 → ③ AI에서 실행 → ④ 크루 웹앱에서 제출 순서로 하면 돼요.</li>
+ </ol>
+ <p class="rule">수료 조건: 퀴즈 2개 + 회사 규칙 넣기(#0)만 제출해도 수료예요. 다른 실습은 선택(보너스)이고, 하면 포인트가 더 쌓여요.</p>
+ <p style="margin:10px 0 0"><button class="go" id="startFirst">처음이라면 이 순서로 시작</button></p>
+</section>
 <section class="box mine" id="mine" aria-live="polite"></section>
 <section class="box" id="load" role="progressbar" aria-label="라이언 온보딩 로딩" aria-valuemin="0" aria-valuemax="100"></section>
 <ul class="notice" id="notices"></ul>
@@ -111,7 +125,7 @@ function drawLoad(){
     const used=new Set(ob.steps.filter(s=>s!=="mission_any")), firstAny=any.find(id=>submitted(id));
     if(firstAny) used.add(firstAny);
     const bonus=cur.filter(t=>submitted(t.id)&&!used.has(t.id)).length;
-    note=`퀴즈 2개 + 미션 1개 중 ${n}/${tot} 완료${n===tot?" · 수료 조건 달성":""}${bonus?` · 보너스 태스크 ${bonus}개`:""}`;
+    note=`수료까지 ${n}/${tot} (퀴즈 2개 + 회사 규칙 넣기 또는 실습 1개)${n===tot?" · 수료 조건 달성! 나머지는 보너스예요":""}${bonus?` · 보너스 ${bonus}개`:""}`;
   }else{n=cur.filter(t=>submitted(t.id)).length; tot=cur.length; note=`이번 회차 질문 ${n}/${tot}개 답함`;}
   const p=tot?Math.round(n/tot*100):0;
   $("#load").setAttribute("aria-valuenow",p);
@@ -142,12 +156,13 @@ function detail(t){
   return `<div class="detail">
    ${t.ryan?`<p class="ryan"><b>라이언</b>${esc(t.ryan)}</p>`:""}
    <p class="mut" style="margin:0">${esc(t.zone)} ${esc(t.mtitle)} · ${esc(t.skill)} · ${"★".repeat(t.stars||0)}</p>
-   ${fileLinks(t)?`<h3>파일</h3><ul class="files">${fileLinks(t)}</ul>`:""}
-   <h3>진행</h3><ol>${t.steps.map(s=>`<li>${esc(s)}</li>`).join("")}</ol>
-   <div class="toolbox" style="margin-top:10px"><span class="only-claude"><b>Claude</b> ${t.tool_claude}</span><span class="only-chatgpt"><b>ChatGPT</b> ${t.tool_chatgpt}</span></div>
-   <h3>복사해서 쓰는 요청문</h3><div class="copy"><button type="button">복사</button><pre>${esc(t.prompt)}</pre></div>
+   <h3><span class="n">①</span>파일 받기</h3>${fileLinks(t)?`<ul class="files">${fileLinks(t)}</ul>`:`<p class="mut">받을 파일이 없어요. 바로 ②로 넘어가세요.</p>`}
+   <h3><span class="n">②</span>요청문 복사</h3><div class="copy"><button type="button">복사</button><pre>${esc(t.prompt)}</pre></div>
+   <h3><span class="n">③</span>AI에서 실행</h3>
+   <div class="toolbox"><span class="only-claude"><b>Claude</b> ${t.tool_claude}</span><span class="only-chatgpt"><b>ChatGPT</b> ${t.tool_chatgpt}</span></div>
+   <ol>${t.steps.map(s=>`<li>${esc(s)}</li>`).join("")}</ol>
    ${extra}
-   <h3>제출할 것</h3><ul class="subq">${t.submit.map(q=>`<li>${esc(q.question)}</li>`).join("")}</ul>
+   <h3><span class="n">④</span>크루 웹앱에서 제출</h3><ul class="subq">${t.submit.map(q=>`<li>${esc(q.question)}</li>`).join("")}</ul>
    ${t.artifact?`<p class="mut">가져갈 산출물: ${esc(t.artifact)}</p>`:""}
    <div class="acts">
     ${t.form_url?`<a class="go" href="${esc(t.form_url)}" target="_blank" rel="noopener">${t.id==="q1"?"진단 퀴즈 열기":"퀴즈 열기"}</a>`:""}
@@ -155,6 +170,7 @@ function detail(t){
     ${ME&&ME.ok?"":`<button class="go ghost" data-mark="${t.id}">${d?"✓ 제출 표시됨":"제출했어요 표시"}</button>`}
     <a class="go ghost" href="../office-world/gurum/#take=${encodeURIComponent(t.id)}">3D 구름다방에서 받기</a>
    </div>
+   <p class="after">제출했는데 진행률이 그대로라면 실패가 아니에요. 운영 시트가 확인하는 데 잠깐 걸려요. ${CFG.myPointsUrl?`<a href="${esc(CFG.myPointsUrl)}" target="_blank" rel="noopener">크루 웹앱 내 포인트</a>`:"크루 웹앱 내 포인트"}에서 제출 여부를 확인하고, 다음 태스크로 넘어가세요.</p>
    <p class="hint">💡 힌트: ${esc(t.vj_hint)}</p>
    <p class="mut">폼 첫 질문에서 참가 회차(12/10 또는 12/15)를 꼭 고르세요. 회차마다 정답이 달라요.</p>
   </div>`;
@@ -167,9 +183,14 @@ function card(t){
 }
 function list(){
   const sel=D.tasks.filter(t=>f==="all"||t.category===f);
-  const g=[["current","이번 회차에 할 것",D.rounds.current.label,""],["next","다음 회차에 할 것",D.rounds.next.label,"next"]];
-  $("#list").innerHTML=g.map(([r,h,label,cls])=>{const ts=sel.filter(t=>t.round===r);if(!ts.length)return "";
-    return `<h2><span>${h}</span><span class="tag ${cls}">${esc(label)}</span></h2>`+ts.map(card).join("")}).join("")||`<p class="empty">이 분류에는 아직 태스크가 없어요.</p>`;
+  const SL=[["basic","필수 · 수료 조건","req","퀴즈 2개 + 회사 규칙 넣기"],["opener","처음이라면 추천","opt","라이언 보고서의 실수 찾기"],["solo","선택 실습 · 개인","opt","1개 골라 보세요"],["party","선택 실습 · 파티","opt","파티당 1개"],["boss","도전","opt","선택"],["after","과정 후 1주","opt",((D.rules||{}).after_deadline||"").slice(5).replace("-","/")+"까지 · 선택"]];
+  const cur=sel.filter(t=>t.round==="current"), nx=sel.filter(t=>t.round!=="current");
+  let h=SL.map(([id,label,cls,sub])=>{const ts=cur.filter(t=>t.slot===id);if(!ts.length)return "";
+    return `<h2 class="slot"><span>${esc(label)}</span><span class="${cls}">${esc(sub)}</span></h2>`+ts.map(card).join("")}).join("");
+  const rest=cur.filter(t=>!SL.some(x=>x[0]===t.slot));
+  if(rest.length) h+=`<h2><span>그 밖의 태스크</span></h2>`+rest.map(card).join("");
+  if(nx.length) h+=`<h2><span>다음 회차에 할 것</span><span class="tag next">${esc(D.rounds.next.label)}</span></h2>`+nx.map(card).join("");
+  $("#list").innerHTML=h||`<p class="empty">이 분류에는 아직 태스크가 없어요.</p>`;
   document.querySelectorAll("[data-open]").forEach(b=>b.onclick=()=>{openId=openId===b.dataset.open?"":b.dataset.open;history.replaceState(null,"",openId?"#"+openId:location.pathname);list();if(openId)document.getElementById(openId).scrollIntoView({block:"start",behavior:"smooth"})});
   document.querySelectorAll("[data-mark]").forEach(b=>b.onclick=()=>{const id=b.dataset.mark;marked.has(id)?marked.delete(id):marked.add(id);ls.set("kep:submitted",[...marked]);drawLoad();list()});
   document.querySelectorAll("[data-submit]").forEach(a=>a.addEventListener("click",()=>{if(!(ME&&ME.ok)){marked.add(a.dataset.submit);ls.set("kep:submitted",[...marked]);setTimeout(()=>{drawLoad();list()},300)}else setTimeout(loadMe,8000)}));
@@ -186,6 +207,7 @@ function jsonp(type,cb){
 function loadMe(){ME=null;drawMine();jsonp("me",v=>{ME=v&&typeof v==="object"?v:{ok:false};drawMine();drawLoad();list()})}
 $("#notices").innerHTML=(D.notices||[]).map(n=>`<li>${esc(n)}</li>`).join("");
 drawMine();drawLoad();chips();list();
+$("#startFirst").onclick=()=>{const id=["q1","q2","m0"].find(i=>!submitted(i))||"m6";openId=id;f="all";chips();list();history.replaceState(null,"","#"+id);document.getElementById(id).scrollIntoView({block:"start",behavior:"smooth"})};
 if(openId&&document.getElementById(openId))document.getElementById(openId).scrollIntoView({block:"start"});
 fetch("config.json",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(c=>{if(!c)return;CFG=Object.assign(CFG,c);
   if(CFG.sheetWebAppUrl){loadMe();jsonp("tasks",v=>{if(v&&v.tasks){v.tasks.forEach(t=>SHEET[t.id]=t);list()}})}else drawMine();list()}).catch(()=>{});
