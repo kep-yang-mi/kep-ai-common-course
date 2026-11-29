@@ -580,6 +580,15 @@ s = rep(s, "if (t.slot === 'after' && today > (ss || PM.rounds.current.sessions[
 s = rep(s, "`과정 후 태스크가 열려 있어요 · ${esc((PM.after_deadline || '').slice(5).replace('-', '/'))}까지 제출`",
         "`과정 후 태스크가 열려 있어요 · ${esc(pmKD(PM.after_deadline || ''))}까지 제출`")
 
+# 4-15) 화면 크기 맞춤(양 님 11/30 녹화): 3D 화면이 고정 비율·창 높이 74%로 작게 남던 것 → 창 너비·높이에 맞춰 채움.
+#  창을 900px 아래로 줄이면 카드가 전체 화면 웹페이지로 바뀌던 것 → 전체 화면 카드·하단 목록은 휴대폰 폭(600px 이하)에서만.
+s = rep(s, "  let w = r.width, h = w / A; const maxH = Math.max(260, window.innerHeight * 0.74); if (h > maxH) { h = maxH; w = h * A; }",
+        "  let w = r.width, h = Math.round(Math.max(320, Math.min(window.innerHeight - Math.max(0, r.top + window.scrollY) - 64, w * 0.8))); // 크루 화면: 창에 맞춰 채움")
+s = rep(s, "  renderer.setSize(w, h); camera.aspect = A; applyLens();", "  renderer.setSize(w, h); camera.aspect = w / h; applyLens();")
+for a in ["@media (max-width:900px){.pm-panel{position:fixed", "@media (max-width:900px){.pm-new{", "@media (max-width:900px){.pm-home{"]:
+    s = rep(s, a, a.replace("900px", "600px"))
+s = s.replace("</style>", "@media (min-width:601px) and (max-width:900px){.pm-panel{width:min(300px,46%)}.pm-card{width:min(380px,52%)}}\n</style>", 1)
+
 # 5) 남으면 안 되는 것 검사 (코드 주석의 사진 파일 이름 IMG_37xx는 이름만 있고 사진은 없음)
 for bad in ("api.openai.com", "api.elevenlabs.io", "oaKey", "elKey", "xi-api-key", "/_blob/2849", "ref/${", "verify", "answers"):
     if bad in s:
