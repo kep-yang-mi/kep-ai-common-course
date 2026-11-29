@@ -2,75 +2,120 @@
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%F0%9F%A6%81%3C/text%3E%3C/svg%3E">
 <title>라이언 온보딩 · AI 공통과정</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css">
 <style>
-:root{--bg:#111113;--card:#18181b;--fg:#f4f4f5;--mut:#a1a1aa;--line:#2a2a2e;--acc:#ffb648;--chip:#232327;--btn:#f4f4f5;--btnfg:#111113;--code:#0b0b0d;--ok:#8fe0b0;--okbg:#1f3b2c;--soft:#1d1d21}
-@media (prefers-color-scheme:light){:root:not([data-theme=dark]){--bg:#fbfaf8;--card:#fff;--fg:#1d1d1f;--mut:#5d6469;--line:#e5e1da;--chip:#efece6;--btn:#1d1d1f;--btnfg:#fff;--code:#1d1d1f;--ok:#1f6b43;--okbg:#e3f4ea;--soft:#f6f3ee;--acc:#b45a10}}
+:root{--bg:#f5f7fb;--card:#fff;--fg:#111827;--mut:#4b5563;--faint:#6b7280;--line:#e5e7eb;--navy:#0f172a;--blue:#2563eb;--blue-soft:#eff6ff;--blue-line:#bfdbfe;--acc:#b45309;--acc-soft:#fffbeb;--acc-line:#fde68a;--chip:#f1f5f9;--btn:#0f172a;--btnfg:#fff;--code:#0f172a;--ok:#0f766e;--okbg:#ecfdf5;--soft:#f8fafc;--ink:#111827}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.6 system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
-main{max-width:760px;margin:0 auto;padding:16px 16px 80px}
-a{color:inherit}
-.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.top>div:nth-child(2){flex:1 1 200px;min-width:0}
-.ava{flex:0 0 56px;height:56px}
-h1{font-size:26px;margin:0}.sub{color:var(--mut);font-size:15px;margin:2px 0 0}
-.tools{margin-left:auto;display:flex;gap:2px;background:var(--chip);border-radius:999px;padding:3px;flex:0 0 auto}
-.tools button{border:0;background:none;color:var(--mut);font:600 14px/1 inherit;padding:9px 12px;border-radius:999px;cursor:pointer;min-height:36px}
-.tools button[aria-pressed=true]{background:var(--fg);color:var(--btnfg)}
-.box{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin:14px 0 0}
+html{scroll-padding-top:128px}
+@media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.7 "Pretendard Variable",Pretendard,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;letter-spacing:-.005em;word-break:keep-all;overflow-wrap:anywhere;-webkit-tap-highlight-color:transparent}
+h1,h2,h3,.ttl{text-wrap:balance}p,li,.desc{text-wrap:pretty}
+a{color:var(--blue)}
+.wrap{max-width:1000px;margin:0 auto;padding:0 20px}
+header.top{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.96);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.top-row{display:flex;align-items:center;justify-content:space-between;gap:14px;height:62px}
+.brand{display:flex;align-items:center;gap:10px;color:var(--fg);text-decoration:none;font-weight:700;white-space:nowrap;min-width:0}
+.brand .tag{background:var(--navy);color:#fff;font-weight:800;font-size:13px;letter-spacing:.03em;padding:6px 10px;border-radius:8px}
+.brand svg{flex:0 0 auto}
+.labs{display:flex;gap:4px;background:var(--chip);border:1px solid var(--line);border-radius:999px;padding:4px;overflow-x:auto;scrollbar-width:none}
+.labs a{text-decoration:none;color:var(--mut);font-size:14px;font-weight:600;padding:7px 14px;border-radius:999px;white-space:nowrap}
+.labs a small{color:var(--faint);font-weight:500;margin-right:4px}
+@media (hover:hover){.labs a:hover{background:#e2e8f0;color:var(--fg)}.card:hover{border-color:#cbd5e1}}
+.sub{border-top:1px solid var(--line);background:#fafbfc}
+.sub .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:46px;padding-top:4px;padding-bottom:4px}
+.sub p{margin:0;color:var(--mut);font-size:14px}
+.tools{display:flex;align-items:center;gap:2px;background:#fff;border:1px solid var(--line);border-radius:999px;padding:3px;flex:0 0 auto}
+.tools b{font-size:14px;margin:0 8px 0 10px}
+.tools button{border:0;background:none;color:var(--fg);font:700 14px/1 inherit;padding:9px 14px;border-radius:999px;cursor:pointer;min-height:34px}
+.tools button[aria-pressed=true]{background:#c2410c;color:#fff}
+.tools button[data-tool=chatgpt][aria-pressed=true]{background:#0f766e}
+main{padding:26px 0 70px}
+.hero{background:radial-gradient(circle at 88% 10%,rgba(56,189,248,.25),transparent 32%),linear-gradient(135deg,#0f172a 0%,#111c3a 60%,#1e3a8a 100%);color:#fff;border-radius:24px;padding:36px 40px;margin-bottom:22px}
+.pills{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.pill{display:inline-block;font-size:13px;font-weight:700;padding:5px 12px;border-radius:999px;background:#fcd34d;color:#0f172a}
+.pill.ghost{background:transparent;border:1px solid rgba(255,255,255,.35);color:#e5e7eb;font-weight:600}
+.hero h1{font-size:32px;line-height:1.35;margin:0 0 12px;letter-spacing:-.03em;font-weight:800}
+.hero p{color:#d1d5db;margin:0 0 18px;max-width:760px}.hero p b{color:#fff}
+.hmeta{display:flex;flex-wrap:wrap;gap:8px}
+.hmeta span{font-size:14px;padding:6px 12px;border:1px solid rgba(255,255,255,.25);border-radius:999px;color:#e5e7eb;background:rgba(255,255,255,.06)}
+.hero .go{margin-top:20px;background:#fcd34d;color:#0f172a}
+section.box{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:26px 30px;margin:0 0 20px}
+.sec-h{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;border-bottom:1px solid var(--line);padding-bottom:14px;margin:0 0 16px}
+.sec-h .num{flex:0 0 38px;height:38px;border-radius:50%;background:var(--navy);color:#fff;display:grid;place-items:center;font-weight:800;font-size:16px}
+.sec-h h2{margin:0;white-space:nowrap;font-size:22px;color:var(--fg);font-weight:800;letter-spacing:-.02em}
+.sec-h .right{margin-left:auto;font-size:13px;color:var(--mut);background:var(--chip);border:1px solid var(--line);border-radius:999px;padding:3px 10px;white-space:nowrap}
 .row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
-.big{font-size:28px;font-weight:800;color:var(--acc)}
-.bar{height:12px;background:var(--chip);border-radius:6px;overflow:hidden;margin-top:8px}.bar i{display:block;height:100%;background:linear-gradient(90deg,#e8952e,#ffcf5a);transition:width .4s}
+.big{font-size:30px;font-weight:800;color:var(--blue);font-variant-numeric:tabular-nums}
+.bar{height:12px;background:#e5e7eb;border-radius:6px;overflow:hidden;margin-top:8px}.bar i{display:block;height:100%;background:linear-gradient(90deg,#2563eb,#38bdf8)}@media (prefers-reduced-motion:no-preference){.bar i{transition:width .4s}}
 .mut{color:var(--mut);font-size:15px}
-.mine table{width:100%;border-collapse:collapse;margin-top:8px;font-size:15px}.mine td{padding:6px 0;border-top:1px solid var(--line)}.mine td:last-child{text-align:right;white-space:nowrap}
-.notice{font-size:15px;color:var(--mut);margin:12px 0 0;padding-left:18px}
-.chips{display:flex;gap:8px;overflow-x:auto;padding:16px 0 4px;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
-.chip{flex:0 0 auto;min-height:44px;padding:8px 16px;border-radius:999px;border:0;background:var(--chip);color:var(--fg);font:600 16px/1 inherit;cursor:pointer}
-.chip[aria-pressed=true]{background:var(--fg);color:var(--btnfg)}
-h2{font-size:16px;color:var(--mut);font-weight:600;margin:22px 0 0;display:flex;justify-content:space-between;align-items:center;gap:8px}
-.tag{font-size:13px;padding:2px 10px;border-radius:999px;background:rgba(255,182,72,.15);color:var(--acc);white-space:nowrap}
-.tag.next{background:var(--chip);color:var(--mut)}
-.card{border-bottom:1px solid var(--line);padding:16px 0}
-.head{display:grid;grid-template-columns:44px 1fr;gap:4px 12px}
-.ic{font-size:34px;line-height:1;padding-top:4px}
-.ttl{font-size:19px;font-weight:700;line-height:1.4;margin:0}
-.desc{color:var(--mut);font-size:16px;margin:6px 0 0}
-.ben{font-size:15px;margin:8px 0 0}.ben b{color:var(--acc)}
-.meta{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;grid-column:2;flex-wrap:wrap}
-.meta span{color:var(--mut);font-size:15px}
-.go{min-height:44px;padding:8px 18px;border-radius:12px;border:0;background:var(--btn);color:var(--btnfg);font:700 16px/1 inherit;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px}
-.go.ghost{background:var(--chip);color:var(--fg)}
-.st{font-size:14px;font-weight:700;padding:3px 10px;border-radius:999px;background:var(--okbg);color:var(--ok)}
-.card.next{opacity:.45;filter:grayscale(.7)}
-.card.open{background:linear-gradient(90deg,rgba(255,182,72,.07),transparent 60%)}
-.detail{margin:14px 0 0 56px}
-.ryan{background:var(--soft);border-radius:14px;padding:12px 14px;margin:0 0 12px;font-size:16px}.ryan b{color:var(--acc);margin-right:6px}
-.detail h3{font-size:15px;margin:16px 0 6px;color:var(--mut)}
+#mine{margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}
+.mine table{width:100%;border-collapse:collapse;margin-top:8px;font-size:15px}.mine td{padding:8px 0;border-top:1px solid var(--line)}.mine td:last-child{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.notice{font-size:15px;color:#92400e;background:var(--acc-soft);border:1px solid var(--acc-line);border-radius:14px;margin:0 0 20px;padding:12px 16px 12px 34px}
+.notice:empty{display:none}
+.chips{display:flex;flex-wrap:wrap;gap:8px;padding:0 0 6px}
+.chip{flex:0 0 auto;min-height:40px;padding:8px 16px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--fg);font:600 15px/1 inherit;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--navy);color:#fff;border-color:var(--navy)}
+#list h2{font-size:17px;color:var(--fg);font-weight:800;margin:26px 0 10px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.tag{font-size:13px;padding:2px 10px;border-radius:999px;background:var(--acc-soft);color:var(--acc);border:1px solid var(--acc-line);white-space:nowrap;font-weight:700}
+.tag.next{background:var(--chip);color:var(--mut);border-color:var(--line)}
+.card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:18px 20px;margin:0 0 12px;transition:border-color .15s,box-shadow .15s}
+.head{display:grid;grid-template-columns:44px 1fr;gap:4px 14px}
+.ic{width:44px;height:44px;border-radius:12px;background:var(--chip);display:grid;place-items:center;font-size:24px;line-height:1}
+.ttl{font-size:18px;font-weight:800;line-height:1.45;margin:0;letter-spacing:-.01em}
+.desc{color:var(--mut);font-size:15px;margin:4px 0 0}
+.ben{font-size:14px;margin:8px 0 0;background:var(--blue-soft);border:1px solid var(--blue-line);border-radius:10px;padding:6px 10px;color:#1e3a8a}.ben b{color:var(--blue)}
+.meta{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;grid-column:2;flex-wrap:wrap}
+.meta span{color:var(--faint);font-size:14px}
+.go{min-height:42px;padding:8px 18px;border-radius:12px;border:0;background:var(--btn);color:var(--btnfg);font:700 15px/1 inherit;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.go.ghost{background:var(--chip);color:var(--fg);border:1px solid var(--line)}
+.st{font-size:13px;font-weight:700;padding:3px 10px;border-radius:999px;background:var(--okbg);color:var(--ok);border:1px solid #a7f3d0}
+.card.next{opacity:.5;filter:grayscale(.6)}
+.card.open{border-color:var(--blue-line);box-shadow:0 6px 24px rgba(37,99,235,.08)}
+.detail{margin:16px 0 0 58px;border-top:1px dashed var(--line);padding-top:6px}
+.ryan{background:var(--acc-soft);border:1px solid var(--acc-line);border-left:4px solid #f59e0b;border-radius:12px;padding:12px 14px;margin:10px 0 12px;font-size:15px}.ryan b{color:var(--acc);margin-right:6px}
+.detail h3{font-size:16px;margin:18px 0 8px;color:var(--fg);font-weight:800}
+.detail h3 .n{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--navy);color:#fff;font-size:13px;margin-right:6px;vertical-align:1px}
 .detail ol,.detail ul{margin:0;padding-left:22px}
 .files{list-style:none;padding:0!important;display:flex;flex-wrap:wrap;gap:8px}
-.files a{display:inline-block;border:1px solid var(--line);border-radius:10px;padding:6px 10px;text-decoration:none;font-size:14px}
-.toolbox{background:var(--soft);border:1px dashed var(--line);border-radius:12px;padding:10px 14px;font-size:15px}
+.files a{display:inline-block;border:1px solid var(--blue-line);background:var(--blue-soft);color:#1d4ed8;font-weight:600;border-radius:10px;padding:6px 12px;text-decoration:none;font-size:14px}
+.toolbox{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-size:15px}
 body[data-tool=claude] .only-chatgpt,body[data-tool=chatgpt] .only-claude{display:none}
-.copy{position:relative}.copy pre{white-space:pre-wrap;padding-top:42px!important;background:var(--code);color:#e8e8ea;border-radius:12px;padding:14px;font-size:14px;margin:0}
-.copy button{position:absolute;top:8px;right:8px;border:0;border-radius:8px;padding:6px 10px;cursor:pointer;font:600 13px/1 inherit}
-.subq{list-style:none;padding:0!important}.subq li{border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin-bottom:6px;font-size:15px}
+.copy{position:relative}.copy pre{white-space:pre-wrap;padding-top:44px!important;background:var(--code);color:#e5e7eb;border-radius:12px;padding:14px;font:13.5px/1.65 ui-monospace,SFMono-Regular,Menlo,monospace;margin:0}
+.copy button{position:absolute;top:8px;right:8px;border:0;border-radius:8px;padding:6px 10px;cursor:pointer;font:700 13px/1 inherit;background:#fff;color:var(--navy)}
+.subq{list-style:none;padding:0!important}.subq li{border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin-bottom:6px;font-size:15px;background:var(--soft)}
 .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
 .hint{color:var(--mut);font-size:15px;margin-top:12px}
 .empty{color:var(--mut);padding:16px 0}
-.guide h2{margin:0 0 6px;font-size:18px}.guide ol{margin:6px 0 0;padding-left:22px}.guide li{margin:4px 0}.guide .rule{margin:10px 0 0;padding:10px 12px;border-radius:10px;background:var(--chip);font-weight:600}
-.slot{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}.slot .req{font-size:13px;padding:2px 8px;border-radius:999px;background:var(--acc);color:#fff}.slot .opt{font-size:13px;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--mut)}
-.wait{font-size:13px;padding:2px 8px;border-radius:999px;background:var(--chip);color:var(--ink)}.sess{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:0 0 10px}.sess .chip[aria-pressed=true]{background:var(--acc);color:#fff;border-color:var(--acc)}.need{color:var(--acc);font-weight:600;font-size:14px}
-.detail h3 .n{display:inline-block;min-width:1.6em}.after{margin-top:10px;font-size:14px;color:var(--mut)}
-:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
-@media (max-width:560px){.detail{margin-left:0}h1{font-size:22px}.tools{order:3;margin-left:68px}}
+.guide ol{margin:0;padding-left:22px}.guide li{margin:6px 0}
+.guide .rule{margin:16px 0 0;padding:14px 16px;border-radius:14px;background:var(--blue-soft);border:1px solid var(--blue-line);border-left:4px solid var(--blue);font-weight:600;color:#1e3a8a}
+.online{margin:14px 0 0;border:1px solid var(--line);border-radius:14px;padding:12px 16px;background:var(--soft)}.online summary{cursor:pointer}.online ol{margin-top:8px}
+.slot{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.slot .req{font-size:12px;padding:2px 9px;border-radius:999px;background:var(--navy);color:#fff;font-weight:700}.slot .opt{font-size:12px;padding:2px 9px;border-radius:999px;border:1px solid var(--line);color:var(--mut);font-weight:600;background:#fff}
+.wait{font-size:13px;padding:3px 10px;border-radius:999px;background:var(--acc-soft);border:1px solid var(--acc-line);color:var(--acc);font-weight:700}
+.sess{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:0 0 14px}.sess .chip[aria-pressed=true]{background:var(--blue);color:#fff;border-color:var(--blue)}.need{color:var(--acc);font-weight:700;font-size:14px}
+.after{margin-top:10px;font-size:14px;color:var(--mut)}
+.foot{color:var(--faint);font-size:14px;text-align:center;margin-top:28px}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+@media (max-width:720px){.labs{display:none}.sub p{display:none}.sub .wrap{justify-content:flex-end}.hero{padding:26px 22px;border-radius:20px}.hero h1{font-size:24px}section.box{padding:20px 18px;border-radius:18px}.sec-h h2{font-size:19px}.detail{margin-left:0}.card{padding:14px}.wrap{padding:0 16px}#tasks{padding:18px 12px}.head{grid-template-columns:36px 1fr;gap:4px 10px}.ic{width:36px;height:36px;font-size:20px;border-radius:10px}.meta{grid-column:1/-1}}
 </style></head>
-<body data-tool="claude"><main>
-<div class="top">
- <div class="ava"><svg viewBox="0 0 64 64" width="56" height="56" role="img" aria-label="신입 라이언"><circle cx="16.5" cy="15.5" r="6.6" fill="#efa21f"/><circle cx="47.5" cy="15.5" r="6.6" fill="#efa21f"/><ellipse cx="32" cy="35.5" rx="26" ry="24" fill="#f7b12e"/><rect x="14.5" y="26.4" width="13" height="3.6" rx="1.8" fill="#2b2118" transform="rotate(-3 21 28)"/><rect x="36.5" y="25.8" width="13" height="3.6" rx="1.8" fill="#2b2118" transform="rotate(4 43 27)"/><circle cx="22.5" cy="33.6" r="2.1" fill="#2b2118"/><circle cx="41.5" cy="33.6" r="2.1" fill="#2b2118"/><circle cx="28.2" cy="45" r="5.5" fill="#fff"/><circle cx="35.8" cy="45" r="5.5" fill="#fff"/><circle cx="32" cy="49" r="4.7" fill="#fff"/><ellipse cx="32" cy="40.8" rx="3" ry="2.2" fill="#2b2118"/></svg></div>
- <div><h1>라이언 온보딩</h1><p class="sub">신입 라이언의 질문에 AI로 답하고 포인트를 모아요.</p></div>
- <div class="tools" role="group" aria-label="내 AI 도구"><button data-tool="claude">Claude</button><button data-tool="chatgpt">ChatGPT</button></div>
-</div>
-
-<section class="box guide" aria-label="오늘 할 일">
- <h2>오늘은 라이언의 첫 출근을 도와주세요</h2>
+<body data-tool="claude">
+<header class="top">
+ <div class="wrap top-row">
+  <a class="brand" href="#"><svg viewBox="0 0 64 64" width="34" height="34" role="img" aria-label="신입 라이언"><circle cx="16.5" cy="15.5" r="6.6" fill="#efa21f"/><circle cx="47.5" cy="15.5" r="6.6" fill="#efa21f"/><ellipse cx="32" cy="35.5" rx="26" ry="24" fill="#f7b12e"/><rect x="14.5" y="26.4" width="13" height="3.6" rx="1.8" fill="#2b2118" transform="rotate(-3 21 28)"/><rect x="36.5" y="25.8" width="13" height="3.6" rx="1.8" fill="#2b2118" transform="rotate(4 43 27)"/><circle cx="22.5" cy="33.6" r="2.1" fill="#2b2118"/><circle cx="41.5" cy="33.6" r="2.1" fill="#2b2118"/><circle cx="28.2" cy="45" r="5.5" fill="#fff"/><circle cx="35.8" cy="45" r="5.5" fill="#fff"/><circle cx="32" cy="49" r="4.7" fill="#fff"/><ellipse cx="32" cy="40.8" rx="3" ry="2.2" fill="#2b2118"/></svg><span class="tag">AI 공통과정</span><span>라이언 온보딩</span></a>
+  <nav class="labs" aria-label="바로가기"><a href="#guide"><small>1</small>오늘 할 일</a><a href="#prog"><small>2</small>내 진행</a><a href="#tasks"><small>3</small>태스크</a></nav>
+ </div>
+ <div class="sub"><div class="wrap"><p>내가 쓰는 도구를 고르면 모든 카드의 안내가 그 도구 기준으로 바뀌어요.</p>
+  <div class="tools" role="group" aria-label="내 AI 도구"><b>내 도구</b><button data-tool="claude">Claude</button><button data-tool="chatgpt">ChatGPT</button></div></div></div>
+</header>
+<main><div class="wrap">
+<section class="hero" aria-label="소개">
+ <div class="pills"><span class="pill">카카오엔터프라이즈 AI 공통과정</span><span class="pill ghost">가상 데이터 · 코딩 불필요</span></div>
+ <h1>신입 라이언의 첫 출근을<br>AI로 도와주세요</h1>
+ <p>카카오엔터프라이즈에 막 입사해 구름다방에서 온보딩 중인 라이언이 궁금한 걸 묻고, 여러분은 <b>Claude 또는 ChatGPT</b>로 답해요. 태스크를 제출할수록 <b>라이언 온보딩 로딩</b>이 올라가고 포인트가 쌓여요.</p>
+ <div class="hmeta"><span>📅 12/10(목) · 12/15(화)</span><span>⏱ 교육 30분 + 핸즈온 90분 + 개별 실습 60분</span><span>🧰 Claude 또는 ChatGPT (회사 계정)</span></div>
+ <button class="go" id="startFirst">처음이라면 이 순서로 시작 →</button>
+</section>
+<section class="box guide" id="guide" aria-label="오늘 할 일">
+ <div class="sec-h"><span class="num">1</span><h2>오늘 할 일</h2><span class="right">수료 = 필수 3개</span></div>
  <ol>
   <li>아래 <b>내 회차</b>와 크루 웹앱에서 참가 회차(12/10 또는 12/15)를 고르세요. 실습 파일이 회차마다 달라요.</li>
   <li><b>필수</b>: 진단 퀴즈 · AX 퀴즈 · 회사 규칙 넣기(#0)</li>
@@ -78,7 +123,7 @@ body[data-tool=claude] .only-chatgpt,body[data-tool=chatgpt] .only-claude{displa
   <li>카드마다 ① 파일 받기 → ② 요청문 복사 → ③ AI에서 실행 → ④ 크루 웹앱에서 제출 순서로 하면 돼요.</li>
  </ol>
  <p class="rule">수료 조건: 퀴즈 2개 + 회사 규칙 넣기(#0)만 제출해도 수료예요. 다른 실습은 선택(보너스)이고, 하면 포인트가 더 쌓여요.</p>
- <details class="online" style="margin:10px 0 0"><summary><b>온라인으로 참여한다면</b></summary>
+ <details class="online"><summary><b>온라인으로 참여한다면</b></summary>
   <ol>
    <li><b>입장</b>: 과정 안내로 받은 회의 링크로 들어와 진행자 안내를 들어요.</li>
    <li><b>조 편성</b>: 실습 시간에 진행자가 소회의실(3~5명)로 나눠요. 혼자 하고 싶으면 메인 회의방에 남아도 돼요.</li>
@@ -86,16 +131,21 @@ body[data-tool=claude] .only-chatgpt,body[data-tool=chatgpt] .only-claude{displa
    <li><b>도움</b>: 회의방 채팅에 '도움'이라고 남기기</li>
   </ol>
  </details>
- <p style="margin:10px 0 0"><button class="go" id="startFirst">처음이라면 이 순서로 시작</button></p>
 </section>
-<section class="box mine" id="mine" aria-live="polite"></section>
-<section class="box" id="load" role="progressbar" aria-label="라이언 온보딩 로딩" aria-valuemin="0" aria-valuemax="100"></section>
+<section class="box" id="prog" aria-label="내 진행">
+ <div class="sec-h"><span class="num">2</span><h2>내 진행</h2><span class="right">서버가 확인한 제출만 반영</span></div>
+ <div id="load" role="progressbar" aria-label="라이언 온보딩 로딩" aria-valuemin="0" aria-valuemax="100"></div>
+ <div class="mine" id="mine" aria-live="polite"></div>
+</section>
 <ul class="notice" id="notices"></ul>
 
-<div class="chips" role="toolbar" aria-label="분류" id="chips"></div>
-<div id="list"></div>
-<p class="mut" style="margin-top:24px">모든 실습 데이터는 가상입니다. 정답은 진행자만 가지고 있어요. 포인트는 제출 내용을 확인해 확정되고, 10P마다 럭키 드로우 응모권 1장입니다.</p>
-</main>
+<section class="box" id="tasks" aria-label="태스크">
+ <div class="sec-h"><span class="num">3</span><h2>태스크</h2><span class="right">시작을 누르면 단계가 펼쳐져요</span></div>
+ <div class="chips" role="group" aria-label="분류" id="chips"></div>
+ <div id="list"></div>
+</section>
+<p class="foot">모든 실습 데이터는 가상입니다. 정답은 진행자만 가지고 있어요. 포인트는 제출 내용을 확인해 확정되고, 10P마다 럭키 드로우 응모권 1장입니다.</p>
+</div></main>
 <script>
 "use strict";
 const D=/*__DATA__*/null;
@@ -177,9 +227,9 @@ function detail(t){
    ${t.form_url?`<p><a class="go" href="${esc(t.form_url)}" target="_blank" rel="noopener">${t.id==="q1"?"진단 퀴즈 열기":"퀴즈 열기"}</a></p>`:""}
    <ol>${t.steps.map(s=>`<li>${esc(s)}</li>`).join("")}</ol>
    ${(t.principles||[]).length?`<h3>카카오엔터프라이즈 AXS 다섯 원칙</h3><ul>${t.principles.map(s=>`<li>${esc(s)}</li>`).join("")}</ul>`:""}
-   <h3><span class="n">②</span>크루 웹앱에서 결과 제출</h3><ul class="subq">${t.submit.map(q=>`<li>${esc(q.question)}</li>`).join("")}</ul>
+   <h3><span class="n">②</span>크루 웹앱에서 결과 제출</h3>${dueText(t)?`<p class="mut">📅 ${esc(dueText(t))} (뱃지용)</p>`:""}<ul class="subq">${t.submit.map(q=>`<li>${esc(q.question)}</li>`).join("")}</ul>
    <div class="acts">
-    ${u?`<a class="go" href="${esc(u)}" target="_blank" rel="noopener" data-submit="${t.id}">크루 웹앱에서 결과 제출</a>`:`<span class="mut">제출 화면은 과정 당일 열려요.</span>`}
+    ${u?`<a class="go" href="${esc(u)}" target="_blank" rel="noopener" data-submit="${t.id}">크루 웹앱에서 결과 제출</a>`:`<span class="mut">제출 화면은 과정 당일 열려요.${dueText(t)?" "+esc(dueText(t))+"할 수 있어요.":""}</span>`}
     ${d?'<span class="st">✓ 제출 확인됨</span>':opened(t.id)?'<span class="wait">📨 제출 화면 열림 · 확인 대기</span><button class="go ghost" data-check="1">제출 확인하기</button>':""}
     <a class="go ghost" href="../office-world/gurum/#take=${encodeURIComponent(t.id)}">3D 구름다방에서 받기</a>
    </div>
@@ -197,11 +247,11 @@ function detail(t){
    <div class="toolbox"><span class="only-claude"><b>Claude</b> ${t.tool_claude}</span><span class="only-chatgpt"><b>ChatGPT</b> ${t.tool_chatgpt}</span></div>
    <ol>${t.steps.map(s=>`<li>${esc(s)}</li>`).join("")}</ol>
    ${extra}
-   <h3><span class="n">④</span>크루 웹앱에서 제출</h3><ul class="subq">${t.submit.map(q=>`<li>${esc(q.question)}</li>`).join("")}</ul>
+   <h3><span class="n">④</span>크루 웹앱에서 제출</h3>${dueText(t)?`<p class="mut">📅 ${esc(dueText(t))} (뱃지용)</p>`:""}<ul class="subq">${t.submit.map(q=>`<li>${esc(q.question)}</li>`).join("")}</ul>
    ${t.artifact?`<p class="mut">가져갈 산출물: ${esc(t.artifact)}</p>`:""}
    <div class="acts">
     ${t.form_url?`<a class="go" href="${esc(t.form_url)}" target="_blank" rel="noopener">${t.id==="q1"?"진단 퀴즈 열기":"퀴즈 열기"}</a>`:""}
-    ${u?`<a class="go" href="${esc(u)}" target="_blank" rel="noopener" data-submit="${t.id}">크루 웹앱에서 태스크 받기·제출</a>`:`<span class="mut">제출 폼은 과정 당일 열려요.</span>`}
+    ${u?`<a class="go" href="${esc(u)}" target="_blank" rel="noopener" data-submit="${t.id}">크루 웹앱에서 태스크 받기·제출</a>`:`<span class="mut">제출 폼은 과정 당일 열려요.${dueText(t)?" "+esc(dueText(t))+"할 수 있어요.":""}</span>`}
     ${d?'<span class="st">✓ 제출 확인됨</span>':opened(t.id)?'<span class="wait">📨 제출 화면 열림 · 확인 대기</span><button class="go ghost" data-check="1">제출 확인하기</button>':""}
     <a class="go ghost" href="../office-world/gurum/#take=${encodeURIComponent(t.id)}">3D 구름다방에서 받기</a>
    </div>
@@ -210,6 +260,11 @@ function detail(t){
    <p class="mut">폼 첫 질문에서 참가 회차(12/10 또는 12/15)를 꼭 고르세요. 회차마다 정답이 달라요.</p>
   </div>`;
 }
+// 제출 마감 표기: 뱃지용 태스크(course_rules.badge.all_of)는 badge_deadline까지 제출을 받음(당일 태스크 포함)
+const kd=x=>x?(+x.slice(5,7))+"월 "+(+x.slice(8,10))+"일":"";
+const badgeDL=()=>{const r=D.rules||{};return r.badge_deadline||r.after_deadline||""};
+const isBadge=t=>t.round==="current"&&(((D.rules||{}).badge||{}).all_of||[]).includes(t.id);
+const dueText=t=>isBadge(t)&&badgeDL()?kd(badgeDL())+"까지 제출":"";
 // 과정 후 태스크(slot after): 3D와 같은 기준. 내 회차(안 골랐으면 첫 회차) 다음 날부터 after_deadline까지 열림
 const ymd=x=>x.slice(5).replace("-","/");
 function afterLock(t){
@@ -221,13 +276,13 @@ function afterLock(t){
 }
 function card(t){
   const lock=afterLock(t), next=t.round!=="current"||!!lock, d=submitted(t.id), o=openId===t.id&&!next;
-  const p=ptsOf(t), meta=[t.form,t.minutes?t.minutes+"분":null,p!=null?p+"P":"포인트 확정 전"].filter(Boolean).map(esc).join(" · ");
+  const p=ptsOf(t), meta=[t.form,t.minutes?t.minutes+"분":null,p!=null?p+"P":"포인트 확정 전",dueText(t)||null].filter(Boolean).map(esc).join(" · ");
   const btn=next?`<span class="go ghost" aria-disabled="true">${lock?esc(lock):"다음 회차"}</span>`:`<button class="go${o?" ghost":""}" data-open="${t.id}" aria-expanded="${o}" aria-controls="d-${t.id}">${o?"접기":d?"다시 보기":"시작"}</button>`;
   return `<article class="card ${next?"next":""} ${o?"open":""}" id="${esc(t.id)}"><div class="head"><div class="ic" aria-hidden="true">${t.icon||"•"}</div><div><p class="ttl">${esc(t.title)}</p><p class="desc">${esc(t.desc)}</p>${t.benefit?`<p class="ben"><b>💡 효익</b> ${esc(t.benefit)}</p>`:""}</div><div class="meta"><span>${meta} ${d?'<span class="st">✓ 제출 확인됨</span>':opened(t.id)&&!next?'<span class="wait">📨 확인 대기</span>':""}</span>${btn}</div></div><div id="d-${t.id}">${o?detail(t):""}</div></article>`;
 }
 function list(){
   const sel=D.tasks.filter(t=>f==="all"||t.category===f);
-  const SL=[["basic","필수 · 수료 조건","req","퀴즈 2개 + 회사 규칙 넣기"],["opener","처음이라면 추천","opt","라이언 보고서의 실수 찾기"],["solo","선택 실습 · 개인","opt","1개 골라 보세요"],["party","선택 실습 · 파티","opt","파티당 1개"],["boss","도전","opt","선택"],["after","과정 후 1주","opt",((D.rules||{}).after_deadline||"").slice(5).replace("-","/")+"까지 · 선택"]];
+  const SL=[["basic","필수 · 수료 조건","req","퀴즈 2개 + 회사 규칙 넣기"],["opener","처음이라면 추천","opt","라이언 보고서의 실수 찾기"],["solo","선택 실습 · 개인","opt","1개 골라 보세요"],["party","선택 실습 · 파티","opt","파티당 1개"],["boss","도전","opt","선택"],["after","과정 후 · 선택","opt",(dl=>dl?(+dl.slice(5,7))+"월 "+(+dl.slice(8,10))+"일까지 제출":"")((D.rules||{}).after_deadline||"")]];
   const cur=sel.filter(t=>t.round==="current"), nx=sel.filter(t=>t.round!=="current");
   let h=SL.map(([id,label,cls,sub])=>{const ts=cur.filter(t=>t.slot===id);if(!ts.length)return "";
     return `<h2 class="slot"><span>${esc(label)}</span><span class="${cls}">${esc(sub)}</span></h2>`+ts.map(card).join("")}).join("");

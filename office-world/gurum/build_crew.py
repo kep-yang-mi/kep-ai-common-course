@@ -143,7 +143,8 @@ if miss:
 SLOT_ORDER = ["basic", "opener", "solo", "party", "boss", "after"]
 PMD = {"rounds": CAT["rounds"], "categories": CAT["categories"], "notices": [n for n in MS.get("notices", []) if isinstance(n, str)],
        "slots": [{"id": k, "label": CR.get("slots", {}).get(k, k)} for k in SLOT_ORDER],
-       "onboarding": CR.get("onboarding", {}), "after_deadline": CR.get("after_deadline"), "tasks": tasks,
+       "onboarding": CR.get("onboarding", {}), "after_deadline": CR.get("after_deadline"),
+       "badge_deadline": CR.get("badge_deadline"), "badge": (CR.get("badge") or {}).get("all_of", []), "tasks": tasks,
        "source": "kep-ai-common-course: handson/missions.json " + str(MS.get("version", "")) + " · tasks-catalog.json " + str(CAT.get("version", ""))}
 s, n = re.subn(r"^const PM = \{.*?\};$", lambda _: "const PM = " + json.dumps(PMD, ensure_ascii=False) + ";", s, count=1, flags=re.M)
 assert n == 1, "const PM"
@@ -178,7 +179,7 @@ s = s.replace("<b>5 · 내 포인트</b>", "<b>내 포인트</b>")
 # 카드: 라이언 대사(말풍선 대신 카드 맨 위 한 줄)와 과정 후 마감
 a = "<p>${esc(t.desc || '')}</p>${t.placeholder ?"
 assert s.count(a) == 1
-s = s.replace(a, "${t.ryan ? `<p class=\"pm-ryan\">🦁 “${esc(t.ryan)}”</p>` : ''}<p>${esc(t.desc || '')}</p>${t.slot === 'after' && PM.after_deadline ? `<p class=\"pm-note\">과정 후 1주 태스크 · ${esc(PM.after_deadline.slice(5).replace('-', '/'))}까지 제출</p>` : ''}${t.placeholder ?")
+s = s.replace(a, "${t.ryan ? `<p class=\"pm-ryan\">🦁 “${esc(t.ryan)}”</p>` : ''}<p>${esc(t.desc || '')}</p>${t.round === 'current' && ((PM.badge || []).includes(t.id) || t.slot === 'after') && (PM.badge_deadline || PM.after_deadline) ? `<p class=\"pm-note\">📅 ${t.slot === 'after' ? '과정 후 태스크 · ' : ''}${esc(pmKD(t.slot === 'after' ? (PM.after_deadline || PM.badge_deadline) : PM.badge_deadline))}까지 제출</p>` : ''}${t.placeholder ?")
 CREW_CSS2 = ".pm-load .pm-rule{grid-column:1/-1;font-size:12px;opacity:.8;margin-top:2px}.pm-ryan{font-weight:600;margin:.2em 0 .4em}"
 s = s.replace("</style>", CREW_CSS2 + "\n</style>", 1)
 
@@ -547,7 +548,7 @@ s = rep(s, "controls.addEventListener('start', userMoved); controls.addEventList
         "  { const rc = new THREE.Raycaster(), dir = new THREE.Vector3(); let busy = false; // 카메라 충돌: 보는 점에서 카메라까지 사이에 벽·물체가 있으면 그 앞으로 당김\n"
         "    controls.addEventListener('change', () => { if (busy || state.lookAround) return; const d = camera.position.distanceTo(controls.target); if (!(d > 0.05)) return;\n"
         "      dir.subVectors(camera.position, controls.target).normalize(); rc.set(controls.target, dir); rc.far = d;\n"
-        "      const hit = rc.intersectObjects(scene.children, true).find(h => h.object.isMesh && h.object.visible && !(h.object.material?.transparent && h.object.material.opacity < 0.6));\n"
+        "      const hit = rc.intersectObjects(scene.children, true).find(h => pmCamWall(h.object));\n"
         "      if (hit && hit.distance < d - 0.02) { busy = true; camera.position.copy(controls.target).addScaledVector(dir, Math.max(0.25, hit.distance - 0.12)); controls.update(); busy = false; } }); }")
 s = rep(s, "  if (!t) return `<div class=\"pm-online\"><b>🖥 온라인 참여</b><ul><li>${roomA}에 들어와 진행자 안내를 들어요.</li><li>막히면 ${helpA}</li>${tip}</ul></div>`;",
         "  if (!t) return `<div class=\"pm-online\"><b>🖥 온라인 참여 순서</b><ol><li><b>입장</b> ${room ? roomA + '으로 들어와 진행자 안내를 들어요.' : '과정 안내로 받은 회의 링크로 들어와 진행자 안내를 들어요.'}</li><li><b>조 편성</b> 실습 시간에 진행자가 소회의실(3~5명)로 나눠요. 혼자 하고 싶으면 메인 회의방에 남아도 돼요.</li><li><b>제출</b> 현장과 같아요. 태스크 카드의 제출 버튼으로 크루 웹앱에서 내요.</li><li><b>도움</b> ${helpA}</li>${tip}</ol></div>`;")
@@ -556,6 +557,28 @@ for a, b in [("온라인으로 파티 미션 하기", "온라인으로 파티 �
              ("`🆕 새 미션 ${nn.length}개 도착 · 눌러서 보기` : `🆕 새 미션 도착 · ${nt.title}`", "`🆕 새 태스크 ${nn.length}개 도착 · 눌러서 보기` : `🆕 새 태스크 도착 · ${nt.title}`"),
              ("과정 후 미션이 열려 있어요", "과정 후 태스크가 열려 있어요")]:
     s = rep(s, a, b)
+
+# 4-13) 검은 화면 재발: 위로 크게 돌리면 어두운 천장만 보이고, 오른쪽 드래그·방향키로 벽을 지나가던 것
+#  - 위아래 회전 범위 제한(천장·바닥만 보이는 각도 금지), 오른쪽 드래그 이동 끔, 방향키 이동도 벽 앞에서 멈춤, 카메라 높이 0.4~3m
+s = rep(s, "    controls.addEventListener('change', () => { if (busy || state.lookAround) return; const d = camera.position.distanceTo(controls.target); if (!(d > 0.05)) return;",
+        "    controls.enablePan = false; controls.minPolarAngle = Math.PI * 0.32; controls.maxPolarAngle = Math.PI * 0.56;\n"
+        "    controls.addEventListener('change', () => { if (busy) return; const cy = Math.min(3, Math.max(0.4, camera.position.y)); if (cy !== camera.position.y) { busy = true; controls.target.y += cy - camera.position.y; camera.position.y = cy; controls.update(); busy = false; } if (state.lookAround) return; const d = camera.position.distanceTo(controls.target); if (!(d > 0.05)) return;")
+s = rep(s, "  camera.position.addScaledVector(v, d); controls.target.addScaledVector(v, d); controls.update(); syncSliders();",
+        "  { const rc = new THREE.Raycaster(camera.position.clone(), v.clone().multiplyScalar(Math.sign(d) || 1), 0, Math.abs(d) + 0.35); if (rc.intersectObjects(scene.children, true).some(h => pmCamWall(h.object))) return; } // 벽 앞에서 멈춤\n"
+        "  camera.position.addScaledVector(v, d); controls.target.addScaledVector(v, d); controls.update(); syncSliders();")
+
+s = rep(s, "function move(dir, d) {", 'const pmCamWall = o => { if (!o.isMesh || !o.visible || (o.material?.transparent && o.material.opacity < 0.6)) return false; const g = o.geometry; if (!g) return false; g.boundingSphere || g.computeBoundingSphere(); const k = new THREE.Vector3(); o.getWorldScale(k); return g.boundingSphere.radius * Math.max(k.x, k.y, k.z) > 0.6; }; // 벽·천장·큰 가구만 (컵·라이언 얼굴 같은 작은 것은 무시)\nfunction move(dir, d) {')
+
+# 4-14) 뱃지용 태스크는 12월 22일까지 제출(11/29 양 님 결정, 외부 QA 회신 반영): course_rules.badge.all_of 태스크는
+#       회차 다음 날부터 badge_deadline까지 열어 둠(m5는 제외), 마감 표기는 'M월 D일까지 제출'로 통일
+s = rep(s, "const pmIsOpen = t => { if (t.round !== 'current') return false;",
+        "const pmKD = d => d ? (+d.slice(5, 7)) + '월 ' + (+d.slice(8, 10)) + '일' : '';\n"
+        "const pmIsOpen = t => { if (t.round !== 'current') return false;")
+s = rep(s, "if (t.slot === 'after' && today > (ss || PM.rounds.current.sessions[0]) && (!PM.after_deadline || today <= PM.after_deadline)) return true; }",
+        "if (t.slot === 'after' && today > (ss || PM.rounds.current.sessions[0]) && (!PM.after_deadline || today <= PM.after_deadline)) return true;\n"
+        "    if ((PM.badge || []).includes(t.id) && PM.badge_deadline && today > (ss || PM.rounds.current.sessions[0]) && today <= PM.badge_deadline) return true; }")
+s = rep(s, "`과정 후 태스크가 열려 있어요 · ${esc((PM.after_deadline || '').slice(5).replace('-', '/'))}까지 제출`",
+        "`과정 후 태스크가 열려 있어요 · ${esc(pmKD(PM.after_deadline || ''))}까지 제출`")
 
 # 5) 남으면 안 되는 것 검사 (코드 주석의 사진 파일 이름 IMG_37xx는 이름만 있고 사진은 없음)
 for bad in ("api.openai.com", "api.elevenlabs.io", "oaKey", "elKey", "xi-api-key", "/_blob/2849", "ref/${", "verify", "answers"):
