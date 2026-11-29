@@ -56,6 +56,7 @@ body[data-tool=claude] .only-chatgpt,body[data-tool=chatgpt] .only-claude{displa
 .empty{color:var(--mut);padding:16px 0}
 .guide h2{margin:0 0 6px;font-size:18px}.guide ol{margin:6px 0 0;padding-left:22px}.guide li{margin:4px 0}.guide .rule{margin:10px 0 0;padding:10px 12px;border-radius:10px;background:var(--chip);font-weight:600}
 .slot{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}.slot .req{font-size:13px;padding:2px 8px;border-radius:999px;background:var(--acc);color:#fff}.slot .opt{font-size:13px;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--mut)}
+.wait{font-size:13px;padding:2px 8px;border-radius:999px;background:var(--chip);color:var(--ink)}.sess{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:0 0 10px}.sess .chip[aria-pressed=true]{background:var(--acc);color:#fff;border-color:var(--acc)}.need{color:var(--acc);font-weight:600;font-size:14px}
 .detail h3 .n{display:inline-block;min-width:1.6em}.after{margin-top:10px;font-size:14px;color:var(--mut)}
 :focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 @media (max-width:560px){.detail{margin-left:0}h1{font-size:22px}.tools{order:3;margin-left:68px}}
@@ -70,7 +71,7 @@ body[data-tool=claude] .only-chatgpt,body[data-tool=chatgpt] .only-claude{displa
 <section class="box guide" aria-label="오늘 할 일">
  <h2>오늘은 라이언의 첫 출근을 도와주세요</h2>
  <ol>
-  <li>크루 웹앱에서 <b>내 참가 회차</b>(12/10 또는 12/15)를 고르세요.</li>
+  <li>아래 <b>내 회차</b>와 크루 웹앱에서 참가 회차(12/10 또는 12/15)를 고르세요. 실습 파일이 회차마다 달라요.</li>
   <li><b>필수</b>: 진단 퀴즈 · AX 퀴즈 · 회사 규칙 넣기(#0)</li>
   <li><b>선택</b>: 내 업무와 가까운 실습을 하나 골라 보세요. 처음이라면 <a href="#m6">라이언 보고서의 실수 찾기</a>를 추천해요.</li>
   <li>카드마다 ① 파일 받기 → ② 요청문 복사 → ③ AI에서 실행 → ④ 크루 웹앱에서 제출 순서로 하면 돼요.</li>
@@ -92,13 +93,19 @@ const D=/*__DATA__*/null;
 const $=s=>document.querySelector(s), esc=t=>String(t??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const ls={get(k){try{return JSON.parse(localStorage.getItem(k)||"null")}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 let CFG={sheetWebAppUrl:"",formUrl:"",myPointsUrl:""}, SHEET={}, ME=null, f="all", openId=(location.hash.match(/^#(\w+)$/)||[])[1]||"";
-const marked=new Set(ls.get("kep:submitted")||[]);
+const SESS=(D.rounds.current||{}).sessions||[];
+const normS=v=>{const m=String(v||"").match(/12\D?(\d{1,2})\D*$/)||String(v||"").match(/-12-(\d{2})/);const d=m?"2026-12-"+String(m[1]).padStart(2,"0"):"";return SESS.includes(d)?d:""};
+let mySess=normS(ls.get("kep:session"));
+const openedAll=ls.get("kep:opened")||{}; // 회차별로 크루 웹앱 제출 화면을 연 태스크(확인 대기 표시용, 진행률에는 안 셈)
+const opened=id=>((openedAll[mySess||"_"])||[]).includes(id);
+function setOpened(id){const k=mySess||"_";(openedAll[k]=openedAll[k]||[]);if(!openedAll[k].includes(id))openedAll[k].push(id);ls.set("kep:opened",openedAll)}
+const meOK=()=>!!(ME&&ME.ok)&&!(normS(ME.session)&&mySess&&normS(ME.session)!==mySess);
 const cur=D.tasks.filter(t=>t.round==="current");
 const ptsOf=t=>(SHEET[t.id]&&SHEET[t.id].points!=null)?SHEET[t.id].points:t.points;
-const submitted=id=>ME&&ME.ok?!!(ME.tasks[id]||{}).submitted:marked.has(id);
+const submitted=id=>meOK()&&!!((ME.tasks||{})[id]||{}).submitted; // 크루 웹앱(서버)이 제출을 확인한 것만
 const appOK=u=>/^https:\/\/script\.google\.com\//.test(u||"");
-const submitUrl=t=>(SHEET[t.id]||{}).submitUrl||(appOK(CFG.sheetWebAppUrl)?CFG.sheetWebAppUrl+"?task="+encodeURIComponent(t.id):"")||CFG.formUrl||"";
-const today=new Date().toISOString().slice(0,10);
+const submitUrl0=t=>(SHEET[t.id]||{}).submitUrl||(appOK(CFG.sheetWebAppUrl)?CFG.sheetWebAppUrl+"?task="+encodeURIComponent(t.id):"")||CFG.formUrl||"";
+const submitUrl=t=>{const u=submitUrl0(t);return u&&mySess&&appOK(u)?u+(u.includes("?")?"&":"?")+"session="+encodeURIComponent(mySess.slice(5).replace("-","/")):u};
 
 function setTool(v){document.body.dataset.tool=v;try{localStorage.setItem("tool",v)}catch(e){}document.querySelectorAll(".tools button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.tool===v))}
 document.querySelectorAll(".tools button").forEach(b=>b.onclick=()=>setTool(b.dataset.tool));
@@ -127,9 +134,11 @@ function drawLoad(){
     const bonus=cur.filter(t=>submitted(t.id)&&!used.has(t.id)).length;
     note=`수료까지 ${n}/${tot} (퀴즈 2개 + 회사 규칙 넣기)${n===tot?" · 수료 조건 달성! 나머지는 보너스예요":""}${bonus?` · 보너스 ${bonus}개`:""}`;
   }else{n=cur.filter(t=>submitted(t.id)).length; tot=cur.length; note=`이번 회차 질문 ${n}/${tot}개 답함`;}
+  const waiting=cur.filter(t=>opened(t.id)&&!submitted(t.id)).length;
+  if(waiting) note+=` · 확인 대기 ${waiting}개`;
   const p=tot?Math.round(n/tot*100):0;
   $("#load").setAttribute("aria-valuenow",p);
-  $("#load").innerHTML=`<div class="row"><b>🧠 라이언 온보딩 로딩</b><span class="big">${p}%</span></div><div class="bar"><i style="width:${p}%"></i></div><p class="mut" style="margin:6px 0 0">${note}${ME&&ME.ok?"":" · 이 브라우저 기준"}</p>`;
+  $("#load").innerHTML=`<div class="sess"><b>내 회차</b>${SESS.map(x=>`<button class="chip" data-sess="${x}" aria-pressed="${mySess===x}">${x.slice(5).replace("-","/")}</button>`).join("")}${mySess?"":'<span class="need">먼저 골라 주세요</span>'}</div><div class="row"><b>🧠 라이언 온보딩 로딩</b><span class="big">${p}%</span></div><div class="bar"><i style="width:${p}%"></i></div><p class="mut" style="margin:6px 0 0">${note}</p>${meOK()?"":`<p class="mut" style="margin:4px 0 0">${ME&&ME.ok?"크루 웹앱에 저장된 회차가 내가 고른 회차와 달라요. 회차를 확인해 주세요.":"진행률과 수료는 크루 웹앱이 제출을 확인한 것만 반영돼요. 회사 구글 계정으로 크루 웹앱에 로그인하면 여기 반영돼요."}</p>`}`;
 }
 function chips(){
   const cs=[{id:"all",label:"전체",icon:"⭐"}].concat(D.categories);
@@ -140,9 +149,9 @@ function fileLinks(t){
   const a=f=>`<a href="${esc(f)}" download>⬇ ${esc(f.split("/").pop())}</a>`;
   let h="";
   const bs=t.files_by_session||{}, keys=Object.keys(bs);
-  if(keys.length){const k=keys.includes(today)?today:null;
-    h=(k?bs[k]:(t.files||[])).map(f=>`<li>${a(f)}</li>`).join("");
-    if(!k) h+=keys.map(k=>`<li class="mut">${esc(k.slice(5).replace("-","/"))} 회차: ${bs[k].map(a).join(" ")}</li>`).join("");}
+  if(keys.length){const k=keys.includes(mySess)?mySess:null;
+    h=k?bs[k].map(f=>`<li>${a(f)}</li>`).join(""):"";
+    if(!k) h+=`<li class="need" style="flex-basis:100%">위 '내 회차'를 고르면 그 회차 파일만 보여요.</li>`+keys.map(k=>`<li class="mut">${esc(k.slice(5).replace("-","/"))} 회차: ${bs[k].map(a).join(" ")}</li>`).join("");}
   else h=(t.files||[]).map(f=>`<li>${a(f)}</li>`).join("");
   if((t.files_variant||[]).length) h+=`<li class="mut">★3 변형: ${t.files_variant.map(a).join(" ")}</li>`;
   return h;
@@ -168,7 +177,7 @@ function detail(t){
    <div class="acts">
     ${t.form_url?`<a class="go" href="${esc(t.form_url)}" target="_blank" rel="noopener">${t.id==="q1"?"진단 퀴즈 열기":"퀴즈 열기"}</a>`:""}
     ${u?`<a class="go" href="${esc(u)}" target="_blank" rel="noopener" data-submit="${t.id}">크루 웹앱에서 숙제 받기·제출</a>`:`<span class="mut">제출 폼은 과정 당일 열려요.</span>`}
-    ${ME&&ME.ok?"":`<button class="go ghost" data-mark="${t.id}">${d?"✓ 제출 표시됨":"제출했어요 표시"}</button>`}
+    ${d?'<span class="st">✓ 제출 확인됨</span>':opened(t.id)?'<span class="wait">📨 제출 화면 열림 · 확인 대기</span><button class="go ghost" data-check="1">제출 확인하기</button>':""}
     <a class="go ghost" href="../office-world/gurum/#take=${encodeURIComponent(t.id)}">3D 구름다방에서 받기</a>
    </div>
    <p class="after">제출했는데 진행률이 그대로라면 실패가 아니에요. 운영 시트가 확인하는 데 잠깐 걸려요. ${CFG.myPointsUrl?`<a href="${esc(CFG.myPointsUrl)}" target="_blank" rel="noopener">크루 웹앱 내 포인트</a>`:"크루 웹앱 내 포인트"}에서 제출 여부를 확인하고, 다음 태스크로 넘어가세요.</p>
@@ -180,7 +189,7 @@ function card(t){
   const next=t.round!=="current", d=submitted(t.id), o=openId===t.id&&!next;
   const p=ptsOf(t), meta=[t.form,t.minutes?t.minutes+"분":null,p!=null?p+"P":"포인트 확정 전"].filter(Boolean).map(esc).join(" · ");
   const btn=next?`<span class="go ghost" aria-disabled="true">다음 회차</span>`:`<button class="go${o?" ghost":""}" data-open="${t.id}" aria-expanded="${o}" aria-controls="d-${t.id}">${o?"접기":d?"다시 보기":"시작"}</button>`;
-  return `<article class="card ${next?"next":""} ${o?"open":""}" id="${esc(t.id)}"><div class="head"><div class="ic" aria-hidden="true">${t.icon||"•"}</div><div><p class="ttl">${esc(t.title)}</p><p class="desc">${esc(t.desc)}</p>${t.benefit?`<p class="ben"><b>💡 효익</b> ${esc(t.benefit)}</p>`:""}</div><div class="meta"><span>${meta} ${d?'<span class="st">✓ 제출함</span>':""}</span>${btn}</div></div><div id="d-${t.id}">${o?detail(t):""}</div></article>`;
+  return `<article class="card ${next?"next":""} ${o?"open":""}" id="${esc(t.id)}"><div class="head"><div class="ic" aria-hidden="true">${t.icon||"•"}</div><div><p class="ttl">${esc(t.title)}</p><p class="desc">${esc(t.desc)}</p>${t.benefit?`<p class="ben"><b>💡 효익</b> ${esc(t.benefit)}</p>`:""}</div><div class="meta"><span>${meta} ${d?'<span class="st">✓ 제출 확인됨</span>':opened(t.id)&&!next?'<span class="wait">📨 확인 대기</span>':""}</span>${btn}</div></div><div id="d-${t.id}">${o?detail(t):""}</div></article>`;
 }
 function list(){
   const sel=D.tasks.filter(t=>f==="all"||t.category===f);
@@ -193,8 +202,8 @@ function list(){
   if(nx.length) h+=`<h2><span>다음 회차에 할 것</span><span class="tag next">${esc(D.rounds.next.label)}</span></h2>`+nx.map(card).join("");
   $("#list").innerHTML=h||`<p class="empty">이 분류에는 아직 태스크가 없어요.</p>`;
   document.querySelectorAll("[data-open]").forEach(b=>b.onclick=()=>{openId=openId===b.dataset.open?"":b.dataset.open;history.replaceState(null,"",openId?"#"+openId:location.pathname);list();if(openId)document.getElementById(openId).scrollIntoView({block:"start",behavior:"smooth"})});
-  document.querySelectorAll("[data-mark]").forEach(b=>b.onclick=()=>{const id=b.dataset.mark;marked.has(id)?marked.delete(id):marked.add(id);ls.set("kep:submitted",[...marked]);drawLoad();list()});
-  document.querySelectorAll("[data-submit]").forEach(a=>a.addEventListener("click",()=>{if(!(ME&&ME.ok)){marked.add(a.dataset.submit);ls.set("kep:submitted",[...marked]);setTimeout(()=>{drawLoad();list()},300)}else setTimeout(loadMe,8000)}));
+  document.querySelectorAll("[data-check]").forEach(b=>b.onclick=()=>loadMe());
+  document.querySelectorAll("[data-submit]").forEach(a=>a.addEventListener("click",()=>{setOpened(a.dataset.submit);setTimeout(()=>{drawLoad();list()},300)}));
   document.querySelectorAll(".copy").forEach(x=>{const b=x.querySelector("button"),p=x.querySelector("pre");b.onclick=()=>{const s=p.innerText,ok=()=>{b.textContent="복사됨";setTimeout(()=>b.textContent="복사",1500)};
     if(navigator.clipboard&&window.isSecureContext)navigator.clipboard.writeText(s).then(ok);else{const a=document.createElement("textarea");a.value=s;document.body.appendChild(a);a.select();document.execCommand("copy");a.remove();ok()}}});
 }
@@ -205,7 +214,9 @@ function jsonp(type,cb){
   window[name]=v=>end(v); s.onerror=()=>end(null); setTimeout(()=>end(null),9000);
   s.src=url+(url.includes("?")?"&":"?")+"type="+type+"&callback="+name; document.head.appendChild(s);
 }
-function loadMe(){ME=null;drawMine();jsonp("me",v=>{ME=v&&typeof v==="object"?v:{ok:false};drawMine();drawLoad();list()})}
+function loadMe(){ME=null;drawMine();jsonp("me",v=>{ME=v&&typeof v==="object"?v:{ok:false};if(ME.ok&&!mySess&&normS(ME.session)){mySess=normS(ME.session);ls.set("kep:session",mySess)}drawMine();drawLoad();list()})}
+$("#load").addEventListener("click",e=>{const b=e.target.closest("[data-sess]");if(!b)return;mySess=b.dataset.sess;ls.set("kep:session",mySess);drawLoad();list()});
+let meAt=0;window.addEventListener("focus",()=>{if(CFG.sheetWebAppUrl&&Date.now()-meAt>15000&&cur.some(t=>opened(t.id)&&!submitted(t.id))){meAt=Date.now();loadMe()}});
 $("#notices").innerHTML=(D.notices||[]).map(n=>`<li>${esc(n)}</li>`).join("");
 drawMine();drawLoad();chips();list();
 $("#startFirst").onclick=()=>{const id=["q1","q2","m0"].find(i=>!submitted(i))||"m6";openId=id;f="all";chips();list();history.replaceState(null,"","#"+id);document.getElementById(id).scrollIntoView({block:"start",behavior:"smooth"})};
