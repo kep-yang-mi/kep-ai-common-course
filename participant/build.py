@@ -25,7 +25,7 @@ for t in auto + cat["tasks"]:
     x = {k: t.get(k) for k in ("id", "round", "category", "icon", "title", "desc", "benefit", "ryan", "minutes", "form", "points")}
     m = M.get(t.get("mission") or "")
     if m:
-        x.update(minutes=m["minutes"], form=m["form"], points=P.get(m["id"], m.get("points")), zone=m["zone"], mtitle=m["title"],
+        x.update(slot=m.get("slot"), minutes=m["minutes"], form=m["form"], points=P.get(m["id"], m.get("points")), zone=m["zone"], mtitle=m["title"],
                  skill=m["skill"], stars=m["stars"], vj_intro=m["vj_intro"], vj_hint=m["vj_hint"], steps=m["steps"],
                  prompt=m["prompt_template"], learn=m["learn"], artifact=m.get("artifact", ""),
                  submit=[{"key": q["key"], "question": q["question"]} for q in m["submit"]],
@@ -36,7 +36,7 @@ for t in auto + cat["tasks"]:
                  tool_claude=TOOL.get(m["id"], ("", ""))[0], tool_chatgpt=TOOL.get(m["id"], ("", ""))[1])
     tasks.append(x)
 data = {"rounds": cat["rounds"], "categories": cat["categories"], "notices": doc.get("notices", []),
-        "base_date": doc.get("base_date"), "pointsPerTicket": pts.get("pointsPerTicket", 10), "tasks": tasks}
+        "base_date": doc.get("base_date"), "rules": doc.get("course_rules", {}), "pointsPerTicket": pts.get("pointsPerTicket", 10), "tasks": tasks}
 blob = json.dumps(data, ensure_ascii=False).replace("</", "<\\/")
 for bad in ("verify", "answers", "facilitator"):
     assert bad not in blob, bad

@@ -20,6 +20,16 @@ TOOL = {
          "파티 대표가 <b>프로젝트</b>를 만들고 CSV 3개를 파일로 올립니다."),
   "m4": ("메일 요약은 새 채팅에서, 지침 한 줄은 대화 첫 메시지 또는 프로젝트 지침에.",
          "메일 요약은 새 채팅에서, 지침 한 줄은 대화 첫 메시지 또는 프로젝트 지침에."),
+  "m6": ("새 채팅 → 입력창 왼쪽 <b>+</b> → <b>파일 업로드</b>로 파일 3개 첨부. 교차 확인은 새 채팅 또는 Gemini에서 같은 요청문으로.",
+         "새 채팅 → 입력창 왼쪽 <b>+</b> → <b>파일 추가</b>로 파일 3개 첨부. 교차 확인은 새 채팅 또는 Gemini에서 같은 요청문으로."),
+  "m7": ("새 채팅 → <b>+</b> → <b>파일 업로드</b>로 사진 6장을 한 번에 첨부. 결과 표는 'CSV로 줘'라고 하면 내려받을 수 있습니다.",
+         "새 채팅 → <b>+</b> → <b>파일 추가</b>로 사진 6장을 한 번에 첨부. 결과 표는 'CSV로 줘'라고 하면 내려받을 수 있습니다."),
+  "m8": ("파일 3개 첨부 후 새 채팅에서 진행 → 완성되면 <b>Projects</b> → <b>새 프로젝트</b> → <b>지침(Instructions)</b>에 요청문을 저장(스킬이 보이면 스킬로).",
+         "파일 3개 첨부 후 새 채팅에서 진행 → 완성되면 <b>프로젝트</b> 설정의 <b>지침</b>에 저장, 또는 <b>GPT 만들기</b>."),
+  "m9": ("새 채팅에 리뷰 기준 파일 첨부 → 요청문 아래에 내 업무 틀 붙여 넣기. 고친 틀은 원래 프로젝트 지침에 덮어쓰기.",
+         "새 채팅에 리뷰 기준 파일 첨부 → 요청문 아래에 내 업무 틀 붙여 넣기. 고친 틀은 원래 프로젝트 지침이나 GPT에 덮어쓰기."),
+  "m10": ("매일 회사 계정의 Claude에서. 1일차 파일 업로드, 2일차 사진 업로드, 3일차 <b>Projects</b> 지침, 5일차 스킬(또는 프로젝트) 저장.",
+          "매일 회사 계정의 ChatGPT에서. 1일차 파일 추가, 2일차 사진 추가, 3일차 <b>프로젝트</b> 지침, 5일차 <b>GPT 만들기</b>(또는 프로젝트) 저장."),
 }
 
 def card(m):
@@ -47,7 +57,7 @@ def card(m):
   return f"""
 <section class="card" id="{m['id']}">
   <div class="mhead"><span class="zone">{e(m['zone'])}</span><h2>{e(m['title'])}</h2></div>
-  <p class="meta">{e(m['skill'])} · {e(m['form'])} · {m['minutes']}분 · {'★'*m['stars']} · {m.get('points', '')}P</p>
+  <p class="meta"><b>{e(doc.get('course_rules', {}).get('slots', {}).get(m.get('slot', ''), ''))}</b> · {e(m['skill'])} · {e(m['form'])} · {m['minutes']}분 · {'★'*m['stars']} · {m.get('points', '')}P</p>
   <p class="ok">{e(m.get('benefit', ''))}</p>
   <blockquote class="vj"><span>AI VJ</span>{e(m['vj_intro'])}</blockquote>
   <h3>파일</h3><ul class="files">{files}</ul>
@@ -106,6 +116,7 @@ footer{{color:var(--muted);font-size:14px;padding:20px 0 40px}}
 <p>장소: {e(doc['place'])} · 기본 설정 3분 → 개인 미션 2개 → 파티 미션 2개 · 기준일 {e(doc['base_date'])} 고정</p>
 <p>위쪽에서 내 도구를 고르면 메뉴 안내가 그 도구 기준으로 바뀝니다. 내용과 정답은 같습니다.</p></div>
 <div class="warn" style="background:#eff6ff;border-color:#bfdbfe;color:#1e3a8a">📌 {'<br>'.join(e(x) for x in doc.get('notices', []))}</div>
+<div class="warn" style="background:#f0fdf4;border-color:#bbf7d0;color:#14532d">🧭 실습 60분 길잡이: <b>개인</b>은 기본 3개 → m6 실수 찾기 → 개인 실습 1개, <b>파티</b>는 기본 3개 → 파티 실습 1개.<br>🎓 수료: {e(doc.get('course_rules', {}).get('certificate', {}).get('rule', ''))} (= 라이언 온보딩 100%)<br>🏅 뱃지: {e(doc.get('course_rules', {}).get('badge', {}).get('rule', ''))}</div>
 <div class="warn">⚠️ {e(doc['note'])} 메뉴 이름은 화면 업데이트나 회사 설정에 따라 조금 다를 수 있습니다.</div>
 {''.join(card(m) for m in doc['missions'])}
 <footer>v{e(doc['version'])} 초안 · 모든 데이터는 가상이며 실제 구성원·고객·계약과 무관합니다. 정답은 진행자만 가지고 있습니다.</footer>
