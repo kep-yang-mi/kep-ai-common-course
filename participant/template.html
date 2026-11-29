@@ -116,7 +116,7 @@ function drawMine(){
   $("#reload").onclick=e=>{e.preventDefault();loadMe()};
 }
 function drawLoad(){
-  // 온보딩 100% = course_rules.onboarding.steps(q1 + q2 + 미션 1개). 그 위 태스크는 보너스로 센다
+  // 온보딩 100% = course_rules.onboarding.steps(q1 + q2 + m0). 그 위 태스크는 보너스로 센다
   const ob=(D.rules||{}).onboarding;
   let n,tot,note;
   if(ob&&ob.steps){
@@ -125,7 +125,7 @@ function drawLoad(){
     const used=new Set(ob.steps.filter(s=>s!=="mission_any")), firstAny=any.find(id=>submitted(id));
     if(firstAny) used.add(firstAny);
     const bonus=cur.filter(t=>submitted(t.id)&&!used.has(t.id)).length;
-    note=`수료까지 ${n}/${tot} (퀴즈 2개 + 회사 규칙 넣기 또는 실습 1개)${n===tot?" · 수료 조건 달성! 나머지는 보너스예요":""}${bonus?` · 보너스 ${bonus}개`:""}`;
+    note=`수료까지 ${n}/${tot} (퀴즈 2개 + 회사 규칙 넣기)${n===tot?" · 수료 조건 달성! 나머지는 보너스예요":""}${bonus?` · 보너스 ${bonus}개`:""}`;
   }else{n=cur.filter(t=>submitted(t.id)).length; tot=cur.length; note=`이번 회차 질문 ${n}/${tot}개 답함`;}
   const p=tot?Math.round(n/tot*100):0;
   $("#load").setAttribute("aria-valuenow",p);
