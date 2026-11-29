@@ -1210,6 +1210,10 @@ function pmCard(t) {
     ${t.benefit ? `<p class="pm-ben">💡 ${esc(t.benefit)}</p>` : ''}
     ${next ? '<p class="pm-note">다음 회차 태스크예요. 아직 시작할 수 없어요.</p>' : !pmIsOpen(t) ? `<p class="pm-lock">🔒 ${pmTimeOf(t.id) ? `회차 당일 ${esc(pmTimeOf(t.id))}에 라이언이 건네줘요` : '공개 시각 미정'}${pmLeft(t) ? ` · <b data-left="${esc(t.id)}">${pmLeft(t)}</b> 남음` : ''}</p>` : `
     ${(() => { let n = 0; const H = x => `<h4 class="pm-step"><i>${++n}</i> ${x}</h4>`, tool = pmAll.tool || 'claude', ts = t.id === 'm0' ? PM_TOOL_STEPS[tool] : null;
+      if (/^q\d/.test(t.id)) return H('퀴즈 풀기') + (t.steps ? `<ol>${li(t.steps)}</ol>` : '') + (t.principles?.length ? `<h5>카카오엔터프라이즈 AXS 다섯 원칙</h5><ul>${li(t.principles)}</ul>` : '')
+        + (t.vj_hint ? `<details><summary>라이언에게 힌트 듣기</summary><p>${esc(t.vj_hint)}</p></details>` : '')
+        + H('제출') + (t.submit?.length ? `<ol>${li(t.submit)}</ol>` : '') + '<p class="pm-note">퀴즈를 마치고 아래 버튼으로 크루 웹앱을 열어 결과를 내면 돼요.</p>'
+        + (t.prompt_template ? H('(선택) AI에게 물어보기 <button class="mini-btn" id="pmCopy">복사</button>') + `<pre>${esc(t.prompt_template)}</pre>` : '');
       return (pmFiles(t).length ? H('파일 받기') + `<p class="pm-files">${pmFiles(t).map(f => `<a href="${HANDSON}${encodeURI(f)}" target="_blank" rel="noopener" download>${esc(f.split('/').pop())}</a>`).join('')}</p>` : '')
       + (t.prompt_template ? H('요청문 복사 <button class="mini-btn" id="pmCopy">복사</button>') + `<pre>${esc(t.prompt_template)}</pre>` : '')
       + H('AI에서 실행') + (ts ? `<p class="pm-tools">내 도구: ${Object.keys(PM_TOOL_STEPS).map(k => `<button class="mini-btn${k === tool ? ' on' : ''}" data-pmtool="${k}" aria-pressed="${k === tool}">${{ claude: 'Claude', chatgpt: 'ChatGPT', gemini: 'Gemini' }[k]}</button>`).join('')}</p><ol>${li(ts)}</ol>` : t.steps ? `<ol>${li(t.steps)}</ol>` : '') + (t.principles?.length ? `<h5>카카오엔터프라이즈 AXS 다섯 원칙</h5><ul>${li(t.principles)}</ul>` : '') + (t.rule_questions?.length ? `<h5>규정에 물어볼 질문</h5><ol>${li(t.rule_questions)}</ol>` : '') + (t.id === 'm0' ? '<p class="pm-note">💡 이 질문은 일부러 회사 규칙에 걸리게 만든 확인용 질문이에요. AI가 멈추고 회사 계정을 권하면 규칙이 잘 들어간 거예요.</p>' : '')
@@ -1230,7 +1234,7 @@ function pmOnline(t) { // 온라인 참여 안내: 참여 방식이 '온라인'�
   const roomA = room ? `<a href="${esc(room)}" target="_blank" rel="noopener">회의방 입장 ↗</a>` : '회의방(링크는 당일 진행자가 알려 드려요)', helpA = help ? `<a href="${esc(help)}" target="_blank" rel="noopener">도움 요청 ↗</a>` : '회의방 채팅에 ‘도움’이라고 남기기';
   const tip = on.note ? `<li>${esc(on.note)}</li>` : '';
   if (!t) return `<div class="pm-online"><b>🖥 온라인 참여</b><ul><li>${roomA}에 들어와 진행자 안내를 들어요.</li><li>막히면 ${helpA}</li>${tip}</ul></div>`;
-  if (t.slot === 'party') return `<div class="pm-online"><b>🖥 온라인으로 파티 미션 하기</b><ol><li>${roomA}에서 진행자가 나눠 주는 소회의실(온라인 파티 3~5명)로 이동해요.</li><li>파티가 모이지 않으면 같은 미션을 혼자 해도 돼요.</li><li>제출은 현장과 같아요. 카드의 ④ 버튼으로 크루 웹앱에서 내요.</li><li>막히면 ${helpA}</li>${tip}</ol></div>`;
+  if (t.slot === 'party') return `<div class="pm-online"><b>🖥 온라인으로 파티 미션 하기</b><ol><li>${roomA}에서 진행자가 나눠 주는 소회의실(온라인 파티 3~5명)로 이동해요.</li><li>파티가 모이지 않으면 같은 미션을 혼자 해도 돼요.</li><li>제출은 현장과 같아요. 카드 맨 아래 제출 버튼으로 크루 웹앱에서 내요.</li><li>막히면 ${helpA}</li>${tip}</ol></div>`;
   if (t.id === 'q2') return `<div class="pm-online"><b>🖥 온라인 참여</b><p>제출한 뒤 ${roomA}의 화면 공유로 진행자 화면의 사례 비교를 함께 봐요.</p></div>`;
   return '';
 }
@@ -1259,7 +1263,7 @@ function pmRender() {
   const tickets = Math.floor(pmSt.done.reduce((s, id) => s + (PM.tasks.find(t => t.id === id)?.points || 0), 0) / 10);
   const myPt = pmSt.done.reduce((s, id) => s + (PM.tasks.find(t => t.id === id)?.points || 0), 0), n = pmNowMin();
   const draw = n == null ? '회차 당일 12:00 · 13:00 추첨' : [720, 780].filter(m => m > n).map(m => `${pmFmt(m)} 추첨까지 ${Math.floor((m - n) / 60) ? Math.floor((m - n) / 60) + '시간 ' : ''}${Math.ceil((m - n) % 60)}분`)[0] || '오늘 추첨 끝 · 최종 추첨은 12/15 회차 뒤';
-  $('#pmFoot').innerHTML = `<b>내 포인트</b> ${pmMe?.ok ? `${Number(pmMe.total || 0).toLocaleString()}P · 응모권 ${Number(pmMe.tickets || 0)}장 (크루 웹앱 기준)` : esc(pmMeNote() || '크루 웹앱에서 확인돼요')} <button class="mini-btn" id="pmRefresh">새로고침</button>${CREW_APP ? ` · <a href="${CREW_APP}" target="_blank" rel="noopener">내 포인트 보기 ↗</a>` : ''}<br>🎟️ ${esc(draw)}`;
+  $('#pmFoot').innerHTML = `<b>내 포인트</b> ${pmMe?.ok ? `${Number(pmMe.total || 0).toLocaleString()}P · 응모권 ${Number(pmMe.tickets || 0)}장 (크루 웹앱 기준)` : esc(pmMeNote() || '크루 웹앱에서 확인돼요')} <button class="mini-btn" id="pmRefresh">새로고침</button>${CREW_APP ? ` · <a href="${CREW_APP}?type=mepage" target="_blank" rel="noopener">내 포인트 보기 ↗</a>` : ''}<br>🎟️ ${esc(draw)}`;
 }
 function pmTalk() { // 라이언을 누르면: 공개된 태스크 중 아직 안 한 것의 카드를 건넴 (라이언은 말하지 않음)
   const t = pmNext();
@@ -1288,11 +1292,11 @@ function pmInit() {
   $('#btnPM').addEventListener('click', () => pmToggle());
   $('#pmBadge').addEventListener('click', pmTalk);
   fr.addEventListener('click', e => {
-    const sb = e.target.closest('[data-pmsess]'); if (sb) { pmSt.session = sb.dataset.pmsess; pmSave(); if (pmCur && !$('#pmCard').hidden) pmCard(pmCur); toast(`${sb.dataset.pmsess.slice(5).replace('-', '/')} 회차로 골랐어요.`); return; }
+    const sb = e.target.closest('[data-pmsess]'); if (sb) { pmSt.session = sb.dataset.pmsess; pmSave(); if (pmCur && !$('#pmCard').hidden) pmCard(pmCur); { const d = sb.dataset.pmsess.slice(5).replace('-', '/'); toast(`${d} 회차로 골랐어요.`); pmBubble(`${d} 회차로 골랐어요. ${pmCur && !$('#pmCard').hidden ? '이제 카드에서 이 태스크를 받을 수 있어요.' : '메뉴 보드에서 태스크를 골라 받아 보세요.'}`); } return; }
     const b = e.target.closest('[data-pmt]'); if (b) { const t = PM.tasks.find(x => x.id === b.dataset.pmt); pmCard(t); return; }
     if (e.target.id === 'pmCopy') { navigator.clipboard?.writeText(pmCur.prompt_template).then(() => toast('요청문을 복사했어요.'), () => toast('복사가 막혀 있어요. 직접 선택해 복사해 주세요.')); return; }
     if (e.target.id === 'pmTake') { if (!pmSt.session) { toast('먼저 내 참가 회차(12/10 또는 12/15)를 골라 주세요.'); return; } if (!pmSt.taken.includes(pmCur.id)) pmSt.taken.push(pmCur.id);
-      if (pmCur.form_url) { window.open(pmCur.form_url, '_blank', 'noopener'); pmSave(); pmCard(pmCur); pmBubble('퀴즈를 마치면 카드의 ④ 제출에서 결과를 크루 웹앱에 내 주세요.'); return; }
+      if (pmCur.form_url) { window.open(pmCur.form_url, '_blank', 'noopener'); pmSave(); pmCard(pmCur); pmBubble('퀴즈를 마치면 카드의 ‘제출’ 단계대로 결과를 크루 웹앱에 내 주세요.'); return; }
       const u = pmAppUrl(pmCur.id); if (u) { window.open(u, '_blank', 'noopener'); if (!pmSt.opened.includes(pmCur.id)) pmSt.opened.push(pmCur.id); } pmSave(); pmCard(pmCur); pmBubble(u ? '크루 웹앱에서 열었어요. 거기서 풀고 제출하면 확인 뒤 라이언 온보딩에 반영돼요.' : '받았어요. 자리에서 풀어 주세요.'); return; }
     if (e.target.id === 'pmSubmit') { if (!pmSt.session) { toast('먼저 내 참가 회차를 골라 주세요.'); return; } const u = pmAppUrl(pmCur.id); if (!u) { toast('제출 주소가 아직 없어요.'); return; } window.open(u, '_blank', 'noopener'); if (!pmSt.opened.includes(pmCur.id)) pmSt.opened.push(pmCur.id); pmSave(); pmCard(pmCur); pmBubble('제출 페이지를 열었어요. 거기서 제출을 마치고 돌아오면 확인해서 라이언 온보딩에 반영할게요.'); return; }
     if (e.target.id === 'pmCheck' || e.target.id === 'pmRefresh') { pmFetchMe(true); toast('크루 웹앱에서 내 제출을 확인하고 있어요.'); return; }
@@ -1538,7 +1542,7 @@ function syncSliders() {
 
 // ---------- 이동 ----------
 const keys = new Set();
-window.addEventListener('keydown', e => { if (e.target.closest('input,textarea,select')) return; const k = e.key.toLowerCase(); if ('wasdqerf'.includes(k) || k.startsWith('arrow')) { keys.add(k); e.preventDefault(); } if (k === 'shift') keys.add('shift'); });
+window.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#pmCard') && !$('#pmCard').hidden) { $('#pmCard').hidden = true; e.preventDefault(); return; } if (e.target.closest('input,textarea,select')) return; const k = e.key.toLowerCase(); if ('wasdqerf'.includes(k) || k.startsWith('arrow')) { keys.add(k); e.preventDefault(); } if (k === 'shift') keys.add('shift'); });
 window.addEventListener('keyup', e => { keys.delete(e.key.toLowerCase()); if (e.key === 'Shift') keys.delete('shift'); });
 let lastT = performance.now();
 function keyMove() {
