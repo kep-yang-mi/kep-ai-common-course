@@ -9,6 +9,11 @@
 """
 import os, re, sys
 
+# ★ 테스트 기간 스위치 (양 님 11/29): True면 날짜·시각 잠금 없이 모든 태스크가 열림.
+#   12/10 전에 False로 바꾸고 다시 빌드하면 잠금이 돌아오고, 참가자 브라우저에 남은 테스트 기록(진행 중·열림)도 자동으로 지워짐.
+#   서버(운영 시트) 쪽 테스트 제출 삭제는 운영 시트에서 따로 함.
+TEST_OPEN_ALL = True
+
 src = open(sys.argv[1], encoding="utf-8").read()
 s = src
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "index.html")
@@ -244,6 +249,19 @@ CREW_CSS3 = (".pm-x{position:sticky;top:0;float:right;min-width:44px;min-height:
              "\n#info,.left>p.small,.pad,.tools:has(#step),[data-tg=\"ceiling\"],[data-tg=\"glass\"]{display:none!important}")
 s = s.replace("</style>", CREW_CSS3 + "\n</style>", 1)
 s = rep(s, "먼저 왼쪽에서 내 참가 회차를 골라 주세요.", "먼저 태스크 목록에서 내 참가 회차를 골라 주세요.")
+#  (e) 미리보기(리허설): 주소에 ?preview=1 을 붙이면 날짜·시각 잠금 없이 모든 이번 회차 태스크가 열림(기록은 같은 회차별 저장)
+s = rep(s, "function pmNowMin() {", "const PM_PREVIEW = PM_OPEN_ALL || /[?&#]preview(=1|=true)?(&|#|$)/.test(location.search + location.hash);\nfunction pmNowMin() {\n  if (PM_PREVIEW) return 23 * 60 + 59;")
+# 테스트 기간에 쌓인 브라우저 기록은 스위치를 끄면 한 번에 비움
+s = rep(s, "const pmBucket = () =>", "const PM_OPEN_ALL = " + ("true" if TEST_OPEN_ALL else "false") + "; // 테스트 기간 스위치(build_crew.py TEST_OPEN_ALL)\ntry { if (PM_OPEN_ALL) pmAll.test = true; else if (pmAll.test) { pmAll = { session: '', by: {} }; localStorage.removeItem('gb:pm2'); } } catch (e) { }\nconst pmBucket = () =>")
+s = rep(s, "$('#pmList').innerHTML = `<p class=\"pm-clock\">${clock}", "$('#pmList').innerHTML = `${PM_PREVIEW ? `<p class=\"pm-clock pm-prev\">🧪 ${PM_OPEN_ALL ? '테스트 기간' : '미리보기 모드'} · 날짜 잠금 없이 모든 태스크가 열려 있어요 (테스트 기록은 나중에 일괄 삭제)</p>` : ''}<p class=\"pm-clock\">${PM_PREVIEW ? '' : clock}")
+#  (f) 열린 태스크는 '받기'와 동시에 태스크 링크(크루 웹앱 ?task=ID)로 바로 이동
+s = rep(s, "'<button class=\"primary\" id=\"pmTake\">이 태스크 받기</button>'",
+        "`<button class=\"primary\" id=\"pmTake\">${PM_FORM[t.id] ? '이 태스크 받기 · 크루 웹앱에서 열기 ↗' : '이 태스크 받기'}</button>`")
+s, n = re.subn(r"    if \(e\.target\.id === 'pmTake'\) \{.*?return; \}\n",
+               lambda _: """    if (e.target.id === 'pmTake') { if (!pmSt.taken.includes(pmCur.id)) pmSt.taken.push(pmCur.id); const u = PM_FORM[pmCur.id]; if (u) { window.open(u, '_blank', 'noopener'); if (!pmSt.opened.includes(pmCur.id)) pmSt.opened.push(pmCur.id); } pmSave(); pmCard(pmCur); pmBubble(u ? '크루 웹앱에서 태스크를 열었어요. 거기서 풀고 제출하면 확인 뒤 라이언 온보딩에 반영돼요.' : '태스크를 받으셨네요. 자리에서 풀고, 다 되면 카운터에서 제출해 주세요.'); return; }
+""", s, count=1, flags=re.S)
+assert n == 1, "pmTake"
+s = s.replace(".pm-wait{", ".pm-prev{background:#e8f4ff!important;color:#1f5fa8}.pm-wait{", 1)
 
 # 5) 남으면 안 되는 것 검사 (코드 주석의 사진 파일 이름 IMG_37xx는 이름만 있고 사진은 없음)
 for bad in ("api.openai.com", "api.elevenlabs.io", "oaKey", "elKey", "xi-api-key", "/_blob/2849", "ref/${", "verify", "answers"):
