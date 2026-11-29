@@ -333,6 +333,115 @@ CREW_CSS4 = (".pm-guide{background:#fff8e1;border-radius:10px;padding:10px 12px;
              "@media (max-width:700px){.pm-new{position:fixed;bottom:auto;top:12px;z-index:25}}")
 s = s.replace("</style>", CREW_CSS4 + "\n</style>", 1)
 
+# 4-5) 2차 검토(GPT·Grok 11/29) 반영
+# (a) 과정 후 미션(slot after)은 내 회차 다음 날부터 마감일(after_deadline)까지 열림. 회차 당일은 공개 시각 기준
+# (b) 공개 시각·잠금을 운영 시트에서: 크루 웹앱 ?type=tasks 의 open(false면 잠금)과 openAt('HH:MM', 있으면 그 시각) → 진행자가 바꾸면 모두에게 반영(1분마다 다시 읽음)
+s = rep(s, "const pmAt = t => { const o = PM_SCHED.offsets[t.id]; return o == null || o === '' ? null : pmHandsOn() + +o; };",
+        "const pmAt = t => { const so = PM_SHEET?.[t.id]; if (so?.openAt && /^\\d{1,2}:\\d{2}$/.test(so.openAt)) return pmHM(so.openAt); const o = PM_SCHED.offsets[t.id]; return o == null || o === '' ? null : pmHandsOn() + +o; };")
+s = rep(s, "const pmIsOpen = t => { if (t.round !== 'current') return false;",
+        "const pmIsOpen = t => { if (t.round !== 'current') return false; if (PM_PREVIEW) return true; if (PM_SHEET?.[t.id]?.open === false) return false;\n"
+        "  { const today = new Date().toLocaleDateString('sv-SE'), ss = pmSession(); if (t.slot === 'after' && ss && today > ss && (!PM.after_deadline || today <= PM.after_deadline)) return true; }")
+s = rep(s, "function pmFetchMe(force) {", """let PM_SHEET = null; // 운영 시트 태스크 설정 { id: { open, openAt } }
+function pmFetchSheet() {
+  if (!CREW_APP) return; const cb = '__pmTasks' + Date.now(), sc = document.createElement('script'); let done = false;
+  const end = () => { if (done) return; done = true; try { delete window[cb]; } catch (e) { } sc.remove(); };
+  window[cb] = d => { if (d && Array.isArray(d.tasks)) { PM_SHEET = Object.fromEntries(d.tasks.map(t => [t.id, { open: t.open, openAt: t.openAt || t.open_at || '' }])); refreshPointsScreen(); if (pmOn) pmRender(); } end(); };
+  sc.onerror = end; setTimeout(end, 12000); sc.src = CREW_APP + '?type=tasks&callback=' + cb; document.head.appendChild(sc);
+}
+let pmMeTry = 0;
+function pmFetchMe(force) {""")
+# (c) 제출 확인 실패: 자동 재시도 2번, 문구는 '제출 기록은 그대로'
+s = rep(s, "sc.onerror = () => end('blocked'); setTimeout(() => end('blocked'), 12000);",
+        "const fail = () => { end('blocked'); if (pmMeTry < 2) { pmMeTry++; setTimeout(() => pmFetchMe(true), pmMeTry * 15000); } };\n  sc.onerror = fail; setTimeout(fail, 12000);")
+s = rep(s, "window[cb] = d => { pmMe = d;", "window[cb] = d => { pmMe = d; pmMeTry = 0;")
+s = rep(s, "'여기서는 제출 확인을 못 불러왔어요. 크루 웹앱의 내 포인트에서 확인해 주세요.'",
+        "'여기 표시만 못 불러왔어요. 크루 웹앱에 낸 제출은 그대로 기록돼 있어요. 내 포인트에서 확인하고, 잠시 뒤 새로고침을 눌러 주세요.'")
+s = rep(s, "  pmFetchMe(true); addEventListener('focus', () => pmFetchMe());",
+        "  pmFetchSheet(); setInterval(pmFetchSheet, 60000);\n  pmFetchMe(true); addEventListener('focus', () => pmFetchMe());")
+# (d) 퀴즈 카드: '진단 퀴즈 시작 ↗' / 'AX 퀴즈 시작 ↗' — 퀴즈 폼 주소(form_url)가 있으면 그리로 바로
+s = rep(s, "id=\"pmTake\">${PM_FORM[t.id] ? '이 태스크 받기 · 크루 웹앱에서 열기 ↗' : '이 태스크 받기'}",
+        "id=\"pmTake\">${t.id === 'q1' ? '진단 퀴즈 시작 ↗' : t.id === 'q2' ? 'AX 퀴즈 시작 ↗' : PM_FORM[t.id] ? '이 태스크 받기 · 크루 웹앱에서 열기 ↗' : '이 태스크 받기'}")
+s = rep(s, "if (e.target.id === 'pmTake') { if (!pmSt.taken.includes(pmCur.id)) pmSt.taken.push(pmCur.id); const u = PM_FORM[pmCur.id];",
+        "if (e.target.id === 'pmTake') { if (!pmSt.taken.includes(pmCur.id)) pmSt.taken.push(pmCur.id); const u = pmCur.form_url || PM_FORM[pmCur.id];")
+s = rep(s, "if (e.target.id === 'pmSubmit') { const u = PM_FORM[pmCur.id];", "if (e.target.id === 'pmSubmit') { const u = pmCur.form_url || PM_FORM[pmCur.id];")
+# (e) q1+q2+#0 뒤: 수료 완료 · 추가 실습 권장 / 처음 경로 예상 시간
+s = rep(s, "온보딩 완료! 수료 조건을 채웠어요. 실습은 보너스예요.", "✓ 수료 완료 · 추가 실습 권장 (실습은 보너스 포인트)")
+s = rep(s, "처음이라면 이 순서로 ▶ ${esc((pmFirst() || {}).title || '')}",
+        "${pmPct() >= 100 ? '수료 완료! 추천 실습 열기 ▶' : `처음이라면 이 순서로 ▶ (퀴즈 2개 → #0 → 라이언 실수 찾기, 약 ${['q1', 'q2', 'm0', 'm6'].reduce((a, id) => a + (PM.tasks.find(t => t.id === id)?.minutes || 0), 0)}분)`}")
+s = rep(s, "return req.find(t => !pmSt.done.includes(t.id) && !pmSt.opened.includes(t.id)) || PM.tasks.find(t => t.id === 'm6') || req[0]; };",
+        "return req.find(t => !pmSt.done.includes(t.id) && !pmSt.opened.includes(t.id)) || PM.tasks.find(t => t.id === 'm6') || req[0]; };\n// 퀴즈 폼 주소: form_url(구글 폼)만 허용")
+# (f) 3D 라이브러리를 저장소 안(vendor/)에서 읽기 — 사내망이 외부 CDN을 막아도 뜨게
+VEND = "vendor/three@0.160.0/"
+for f in ("build/three.module.js", "examples/jsm/controls/OrbitControls.js", "examples/jsm/utils/BufferGeometryUtils.js", "examples/jsm/environments/RoomEnvironment.js", "LICENSE"):
+    assert os.path.exists(os.path.join(os.path.dirname(OUT), VEND, f)), "vendor 파일 없음: " + f
+s = rep(s, '{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}',
+        '{"imports":{"three":"./' + VEND + 'build/three.module.js","three/addons/":"./' + VEND + 'examples/jsm/"}}')
+# (g) 3D가 안 뜨면(WebGL 꺼짐, 스크립트 막힘) 2D 태스크 목록으로 — 같은 PM 데이터, 링크는 크루 웹앱·퀴즈 폼·핸즈온 페이지
+FALLBACK = """<script type="application/json" id="pmData">""" + json.dumps({"tasks": [{k: t.get(k) for k in ("id", "round", "slot", "icon", "title", "desc", "points", "minutes", "form_url")} for t in tasks if t["round"] == "current"],
+                                                                          "slots": PMD["slots"], "app": app}, ensure_ascii=False).replace("</", "<\\/") + """</script>
+<div id="pmFallback" hidden></div>
+<script>
+(function () { // 3D 대체 화면: 8초 안에 라이언 태스크 패널이 안 생기거나 WebGL이 없으면 2D 목록을 보여 줌
+  var gl = false; try { var c = document.createElement('canvas'); gl = !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { }
+  function show() {
+    if (document.getElementById('pmPanel') && gl) return; var box = document.getElementById('pmFallback'); if (!box || !box.hidden) return;
+    var D = JSON.parse(document.getElementById('pmData').textContent), H = 'https://kep-yang-mi.github.io/kep-ai-common-course/handson/index.html#';
+    var e = function (x) { return String(x == null ? '' : x).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+    var url = function (t) { return t.form_url && /^https:\\/\\/(docs\\.google\\.com\\/forms\\/|forms\\.gle\\/)/.test(t.form_url) ? t.form_url : (D.app ? D.app + '?task=' + encodeURIComponent(t.id) : ''); };
+    var html = '<h2>라이언 온보딩 · 태스크 목록</h2><p class="fb-note">이 PC에서는 3D 화면을 띄울 수 없어 목록으로 보여 드려요. 공개 시각은 진행자 안내를 따라 주세요.</p>'
+      + '<p><b>퀴즈 2개 + 회사 규칙 설정(#0)이면 수료, 실습은 선택(보너스)</b></p>';
+    D.slots.forEach(function (sl) {
+      var ts = D.tasks.filter(function (t) { return t.slot === sl.id; }); if (!ts.length) return;
+      html += '<h3>' + (sl.id === 'basic' ? '필수 · 수료 조건' : '선택 · ' + e(sl.label)) + '</h3>';
+      ts.forEach(function (t) { var u = url(t); html += '<div class="fb-item"><div><b>' + e(t.icon) + ' ' + e(t.title) + '</b><small>' + e(t.points != null ? t.points + 'P' : '') + (t.minutes ? ' · ' + t.minutes + '분' : '') + '</small><p>' + e(t.desc) + '</p></div><p>'
+        + (u ? '<a class="fb-go" href="' + e(u) + '" target="_blank" rel="noopener">' + (t.id === 'q1' ? '진단 퀴즈 시작' : t.id === 'q2' ? 'AX 퀴즈 시작' : '크루 웹앱에서 열기') + ' ↗</a>' : '') + '<a href="' + H + e(t.id) + '" target="_blank" rel="noopener">핸즈온 페이지</a></p></div>'; });
+    });
+    if (D.app) html += '<p><a class="fb-go" href="' + e(D.app) + '?type=mepage" target="_blank" rel="noopener">내 포인트 ↗</a></p>';
+    box.innerHTML = html; box.hidden = false; var st = document.getElementById('stage'); if (st && !gl) st.style.display = 'none';
+  }
+  if (!gl) document.addEventListener('DOMContentLoaded', show); setTimeout(show, 8000);
+  window.addEventListener('error', function (ev) { if (/three|WebGL|module/i.test(String(ev.message || '') + String(ev.filename || ''))) setTimeout(show, 500); }, true);
+})();
+</script>
+"""
+i = s.rfind("</body>")
+s = (s[:i] + FALLBACK + s[i:]) if i >= 0 else (s + FALLBACK)
+s = s.replace("</style>", "#pmFallback{max-width:760px;margin:12px auto;padding:0 16px}#pmFallback h3{margin:16px 0 6px}.fb-note{background:#fff4cc;border-radius:8px;padding:8px 10px}"
+              ".fb-item{border:1px solid #ddd;border-radius:10px;padding:10px 12px;margin:6px 0;background:#fff;color:#1a1a1a}.fb-item small{margin-left:6px;color:#777}.fb-item p{margin:4px 0}"
+              ".fb-item a,#pmFallback a{display:inline-flex;align-items:center;min-height:44px;margin-right:12px}.fb-go{font-weight:700}\n</style>", 1)
+
+# 4-6) 공개 시각의 정본 = 운영 시트(포인트 쓰레드 v0.9.1): 크루 웹앱 ?type=schedule JSONP
+#      { lock, testOpenAll, start, lecture, offsets, open, opensAt: { '12/10': { id: ISO } }, serverNow }
+#      lock=false면 테스트 기간(모두 열림). 못 읽으면 이 파일에 내장된 기본값(DEFAULT_PM_SCHED, TEST_OPEN_ALL)으로.
+#      동시 접속 대비: 페이지 열 때 0~8초 무작위 지연 뒤 첫 요청, schedule은 60초마다. serverNow로 PC 시계 오차 보정
+s = rep(s, "const PM_OPEN_ALL = ", "let PM_OPEN_ALL = ")
+s = rep(s, "const PM_PREVIEW = PM_OPEN_ALL || /[?&#]preview(=1|=true)?(&|#|$)/.test(location.search + location.hash);",
+        "const PM_URL_PREVIEW = /[?&#]preview(=1|=true)?(&|#|$)/.test(location.search + location.hash);\nlet PM_PREVIEW = PM_OPEN_ALL || PM_URL_PREVIEW;")
+s = rep(s, "  const d = new Date(), real = d.getHours() * 60", "  const d = new Date(Date.now() + PM_SKEW), real = d.getHours() * 60")
+s = rep(s, "const pmAt = t => { const so = PM_SHEET?.[t.id]; if (so?.openAt && /^\\d{1,2}:\\d{2}$/.test(so.openAt)) return pmHM(so.openAt);",
+        "const pmAt = t => { const k = pmSession() ? pmSession().slice(5).replace('-', '/').replace(/^0/, '').replace('/0', '/') : '', iso = PM_SRV?.opensAt?.[k]?.[t.id];\n"
+        "  if (PM_SRV?.opensAt?.[k] && t.id in PM_SRV.opensAt[k]) { if (!iso) return null; const d = new Date(iso); if (!isNaN(d)) return d.getHours() * 60 + d.getMinutes(); }")
+s = rep(s, "if (PM_SHEET?.[t.id]?.open === false) return false;", "if (PM_SRV?.open && PM_SRV.open[t.id] === false) return false;")
+old_fetch_start = "let PM_SHEET = null; // 운영 시트 태스크 설정 { id: { open, openAt } }"
+i = s.find(old_fetch_start); j = s.find("let pmMeTry = 0;", i); assert i > 0 and j > i
+s = s[:i] + """let PM_SRV = null, PM_SKEW = 0; // 운영 시트 공개 일정(?type=schedule)과 서버-PC 시계 차이(ms)
+function pmFetchSheet() {
+  if (!CREW_APP) return; const cb = '__pmSch' + Date.now(), sc = document.createElement('script'); let done = false;
+  const end = () => { if (done) return; done = true; try { delete window[cb]; } catch (e) { } sc.remove(); };
+  window[cb] = d => {
+    if (d && typeof d === 'object' && ('lock' in d || 'opensAt' in d)) {
+      PM_SRV = d; const sn = Date.parse(d.serverNow || ''); if (!isNaN(sn)) PM_SKEW = sn - Date.now();
+      PM_OPEN_ALL = d.lock === false || d.testOpenAll === true; PM_PREVIEW = PM_OPEN_ALL || PM_URL_PREVIEW;
+      if (!PM_OPEN_ALL && pmAll.test) { pmAll = { session: pmAll.session, by: {} }; pmSave(); } else if (PM_OPEN_ALL) pmAll.test = true;
+      refreshPointsScreen(); if (pmOn) pmRender();
+    } end(); };
+  sc.onerror = end; setTimeout(end, 12000); sc.src = CREW_APP + '?type=schedule&callback=' + cb; document.head.appendChild(sc);
+}
+""" + s[j:]
+s = rep(s, "  pmFetchSheet(); setInterval(pmFetchSheet, 60000);\n  pmFetchMe(true); addEventListener('focus', () => pmFetchMe());",
+        "  { const jit = Math.random() * 8000; setTimeout(() => { pmFetchSheet(); setInterval(pmFetchSheet, 60000); }, jit); setTimeout(() => pmFetchMe(true), Math.random() * 8000); }\n  addEventListener('focus', () => pmFetchMe());")
+s = rep(s, "PM_OPEN_ALL ? '테스트 기간' : '미리보기 모드'", "PM_OPEN_ALL ? '테스트 기간' : '미리보기 모드'")
+
 # 5) 남으면 안 되는 것 검사 (코드 주석의 사진 파일 이름 IMG_37xx는 이름만 있고 사진은 없음)
 for bad in ("api.openai.com", "api.elevenlabs.io", "oaKey", "elKey", "xi-api-key", "/_blob/2849", "ref/${", "verify", "answers"):
     if bad in s:
