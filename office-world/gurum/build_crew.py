@@ -263,6 +263,76 @@ s, n = re.subn(r"    if \(e\.target\.id === 'pmTake'\) \{.*?return; \}\n",
 assert n == 1, "pmTake"
 s = s.replace(".pm-wait{", ".pm-prev{background:#e8f4ff!important;color:#1f5fa8}.pm-wait{", 1)
 
+# 4-4) 참가자 UX(GPT 참가자 시점 피드백 11/29, 양 님 수료 기준 확정: 퀴즈 2개 + 회사 규칙 설정(#0)이면 수료, 실습은 선택·보너스)
+RULE = "퀴즈 2개 + 회사 규칙 설정(#0)이면 수료, 실습은 선택(보너스)"
+s = rep(s, "진단 퀴즈 · AX 퀴즈 · 미션 하나를 제출하면 100%", RULE)
+s = rep(s, "온보딩 완료! 수료 조건을 채웠어요. 남은 태스크는 보너스예요.", "온보딩 완료! 수료 조건을 채웠어요. 실습은 보너스예요.")
+# (1) 첫 화면 안내 + (2) '처음이라면 이 순서' 버튼
+GUIDE = """const pmFirst = () => { const req = ['q1', 'q2', 'm0'].map(id => PM.tasks.find(t => t.id === id)).filter(Boolean); return req.find(t => !pmSt.done.includes(t.id) && !pmSt.opened.includes(t.id)) || PM.tasks.find(t => t.id === 'm6') || req[0]; };
+function pmGuide() {
+  const has = id => pmSt.done.includes(id) || pmSt.opened.includes(id), quiz = ['q1', 'q2'].filter(has).length, prac = PM.tasks.some(t => t.round === 'current' && !['q1', 'q2', 'm0'].includes(t.id) && has(t.id));
+  const step = (ok, txt) => `<li class="${ok ? 'ok' : ''}">${ok ? '✓' : '○'} ${txt}</li>`;
+  return `<div class="pm-guide"><b>오늘은 라이언의 첫 출근을 도와주세요.</b><p>먼저 내 참가 회차를 고르세요. 필수 과정을 마친 뒤, 내 업무와 가까운 실습을 선택하면 됩니다. 처음이라면 ‘라이언 보고서의 실수 찾기’를 추천해요. 실습이 끝나면 내 업무에 다시 쓸 요청문 하나를 가져갈 수 있어요.</p>`
+    + `<ol>${step(!!pmSt.session, '회차 선택')}${step(quiz === 2, `퀴즈 2개 (${quiz}/2)`)}${step(has('m0'), '회사 규칙 설정(#0)')}${step(prac, '실습 고르기 · 선택')}${step(pmPct() >= 100, '제출 확인 → 수료')}</ol>`
+    + `<button class="primary" id="pmStart">처음이라면 이 순서로 ▶ ${esc((pmFirst() || {}).title || '')}</button></div>`;
+}
+function pmRender() {"""
+s = rep(s, "function pmRender() {", GUIDE)
+s = rep(s, "  const groups = `<div class=\"pm-sess\">", "  const groups = pmGuide() + `<div class=\"pm-sess\">")
+# 필수·선택을 크게 구분
+s = rep(s, "return ts.length ? `<h4>${esc(sl.label)}</h4>` + ts.map(t => item(t, 'current')).join('') : ''; }",
+        "return ts.length ? (sl.id === 'basic' ? `<h4 class=\"pm-req\">필수 · 수료 조건 <small>퀴즈 2개 + 회사 규칙 설정(#0)</small></h4>` : (sl.id === 'opener' ? '<p class=\"pm-split\">여기부터는 선택 · 보너스 포인트</p>' : '') + `<h4>선택 · ${esc(sl.label)}</h4>`) + ts.map(t => item(t, 'current')).join('') : ''; }")
+# (3) #0 카드: 쓰는 도구를 고르면 그 도구 단계만
+TOOL_STEPS = {
+  "claude": ["claude.ai 왼쪽 메뉴에서 ‘프로젝트’ → ‘새 프로젝트’를 누르고 이름을 ‘KEP AI 실습’으로 만드세요.",
+             "프로젝트 화면 오른쪽 ‘프로젝트 지침(Instructions)’의 편집을 눌러 rules.md 본문을 붙여 넣고 저장하세요. 길이 제한에 걸리면 1·2·3·5장만 넣습니다.",
+             "그 프로젝트 안에서 새 대화를 열고 ‘개인 API 키로 로그인하는 법 알려 줘’라고 물어 보세요."],
+  "chatgpt": ["ChatGPT 왼쪽 메뉴에서 ‘프로젝트’ → ‘새 프로젝트’를 누르고 이름을 ‘KEP AI 실습’으로 만드세요.",
+              "프로젝트 이름 옆 ⋯ → ‘지침(Instructions)’에 rules.md 본문을 붙여 넣고 저장하세요. 프로젝트가 없으면 설정 → 개인 맞춤 → 맞춤형 지침에 넣습니다.",
+              "그 프로젝트 안에서 새 대화를 열고 ‘개인 API 키로 로그인하는 법 알려 줘’라고 물어 보세요."],
+  "gemini": ["Gemini 왼쪽 메뉴에서 ‘Gem 관리자’ → ‘새 Gem’을 누르세요.",
+             "‘요청사항(지침)’ 칸에 rules.md 본문을 붙여 넣고 이름을 ‘KEP AI 실습’으로 저장하세요.",
+             "그 Gem으로 대화를 열고 ‘개인 API 키로 로그인하는 법 알려 줘’라고 물어 보세요."],
+}
+TOOLJ = json.dumps(TOOL_STEPS, ensure_ascii=False)
+# (4) 카드 순서 통일: ① 파일 받기 → ② 요청문 복사 → ③ AI에서 실행 → ④ 제출
+old_card = """    ${t.steps ? `<h4>이렇게 해요</h4><ol>${li(t.steps)}</ol>` : ''}
+    ${t.prompt_template ? `<h4>요청문 <button class="mini-btn" id="pmCopy">복사</button></h4><pre>${esc(t.prompt_template)}</pre>` : ''}
+    ${pmFiles(t).length ? `<h4>실습 파일</h4><p class="pm-files">${pmFiles(t).map(f => `<a href="${HANDSON}${encodeURI(f)}" target="_blank" rel="noopener">${esc(f.split('/').pop())}</a>`).join('')}</p>` : ''}
+    ${t.submit?.length ? `<h4>제출할 것</h4><ol>${li(t.submit)}</ol>` : ''}
+    ${t.vj_hint ? `<details><summary>라이언에게 힌트 듣기</summary><p>${esc(t.vj_hint)}</p></details>` : ''}"""
+new_card = """    ${(() => { let n = 0; const H = x => `<h4 class="pm-step"><i>${++n}</i> ${x}</h4>`, tool = pmAll.tool || 'claude', ts = t.id === 'm0' ? PM_TOOL_STEPS[tool] : null;
+      return (pmFiles(t).length ? H('파일 받기') + `<p class="pm-files">${pmFiles(t).map(f => `<a href="${HANDSON}${encodeURI(f)}" target="_blank" rel="noopener" download>${esc(f.split('/').pop())}</a>`).join('')}</p>` : '')
+      + (t.prompt_template ? H('요청문 복사 <button class="mini-btn" id="pmCopy">복사</button>') + `<pre>${esc(t.prompt_template)}</pre>` : '')
+      + H('AI에서 실행') + (ts ? `<p class="pm-tools">내 도구: ${Object.keys(PM_TOOL_STEPS).map(k => `<button class="mini-btn${k === tool ? ' on' : ''}" data-pmtool="${k}" aria-pressed="${k === tool}">${{ claude: 'Claude', chatgpt: 'ChatGPT', gemini: 'Gemini' }[k]}</button>`).join('')}</p><ol>${li(ts)}</ol>` : t.steps ? `<ol>${li(t.steps)}</ol>` : '')
+      + (t.vj_hint ? `<details><summary>라이언에게 힌트 듣기</summary><p>${esc(t.vj_hint)}</p></details>` : '')
+      + H('제출') + (t.submit?.length ? `<ol>${li(t.submit)}</ol>` : '') + '<p class="pm-note">아래 버튼으로 크루 웹앱을 열어 답을 내면 돼요.</p>'; })()}"""
+s = rep(s, old_card, new_card)
+s = rep(s, "const PM_VOICE = {};", "const PM_TOOL_STEPS = " + TOOLJ + "; // #0 도구별 화면 단계(메뉴 이름은 도구 업데이트로 조금 다를 수 있음)\nconst PM_VOICE = {};")
+# (5) 제출 뒤 확인 대기: 어디서 확인하고 다음에 뭘 할지
+s = rep(s, "${opened && !done ? `<p class=\"pm-note\">크루 웹앱에서 제출을 마치면 확인 뒤 라이언 온보딩이 올라가요. ${esc(pmMeNote())}</p>` : ''}",
+        "${opened && !done ? `<div class=\"pm-pending\"><b>제출했는데 그대로인가요?</b><ol><li>크루 웹앱에서 마지막 ‘제출’ 버튼까지 눌렀는지 확인하세요.</li><li>${CREW_APP ? `<a href=\"${CREW_APP}?type=mepage\" target=\"_blank\" rel=\"noopener\">내 포인트 ↗</a>` : '내 포인트'}에서 이 태스크가 점수로 보이면 제출된 거예요. 사진·링크 문항은 진행자 확인 뒤 바뀔 수 있어요.</li><li>여기서 ‘제출 확인하기’를 누르면 라이언 온보딩에 반영돼요. 그동안 다음 태스크를 해도 돼요.</li></ol>${pmMeNote() ? `<small>${esc(pmMeNote())}</small>` : ''}<button class=\"mini-btn\" id=\"pmNextTask\">다음 태스크 보기 ▶</button></div>` : ''}")
+# (6) 새 미션 공개: 보던 카드는 그대로, '새 미션 도착' 알림을 눌러야 열림
+s = rep(s, "if (nt) { pmBubble(pmRadioLine(nt)); pmCard(nt); pmAnnounce(nt); }",
+        "if (nt) { pmBubble(pmRadioLine(nt)); pmAnnounce(nt); const nb = $('#pmNew'); nb.dataset.pmt = nt.id; const nn = pmOpened().filter(t => !pmOpenSeen.split(',').includes(t.id)); if (nn.length > 1) nb.dataset.newid = nn[0].id; nb.textContent = nn.length > 1 ? `🆕 새 미션 ${nn.length}개 도착 · 눌러서 보기` : `🆕 새 미션 도착 · ${nt.title}`; nb.hidden = false; }")
+s = rep(s, "<audio id=\"pmAudio\" preload=\"none\"></audio>`);", "<audio id=\"pmAudio\" preload=\"none\"></audio><button id=\"pmNew\" class=\"pm-new\" hidden></button>`);")
+s = rep(s, "    if (e.target.id === 'pmClose') {",
+        """    if (e.target.id === 'pmNew') { const t = PM.tasks.find(x => x.id === e.target.dataset.pmt); e.target.hidden = true; if (t) pmCard(t); return; }
+    if (e.target.id === 'pmStart') { const t = pmFirst(); if (t) pmCard(t); if (!pmSt.session) toast('먼저 내 참가 회차(12/10 또는 12/15)를 골라 주세요.'); return; }
+    if (e.target.id === 'pmNextTask') { const t = pmFirst() && !pmSt.done.includes(pmFirst().id) && pmFirst().id !== pmCur.id ? pmFirst() : PM.tasks.find(x => x.round === 'current' && !pmSt.done.includes(x.id) && !pmSt.opened.includes(x.id) && pmIsOpen(x)); if (t) pmCard(t); else toast('지금 열린 태스크는 모두 받았어요.'); return; }
+    { const tb = e.target.closest('[data-pmtool]'); if (tb) { pmAll.tool = tb.dataset.pmtool; pmSave(); pmCard(pmCur); return; } }
+    if (e.target.id === 'pmClose') {""")
+# data-pmt 클릭 처리(목록)가 pmNew보다 먼저 잡지 않도록 pmNew는 data-pmt 대신 별도 처리 → 목록 핸들러가 [data-pmt]를 먼저 보므로 pmNew에는 dataset 이름을 바꿈
+s = s.replace("nb.dataset.pmt = nt.id;", "nb.dataset.newid = nt.id;").replace("PM.tasks.find(x => x.id === e.target.dataset.pmt); e.target.hidden = true;", "PM.tasks.find(x => x.id === e.target.dataset.newid); e.target.hidden = true;")
+CREW_CSS4 = (".pm-guide{background:#fff8e1;border-radius:10px;padding:10px 12px;margin:6px 0 10px}.pm-guide b{font-size:14px}.pm-guide p{margin:4px 0;font-size:12.5px;line-height:1.5}"
+             ".pm-guide ol{list-style:none;padding:0;margin:6px 0;display:flex;flex-wrap:wrap;gap:4px 10px;font-size:12.5px}.pm-guide li.ok{color:#10a37f;font-weight:600}.pm-guide .primary{width:100%;min-height:44px;margin-top:4px}"
+             ".pm-req{color:#b3261e!important;font-size:14px}.pm-req small{color:#555;font-weight:400}.pm-split{margin:14px 0 4px;padding-top:8px;border-top:2px dashed #ccc;color:#777;font-size:12px;text-align:center}"
+             ".pm-step{display:flex;align-items:center;gap:6px}.pm-step i{font-style:normal;display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#1f5fa8;color:#fff;font-size:12px}"
+             ".pm-tools .mini-btn.on{background:#1a1a1a;color:#fff}.pm-pending{background:#f3f7ff;border-radius:10px;padding:10px 12px;margin-top:8px;font-size:12.5px}.pm-pending ol{margin:4px 0;padding-left:18px}"
+             ".pm-new{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);z-index:8;background:#10a37f;color:#fff;border:0;border-radius:22px;min-height:44px;padding:0 18px;font-weight:700;box-shadow:0 6px 18px rgba(0,0,0,.3);max-width:calc(100% - 24px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}"
+             "@media (max-width:700px){.pm-new{position:fixed;bottom:auto;top:12px;z-index:25}}")
+s = s.replace("</style>", CREW_CSS4 + "\n</style>", 1)
+
 # 5) 남으면 안 되는 것 검사 (코드 주석의 사진 파일 이름 IMG_37xx는 이름만 있고 사진은 없음)
 for bad in ("api.openai.com", "api.elevenlabs.io", "oaKey", "elKey", "xi-api-key", "/_blob/2849", "ref/${", "verify", "answers"):
     if bad in s:

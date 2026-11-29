@@ -162,6 +162,7 @@ label[for="aspect"],#aspect,label[for="scale"],#scale,[data-tg="edges"],[data-tg
 .pm-load .pm-rule{grid-column:1/-1;font-size:12px;opacity:.8;margin-top:2px}.pm-ryan{font-weight:600;margin:.2em 0 .4em}
 .pm-x{position:sticky;top:0;float:right;min-width:44px;min-height:44px;border:0;background:#f2f2f2;border-radius:50%;font-size:18px;margin:-4px -4px 0 8px;z-index:1}.pm-prev{background:#e8f4ff!important;color:#1f5fa8}.pm-wait{display:inline-block;background:#fff4cc;border-radius:8px;padding:6px 10px;margin-right:6px;font-weight:600}
 #info,.left>p.small,.pad,.tools:has(#step),[data-tg="ceiling"],[data-tg="glass"]{display:none!important}
+.pm-guide{background:#fff8e1;border-radius:10px;padding:10px 12px;margin:6px 0 10px}.pm-guide b{font-size:14px}.pm-guide p{margin:4px 0;font-size:12.5px;line-height:1.5}.pm-guide ol{list-style:none;padding:0;margin:6px 0;display:flex;flex-wrap:wrap;gap:4px 10px;font-size:12.5px}.pm-guide li.ok{color:#10a37f;font-weight:600}.pm-guide .primary{width:100%;min-height:44px;margin-top:4px}.pm-req{color:#b3261e!important;font-size:14px}.pm-req small{color:#555;font-weight:400}.pm-split{margin:14px 0 4px;padding-top:8px;border-top:2px dashed #ccc;color:#777;font-size:12px;text-align:center}.pm-step{display:flex;align-items:center;gap:6px}.pm-step i{font-style:normal;display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#1f5fa8;color:#fff;font-size:12px}.pm-tools .mini-btn.on{background:#1a1a1a;color:#fff}.pm-pending{background:#f3f7ff;border-radius:10px;padding:10px 12px;margin-top:8px;font-size:12.5px}.pm-pending ol{margin:4px 0;padding-left:18px}.pm-new{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);z-index:8;background:#10a37f;color:#fff;border:0;border-radius:22px;min-height:44px;padding:0 18px;font-weight:700;box-shadow:0 6px 18px rgba(0,0,0,.3);max-width:calc(100% - 24px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}@media (max-width:700px){.pm-new{position:fixed;bottom:auto;top:12px;z-index:25}}
 </style>
 
 <header>
@@ -1104,6 +1105,7 @@ const PM = {"rounds": {"current": {"label": "이번 회차 · 12/10 · 12/15", "
 const HANDSON = 'https://kep-yang-mi.github.io/kep-ai-common-course/handson/';
 const CREW_APP = "https://script.google.com/a/macros/kakaoenterprise.com/s/AKfycbwcq3kTbQgNlpWYSFAQ3av_GXCC9b4Gm0dyhC8Fhi2yfjfjRZ2DaMNmVBEBq1PwPPPD/exec";
 const PM_FORM = CREW_APP ? Object.fromEntries(PM.tasks.map(t => [t.id, CREW_APP + '?task=' + encodeURIComponent(t.id)])) : {};
+const PM_TOOL_STEPS = {"claude": ["claude.ai 왼쪽 메뉴에서 ‘프로젝트’ → ‘새 프로젝트’를 누르고 이름을 ‘KEP AI 실습’으로 만드세요.", "프로젝트 화면 오른쪽 ‘프로젝트 지침(Instructions)’의 편집을 눌러 rules.md 본문을 붙여 넣고 저장하세요. 길이 제한에 걸리면 1·2·3·5장만 넣습니다.", "그 프로젝트 안에서 새 대화를 열고 ‘개인 API 키로 로그인하는 법 알려 줘’라고 물어 보세요."], "chatgpt": ["ChatGPT 왼쪽 메뉴에서 ‘프로젝트’ → ‘새 프로젝트’를 누르고 이름을 ‘KEP AI 실습’으로 만드세요.", "프로젝트 이름 옆 ⋯ → ‘지침(Instructions)’에 rules.md 본문을 붙여 넣고 저장하세요. 프로젝트가 없으면 설정 → 개인 맞춤 → 맞춤형 지침에 넣습니다.", "그 프로젝트 안에서 새 대화를 열고 ‘개인 API 키로 로그인하는 법 알려 줘’라고 물어 보세요."], "gemini": ["Gemini 왼쪽 메뉴에서 ‘Gem 관리자’ → ‘새 Gem’을 누르세요.", "‘요청사항(지침)’ 칸에 rules.md 본문을 붙여 넣고 이름을 ‘KEP AI 실습’으로 저장하세요.", "그 Gem으로 대화를 열고 ‘개인 API 키로 로그인하는 법 알려 줘’라고 물어 보세요."]}; // #0 도구별 화면 단계(메뉴 이름은 도구 업데이트로 조금 다를 수 있음)
 const PM_VOICE = {}; // 태스크 공개 때 Bee 라디오 멘트 오디오 (생성 뒤 채움)
 function pmAnnounce(t) { const au = $('#pmAudio'), src = PM_VOICE[t.id]; if (au && src) { au.src = src; au.play().catch(() => { }); } } // 태스크별 구글 폼 주소 (운영 시트 연결 뒤 채움). 비어 있으면 '제출 표시(시연)'
 // 진행 방식 (사용자 2026-11-28): 세션 시작 뒤 처음 30분은 강의(태스크 잠금, 라디오 대기), 그다음 핸즈온은 라이언이 이끌며
@@ -1183,27 +1185,36 @@ function pmCard(t) {
     ${t.ryan ? `<p class="pm-ryan">🦁 “${esc(t.ryan)}”</p>` : ''}<p>${esc(t.desc || '')}</p>${t.slot === 'after' && PM.after_deadline ? `<p class="pm-note">과정 후 1주 태스크 · ${esc(PM.after_deadline.slice(5).replace('-', '/'))}까지 제출</p>` : ''}${t.placeholder ? '<p class="pm-note">내용은 확정되면 바꿔 넣을 자리표시예요.</p>' : ''}
     ${t.benefit ? `<p class="pm-ben">💡 ${esc(t.benefit)}</p>` : ''}
     ${next ? '<p class="pm-note">다음 회차 태스크예요. 아직 시작할 수 없어요.</p>' : !pmIsOpen(t) ? `<p class="pm-lock">🔒 ${pmTimeOf(t.id) ? `회차 당일 ${esc(pmTimeOf(t.id))}에 라이언이 건네줘요` : '공개 시각 미정'}${pmLeft(t) ? ` · <b data-left="${esc(t.id)}">${pmLeft(t)}</b> 남음` : ''}</p>` : `
-    ${t.steps ? `<h4>이렇게 해요</h4><ol>${li(t.steps)}</ol>` : ''}
-    ${t.prompt_template ? `<h4>요청문 <button class="mini-btn" id="pmCopy">복사</button></h4><pre>${esc(t.prompt_template)}</pre>` : ''}
-    ${pmFiles(t).length ? `<h4>실습 파일</h4><p class="pm-files">${pmFiles(t).map(f => `<a href="${HANDSON}${encodeURI(f)}" target="_blank" rel="noopener">${esc(f.split('/').pop())}</a>`).join('')}</p>` : ''}
-    ${t.submit?.length ? `<h4>제출할 것</h4><ol>${li(t.submit)}</ol>` : ''}
-    ${t.vj_hint ? `<details><summary>라이언에게 힌트 듣기</summary><p>${esc(t.vj_hint)}</p></details>` : ''}
+    ${(() => { let n = 0; const H = x => `<h4 class="pm-step"><i>${++n}</i> ${x}</h4>`, tool = pmAll.tool || 'claude', ts = t.id === 'm0' ? PM_TOOL_STEPS[tool] : null;
+      return (pmFiles(t).length ? H('파일 받기') + `<p class="pm-files">${pmFiles(t).map(f => `<a href="${HANDSON}${encodeURI(f)}" target="_blank" rel="noopener" download>${esc(f.split('/').pop())}</a>`).join('')}</p>` : '')
+      + (t.prompt_template ? H('요청문 복사 <button class="mini-btn" id="pmCopy">복사</button>') + `<pre>${esc(t.prompt_template)}</pre>` : '')
+      + H('AI에서 실행') + (ts ? `<p class="pm-tools">내 도구: ${Object.keys(PM_TOOL_STEPS).map(k => `<button class="mini-btn${k === tool ? ' on' : ''}" data-pmtool="${k}" aria-pressed="${k === tool}">${{ claude: 'Claude', chatgpt: 'ChatGPT', gemini: 'Gemini' }[k]}</button>`).join('')}</p><ol>${li(ts)}</ol>` : t.steps ? `<ol>${li(t.steps)}</ol>` : '')
+      + (t.vj_hint ? `<details><summary>라이언에게 힌트 듣기</summary><p>${esc(t.vj_hint)}</p></details>` : '')
+      + H('제출') + (t.submit?.length ? `<ol>${li(t.submit)}</ol>` : '') + '<p class="pm-note">아래 버튼으로 크루 웹앱을 열어 답을 내면 돼요.</p>'; })()}
     <p class="pm-row">${done ? `<span class="pm-done">✓ 제출 확인됨${pmMe?.tasks?.[t.id]?.points != null ? ' · ' + esc(String(pmMe.tasks[t.id].points)) + 'P' : ''}</span>` : opened ? `<span class="pm-wait">📨 제출 페이지 열림 · 확인 대기</span><button class="primary" id="pmCheck">제출 확인하기</button><button id="pmSubmit">제출 페이지 다시 열기</button>` : taken ? `<button class="primary" id="pmSubmit">${PM_FORM[t.id] ? '크루 웹앱에서 숙제 받기·제출' : '제출 페이지 (준비 중)'}</button>` : `<button class="primary" id="pmTake">${PM_FORM[t.id] ? '이 태스크 받기 · 크루 웹앱에서 열기 ↗' : '이 태스크 받기'}</button>`}
       <a class="mini-btn" href="${HANDSON}index.html#${esc(t.id)}" target="_blank" rel="noopener">핸즈온 페이지</a></p>
-    ${opened && !done ? `<p class="pm-note">크루 웹앱에서 제출을 마치면 확인 뒤 라이언 온보딩이 올라가요. ${esc(pmMeNote())}</p>` : ''}${taken && !PM_FORM[t.id] ? '<p class="pm-note">제출 주소가 아직 없어요(운영 시트 연결 전).</p>' : ''}`}`;
+    ${opened && !done ? `<div class="pm-pending"><b>제출했는데 그대로인가요?</b><ol><li>크루 웹앱에서 마지막 ‘제출’ 버튼까지 눌렀는지 확인하세요.</li><li>${CREW_APP ? `<a href="${CREW_APP}?type=mepage" target="_blank" rel="noopener">내 포인트 ↗</a>` : '내 포인트'}에서 이 태스크가 점수로 보이면 제출된 거예요. 사진·링크 문항은 진행자 확인 뒤 바뀔 수 있어요.</li><li>여기서 ‘제출 확인하기’를 누르면 라이언 온보딩에 반영돼요. 그동안 다음 태스크를 해도 돼요.</li></ol>${pmMeNote() ? `<small>${esc(pmMeNote())}</small>` : ''}<button class="mini-btn" id="pmNextTask">다음 태스크 보기 ▶</button></div>` : ''}${taken && !PM_FORM[t.id] ? '<p class="pm-note">제출 주소가 아직 없어요(운영 시트 연결 전).</p>' : ''}`}`;
   $('#pmCard').hidden = false; $('#pmCard').scrollTop = 0;
+}
+const pmFirst = () => { const req = ['q1', 'q2', 'm0'].map(id => PM.tasks.find(t => t.id === id)).filter(Boolean); return req.find(t => !pmSt.done.includes(t.id) && !pmSt.opened.includes(t.id)) || PM.tasks.find(t => t.id === 'm6') || req[0]; };
+function pmGuide() {
+  const has = id => pmSt.done.includes(id) || pmSt.opened.includes(id), quiz = ['q1', 'q2'].filter(has).length, prac = PM.tasks.some(t => t.round === 'current' && !['q1', 'q2', 'm0'].includes(t.id) && has(t.id));
+  const step = (ok, txt) => `<li class="${ok ? 'ok' : ''}">${ok ? '✓' : '○'} ${txt}</li>`;
+  return `<div class="pm-guide"><b>오늘은 라이언의 첫 출근을 도와주세요.</b><p>먼저 내 참가 회차를 고르세요. 필수 과정을 마친 뒤, 내 업무와 가까운 실습을 선택하면 됩니다. 처음이라면 ‘라이언 보고서의 실수 찾기’를 추천해요. 실습이 끝나면 내 업무에 다시 쓸 요청문 하나를 가져갈 수 있어요.</p>`
+    + `<ol>${step(!!pmSt.session, '회차 선택')}${step(quiz === 2, `퀴즈 2개 (${quiz}/2)`)}${step(has('m0'), '회사 규칙 설정(#0)')}${step(prac, '실습 고르기 · 선택')}${step(pmPct() >= 100, '제출 확인 → 수료')}</ol>`
+    + `<button class="primary" id="pmStart">처음이라면 이 순서로 ▶ ${esc((pmFirst() || {}).title || '')}</button></div>`;
 }
 function pmRender() {
   if (!$('#pmPanel')) return;
   const pct = pmPct();
-  $('#pmLoad').innerHTML = `<span>🦁 라이언은 온보딩중</span><i><s style="width:${pct}%"></s></i><b>${pct}%${pmBonus() ? ` · 보너스 +${pmBonus()}` : ''}</b>` + `<small class="pm-rule">${pct >= 100 ? '온보딩 완료! 수료 조건을 채웠어요. 남은 태스크는 보너스예요.' : '진단 퀴즈 · AX 퀴즈 · 미션 하나를 제출하면 100%'}</small>`;
+  $('#pmLoad').innerHTML = `<span>🦁 라이언은 온보딩중</span><i><s style="width:${pct}%"></s></i><b>${pct}%${pmBonus() ? ` · 보너스 +${pmBonus()}` : ''}</b>` + `<small class="pm-rule">${pct >= 100 ? '온보딩 완료! 수료 조건을 채웠어요. 실습은 보너스예요.' : '퀴즈 2개 + 회사 규칙 설정(#0)이면 수료, 실습은 선택(보너스)'}</small>`;
   const item = (t, r) => {
     const st = pmSt.done.includes(t.id) ? '<em class="ok">제출 확인</em>' : pmSt.opened.includes(t.id) ? '<em class="go">확인 대기</em>' : pmSt.taken.includes(t.id) ? '<em class="go">진행 중</em>' : r === 'current' && !pmIsOpen(t) ? `<em class="lk">🔒 ${esc(pmTimeOf(t.id) || '미정')}</em>` : r === 'current' ? '<em class="new">공개</em>' : '';
     return `<button class="pm-item ${r}${r === 'current' && !pmIsOpen(t) ? ' locked' : ''}" data-pmt="${esc(t.id)}"><span>${esc(t.icon || '')}</span><span>${esc(t.title)}</span><b>${esc(pmTaskPoints(t))}</b>${st}</button>`;
   };
   const sess = PM.rounds.current.sessions;
-  const groups = `<div class="pm-sess"><span>내 회차</span>${sess.map(s => `<button class="mini-btn${pmSt.session === s ? ' on' : ''}" data-pmsess="${esc(s)}" aria-pressed="${pmSt.session === s}">${esc(s.slice(5).replace('-', '/'))}</button>`).join('')}</div>`
-    + PM.slots.map(sl => { const ts = PM.tasks.filter(t => t.round === 'current' && t.slot === sl.id); return ts.length ? `<h4>${esc(sl.label)}</h4>` + ts.map(t => item(t, 'current')).join('') : ''; }).join('')
+  const groups = pmGuide() + `<div class="pm-sess"><span>내 회차</span>${sess.map(s => `<button class="mini-btn${pmSt.session === s ? ' on' : ''}" data-pmsess="${esc(s)}" aria-pressed="${pmSt.session === s}">${esc(s.slice(5).replace('-', '/'))}</button>`).join('')}</div>`
+    + PM.slots.map(sl => { const ts = PM.tasks.filter(t => t.round === 'current' && t.slot === sl.id); return ts.length ? (sl.id === 'basic' ? `<h4 class="pm-req">필수 · 수료 조건 <small>퀴즈 2개 + 회사 규칙 설정(#0)</small></h4>` : (sl.id === 'opener' ? '<p class="pm-split">여기부터는 선택 · 보너스 포인트</p>' : '') + `<h4>선택 · ${esc(sl.label)}</h4>`) + ts.map(t => item(t, 'current')).join('') : ''; }).join('')
     + `<h4>${esc(PM.rounds.next.label)} <small>딤드 · 아직 시작 못 해요</small></h4>` + PM.tasks.filter(t => t.round === 'next').map(t => item(t, 'next')).join('');
   const ph = pmPhase(), up = pmUpcoming(), clock = ph === 'off' ? (pmSt.session && pmSessionDay() ? `내가 고른 회차(${pmSt.session.slice(5).replace('-', '/')})는 오늘이 아니라 잠겨 있어요` : '오늘은 회차 날이 아니라 모두 잠겨 있어요 (회차: ' + PM.rounds.current.sessions.map(s => s.slice(5).replace('-', '/')).join(' · ') + ')') : ph === 'before' ? `세션 시작 ${esc(PM_SCHED.start)} 전이에요` : ph === 'lecture' ? `🎤 강의 중 · ${pmFmt(pmHandsOn())}부터 라이언이 핸즈온을 이끌어요` : up ? `다음 태스크 ${esc(up.zone || '')} 공개까지 <b data-left="${esc(up.id)}">${pmLeft(up) || '-'}</b>` : '오늘 태스크가 모두 공개됐어요';
   $('#pmList').innerHTML = `${PM_PREVIEW ? `<p class="pm-clock pm-prev">🧪 ${PM_OPEN_ALL ? '테스트 기간' : '미리보기 모드'} · 날짜 잠금 없이 모든 태스크가 열려 있어요 (테스트 기록은 나중에 일괄 삭제)</p>` : ''}<p class="pm-clock">${PM_PREVIEW ? '' : clock}${PM_SCHED.demo ? ' <small>(시연 시계)</small>' : ''}</p>` + groups;
@@ -1235,7 +1246,7 @@ function pmInit() {
     <button id="pmBadge" class="pm-badge" hidden aria-label="라이언에게서 태스크 카드 받기">🗂️</button>
     <aside id="pmPanel" class="pm-panel" hidden aria-label="라이언 태스크"><div id="pmLoad" class="pm-load"></div><div id="pmList"></div><p id="pmFoot" class="small"></p>
       <p class="small">${esc(PM.notices?.[0] || '')}</p></aside>
-    <section id="pmCard" class="pm-card" hidden aria-label="태스크 카드"></section><audio id="pmAudio" preload="none"></audio>`);
+    <section id="pmCard" class="pm-card" hidden aria-label="태스크 카드"></section><audio id="pmAudio" preload="none"></audio><button id="pmNew" class="pm-new" hidden></button>`);
   $('#btnPM').addEventListener('click', () => pmToggle());
   $('#pmBadge').addEventListener('click', pmTalk);
   fr.addEventListener('click', e => {
@@ -1245,6 +1256,10 @@ function pmInit() {
     if (e.target.id === 'pmTake') { if (!pmSt.taken.includes(pmCur.id)) pmSt.taken.push(pmCur.id); const u = PM_FORM[pmCur.id]; if (u) { window.open(u, '_blank', 'noopener'); if (!pmSt.opened.includes(pmCur.id)) pmSt.opened.push(pmCur.id); } pmSave(); pmCard(pmCur); pmBubble(u ? '크루 웹앱에서 태스크를 열었어요. 거기서 풀고 제출하면 확인 뒤 라이언 온보딩에 반영돼요.' : '태스크를 받으셨네요. 자리에서 풀고, 다 되면 카운터에서 제출해 주세요.'); return; }
     if (e.target.id === 'pmSubmit') { const u = PM_FORM[pmCur.id]; if (!u) { toast('제출 주소가 아직 없어요.'); return; } window.open(u, '_blank', 'noopener'); if (!pmSt.opened.includes(pmCur.id)) pmSt.opened.push(pmCur.id); pmSave(); pmCard(pmCur); pmBubble('제출 페이지를 열었어요. 거기서 제출을 마치고 돌아오면 확인해서 라이언 온보딩에 반영할게요.'); return; }
     if (e.target.id === 'pmCheck' || e.target.id === 'pmRefresh') { pmFetchMe(true); toast('크루 웹앱에서 내 제출을 확인하고 있어요.'); return; }
+    if (e.target.id === 'pmNew') { const t = PM.tasks.find(x => x.id === e.target.dataset.newid); e.target.hidden = true; if (t) pmCard(t); return; }
+    if (e.target.id === 'pmStart') { const t = pmFirst(); if (t) pmCard(t); if (!pmSt.session) toast('먼저 내 참가 회차(12/10 또는 12/15)를 골라 주세요.'); return; }
+    if (e.target.id === 'pmNextTask') { const t = pmFirst() && !pmSt.done.includes(pmFirst().id) && pmFirst().id !== pmCur.id ? pmFirst() : PM.tasks.find(x => x.round === 'current' && !pmSt.done.includes(x.id) && !pmSt.opened.includes(x.id) && pmIsOpen(x)); if (t) pmCard(t); else toast('지금 열린 태스크는 모두 받았어요.'); return; }
+    { const tb = e.target.closest('[data-pmtool]'); if (tb) { pmAll.tool = tb.dataset.pmtool; pmSave(); pmCard(pmCur); return; } }
     if (e.target.id === 'pmClose') { $('#pmCard').hidden = true; return; }
     if (e.target.closest('#pmLoad') && matchMedia('(max-width:700px)').matches) { $('#pmPanel').classList.toggle('pm-min'); return; }
   });
@@ -1261,7 +1276,7 @@ function pmInit() {
   setInterval(() => { // 1초마다: 카운트다운 갱신, 새로 공개된 태스크가 있으면 라이언이 알림
     const open = pmOpened().map(t => t.id).join(',');
     const ph = pmPhase(); if (pmOn && pmPhaseSeen && ph !== pmPhaseSeen && ph === 'handson') { pmBubble('강의 잘 들으셨나요? 지금부터 핸즈온 시간이에요. 시간이 되면 라이언이 태스크를 하나씩 건네줄 거예요. 카운터로 오세요!'); pmRender(); } pmPhaseSeen = ph;
-    if (pmOpenSeen !== null && open !== pmOpenSeen) { const nt = pmOpened().filter(t => !pmOpenSeen.split(',').includes(t.id)).pop(); refreshPointsScreen(); if (pmOn) { pmRender(); if (nt) { pmBubble(pmRadioLine(nt)); pmCard(nt); pmAnnounce(nt); } } }
+    if (pmOpenSeen !== null && open !== pmOpenSeen) { const nt = pmOpened().filter(t => !pmOpenSeen.split(',').includes(t.id)).pop(); refreshPointsScreen(); if (pmOn) { pmRender(); if (nt) { pmBubble(pmRadioLine(nt)); pmAnnounce(nt); const nb = $('#pmNew'); nb.dataset.newid = nt.id; const nn = pmOpened().filter(t => !pmOpenSeen.split(',').includes(t.id)); if (nn.length > 1) nb.dataset.newid = nn[0].id; nb.textContent = nn.length > 1 ? `🆕 새 미션 ${nn.length}개 도착 · 눌러서 보기` : `🆕 새 미션 도착 · ${nt.title}`; nb.hidden = false; } } }
     pmOpenSeen = open;
     $$('[data-left]').forEach(el => { const t = PM.tasks.find(x => x.id === el.dataset.left); if (t) el.textContent = pmLeft(t) || '-'; });
   }, 1000);
