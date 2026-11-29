@@ -118,11 +118,11 @@ body[data-tool=claude] .only-chatgpt,body[data-tool=chatgpt] .only-claude{displa
  <div class="sec-h"><span class="num">1</span><h2>오늘 할 일</h2><span class="right">수료 = 필수 3개</span></div>
  <ol>
   <li>아래 <b>내 회차</b>와 크루 웹앱에서 참가 회차(12/10 또는 12/15)를 고르세요. 도전(m5) 파일이 회차마다 달라요.</li>
-  <li><b>필수</b>: 진단 퀴즈 · AX 퀴즈 · 회사 규칙 넣기(#0)</li>
+  <li><b>필수</b>: 진단 퀴즈 · AX 방향성 퀴즈 · 회사 규칙 넣기(#0)</li>
   <li><b>선택</b>: 내 업무와 가까운 실습을 하나 골라 보세요. 처음이라면 <a href="#m6">라이언 보고서의 실수 찾기</a>를 추천해요.</li>
   <li>카드마다 ① 파일 받기 → ② 요청문 복사 → ③ AI에서 실행 → ④ 크루 웹앱에서 제출 순서로 하면 돼요.</li>
  </ol>
- <p class="rule">수료 조건: 퀴즈 2개 + 회사 규칙 넣기(#0)만 제출해도 수료예요. 다른 실습은 선택(보너스)이고, 하면 포인트가 더 쌓여요.</p>
+ <p class="rule">수료 조건: 12월 22일까지 퀴즈 2개 + 회사 규칙 넣기(#0)만 제출해도 수료예요. 다른 실습은 선택(보너스)이고, 하면 포인트가 더 쌓여요.</p>
  <details class="online"><summary><b>온라인으로 참여한다면</b></summary>
   <ol>
    <li><b>입장</b>: 과정 안내로 받은 회의 링크로 들어와 진행자 안내를 들어요.</li>
@@ -163,6 +163,7 @@ const cur=D.tasks.filter(t=>t.round==="current");
 const ptsOf=t=>(SHEET[t.id]&&SHEET[t.id].points!=null)?SHEET[t.id].points:t.points;
 const submitted=id=>meOK()&&!!((ME.tasks||{})[id]||{}).submitted; // 크루 웹앱(서버)이 제출을 확인한 것만
 const appOK=u=>/^https:\/\/script\.google\.com\//.test(u||"");
+const mePage=u=>appOK(u)&&!/[?&]type=mepage/.test(u)?u+(u.includes("?")?"&":"?")+"type=mepage":u; // 내 포인트는 항상 mepage로
 const submitUrl0=t=>(SHEET[t.id]||{}).submitUrl||(appOK(CFG.sheetWebAppUrl)?CFG.sheetWebAppUrl+"?task="+encodeURIComponent(t.id):"")||CFG.formUrl||"";
 const submitUrl=t=>{const u=submitUrl0(t);return u&&mySess&&appOK(u)?u+(u.includes("?")?"&":"?")+"session="+encodeURIComponent(mySess.slice(5).replace("-","/")):u};
 
@@ -171,7 +172,7 @@ document.querySelectorAll(".tools button").forEach(b=>b.onclick=()=>setTool(b.da
 setTool((()=>{try{return localStorage.getItem("tool")||"claude"}catch(e){return "claude"}})());
 
 function drawMine(){
-  const el=$("#mine"), url=CFG.sheetWebAppUrl, my=CFG.myPointsUrl||"";
+  const el=$("#mine"), url=CFG.sheetWebAppUrl, my=mePage(CFG.myPointsUrl||"");
   if(/^https:\/\/script\.google\.com\//.test(my)){el.innerHTML=`<div class="row"><b>내 포인트</b><a class="go" href="${esc(my)}" target="_blank" rel="noopener">회사 계정으로 내 포인트 보기</a></div><p class="mut" style="margin:6px 0 0">새 탭에서 회사 구글 계정(LDAP)으로 본인 포인트·응모권·티어만 보여 드려요. 다른 사람 점수나 순위는 나오지 않습니다.</p>`;return;}
   if(!url){el.innerHTML=`<div class="row"><b>내 포인트</b><span class="mut">과정 당일 열려요</span></div><p class="mut" style="margin:6px 0 0">회사 구글 계정(LDAP)으로 본인 포인트만 보여 드려요. 다른 사람 점수나 순위는 나오지 않습니다.</p>`;return;}
   const page=url+(url.includes("?")?"&":"?")+"type=mepage";
@@ -255,7 +256,7 @@ function detail(t){
     ${d?'<span class="st">✓ 제출 확인됨</span>':opened(t.id)?'<span class="wait">📨 제출 화면 열림 · 확인 대기</span><button class="go ghost" data-check="1">제출 확인하기</button>':""}
     <a class="go ghost" href="../office-world/gurum/#take=${encodeURIComponent(t.id)}">3D 구름다방에서 받기</a>
    </div>
-   <p class="after">제출했는데 진행률이 그대로라면 실패가 아니에요. 운영 시트가 확인하는 데 잠깐 걸려요. ${CFG.myPointsUrl?`<a href="${esc(CFG.myPointsUrl)}" target="_blank" rel="noopener">크루 웹앱 내 포인트</a>`:"크루 웹앱 내 포인트"}에서 제출 여부를 확인하고, 다음 태스크로 넘어가세요.</p>
+   <p class="after">제출했는데 진행률이 그대로라면 실패가 아니에요. 운영 시트가 확인하는 데 잠깐 걸려요. ${CFG.myPointsUrl?`<a href="${esc(mePage(CFG.myPointsUrl))}" target="_blank" rel="noopener">크루 웹앱 내 포인트</a>`:"크루 웹앱 내 포인트"}에서 제출 여부를 확인하고, 다음 태스크로 넘어가세요.</p>
    <p class="hint">💡 힌트: ${esc(t.vj_hint)}</p>
    <p class="mut">폼 첫 질문에서 참가 회차(12/10 또는 12/15)를 꼭 고르세요. 회차마다 정답이 달라요.</p>
   </div>`;
@@ -268,15 +269,17 @@ const dueText=t=>isBadge(t)&&badgeDL()?kd(badgeDL())+"까지 제출":"";
 // 과정 후 태스크(slot after): 3D와 같은 기준. 내 회차(안 골랐으면 첫 회차) 다음 날부터 after_deadline까지 열림
 const ymd=x=>x.slice(5).replace("-","/");
 function afterLock(t){
-  if(t.slot!=="after"||t.round!=="current") return "";
+  if(t.round!=="current") return "";
   const today=new Date().toLocaleDateString("sv-SE"), base=mySess||SESS[0]||"", dl=(D.rules||{}).after_deadline||"";
+  // 당일 태스크: 뱃지용은 badge_deadline 뒤 마감, 뱃지 밖(m5 도전)은 마지막 회차가 지나면 마감. 과정 전 미리 보기는 열어 둠
+  if(t.slot!=="after"){const bd=badgeDL(), last=mySess||SESS[SESS.length-1]||""; if(isBadge(t)) return bd&&today>bd?"마감":""; return last&&today>last?"마감":"";}
   if(base&&today<=base){const nd=new Date(base+"T00:00:00");nd.setDate(nd.getDate()+1);return "🔒 "+ymd(nd.toLocaleDateString("sv-SE"))+"부터"}
   if(dl&&today>dl) return "마감";
   return "";
 }
 function card(t){
   const lock=afterLock(t), next=t.round!=="current"||!!lock, d=submitted(t.id), o=openId===t.id&&!next;
-  const p=ptsOf(t), meta=[t.form,t.minutes?t.minutes+"분":null,p!=null?p+"P":"포인트 확정 전",dueText(t)||null].filter(Boolean).map(esc).join(" · ");
+  const p=ptsOf(t), meta=[t.form,t.minutes?t.minutes+"분":null,p!=null?p+"P":"포인트 확정 전",(dueText(t)&&!String(t.form||"").includes("까지 제출"))?dueText(t):null].filter(Boolean).map(esc).join(" · ");
   const btn=next?`<span class="go ghost" aria-disabled="true">${lock?esc(lock):"다음 회차"}</span>`:`<button class="go${o?" ghost":""}" data-open="${t.id}" aria-expanded="${o}" aria-controls="d-${t.id}">${o?"접기":d?"다시 보기":"시작"}</button>`;
   return `<article class="card ${next?"next":""} ${o?"open":""}" id="${esc(t.id)}"><div class="head"><div class="ic" aria-hidden="true">${t.icon||"•"}</div><div><p class="ttl">${esc(t.title)}</p><p class="desc">${esc(t.desc)}</p>${t.benefit?`<p class="ben"><b>💡 효익</b> ${esc(t.benefit)}</p>`:""}</div><div class="meta"><span>${meta} ${d?'<span class="st">✓ 제출 확인됨</span>':opened(t.id)&&!next?'<span class="wait">📨 확인 대기</span>':""}</span>${btn}</div></div><div id="d-${t.id}">${o?detail(t):""}</div></article>`;
 }
