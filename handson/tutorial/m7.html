@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>구름다방 메뉴판 분석: 사진을 표로</title><style>
+:root{--ink:#111827;--muted:#4b5563;--line:#e5e7eb;--bg:#f5f7fb;--card:#fff;--navy:#0f172a;--blue:#2563eb;--blue-soft:#eff6ff;--green:#0f766e;--green-soft:#f0fdfa;--amber:#92400e;--amber-soft:#fffbeb;--code:#0f172a;--codeink:#e2e8f0}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--ink:#e5e7eb;--muted:#9ca3af;--line:#334155;--bg:#0b1120;--card:#111827;--navy:#e5e7eb;--blue:#60a5fa;--blue-soft:#172554;--green:#34d399;--green-soft:#052e24;--amber:#fbbf24;--amber-soft:#2a1d05;--code:#020617}}
+*{box-sizing:border-box}body{margin:0;font-family:Pretendard,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:var(--ink);background:var(--bg);line-height:1.7;font-size:16px}
+.wrap{max-width:860px;margin:0 auto;padding:0 16px}
+header{position:sticky;top:0;z-index:5;background:var(--card);border-bottom:1px solid var(--line)}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:56px}
+.top a{color:var(--muted);text-decoration:none;font-size:14px}
+.toolsw{display:flex;gap:4px;border:1px solid var(--line);border-radius:999px;padding:3px}
+.toolsw button{border:0;background:none;padding:5px 12px;border-radius:999px;font:inherit;font-size:14px;cursor:pointer;color:var(--muted)}
+.toolsw button.on{background:var(--blue);color:#fff}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:8px 0}
+.chips a{white-space:nowrap;font-size:14px;text-decoration:none;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:3px 12px}
+.chips a b{color:var(--blue);margin-right:4px}
+h1{font-size:28px;line-height:1.35;margin:28px 0 8px}
+.lead{color:var(--muted);margin:0 0 16px}
+.summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:16px 0 8px}
+.summary div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 14px;font-size:15px}
+.summary span{display:block;font-size:13px;color:var(--muted)}
+.ryan{background:var(--blue-soft);border-left:4px solid var(--blue);border-radius:12px;padding:12px 16px;margin:14px 0}
+section.part{margin:34px 0}
+.ph{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.num{flex:none;width:40px;height:40px;border-radius:12px;background:var(--navy);color:var(--bg);display:grid;place-items:center;font-weight:800;font-size:20px}
+.ph h2{margin:0;font-size:21px}.ph small{color:var(--muted);font-weight:500;margin-left:6px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 20px;margin-bottom:14px}
+.step h3{margin:0 0 8px;font-size:17px}.step h3 em{font-style:normal;color:var(--blue);margin-right:6px}
+.step h3 .opt{font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:1px 8px;margin-left:6px;font-weight:500}
+.step ul{margin:0 0 8px;padding-left:20px}
+.where{background:var(--bg);border:1px dashed var(--line);border-radius:10px;padding:8px 12px;margin:6px 0 8px;font-size:15px}
+body[data-tool=claude] .only-chatgpt,body[data-tool=chatgpt] .only-claude{display:none}
+.copy{position:relative;margin:8px 0}.copy pre{white-space:pre-wrap;background:var(--code);color:var(--codeink);border-radius:12px;padding:14px 14px 14px;margin:0;font-size:14px}
+.copy button{position:absolute;top:8px;right:8px;border:0;border-radius:8px;padding:4px 10px;cursor:pointer;font:inherit;font-size:13px}
+.check{background:var(--green-soft);color:var(--green);border-radius:10px;padding:8px 12px;margin:8px 0 0;font-weight:600}
+.warn{background:var(--amber-soft);color:var(--amber);border-radius:10px;padding:8px 12px;margin:8px 0 0}
+details{margin-top:8px;border:1px solid var(--line);border-radius:10px;padding:6px 12px}details summary{cursor:pointer;color:var(--blue)}
+.prog{font-size:14px;color:var(--muted);margin:0 0 8px}.prog b{color:var(--green)}
+.todo{list-style:none;padding:0;margin:0}.todo li{margin:6px 0}.todo label{display:flex;gap:10px;align-items:flex-start;cursor:pointer}
+.todo input{width:20px;height:20px;margin-top:3px;accent-color:var(--green)}
+.files{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 0;padding:0;list-style:none}.files a{display:inline-block;border:1px solid var(--line);border-radius:10px;padding:4px 10px;text-decoration:none;color:var(--blue);font-size:14px}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{border:1px solid var(--line);padding:6px 8px;text-align:left}th{background:var(--bg)}
+.tablewrap{overflow-x:auto}
+.chat p{margin:6px 0;padding:8px 12px;border-radius:12px;max-width:90%}.chat .me{background:var(--blue-soft);margin-left:auto}.chat .ai{background:var(--bg)}
+.chat p b{display:block;font-size:12px;color:var(--muted)}
+.submit{list-style:none;padding:0;margin:0 0 12px}.submit li{border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin-bottom:6px}
+.btn{display:inline-block;background:var(--blue);color:#fff;text-decoration:none;font-weight:700;border-radius:12px;padding:10px 18px}
+.wrapup{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.wrapup div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}.wrapup span{display:block;font-size:13px;color:var(--muted)}
+.next{margin:18px 0 48px}.next a{color:var(--blue);font-weight:700}
+.note{font-size:14px;color:var(--muted)}
+@media (max-width:600px){h1{font-size:23px}.card{padding:14px}}
+</style></head>
+<body data-tool="claude" data-id="m7">
+<header><div class="wrap"><div class="top"><a href="../index.html">← 태스크 목록</a>
+<div class="toolsw"><button data-set="claude">Claude</button><button data-set="chatgpt">ChatGPT</button></div></div>
+<nav class="chips"><a href="#p0"><b>0</b>준비</a><a href="#p1"><b>1</b>오늘 만드는 것</a><a href="#p2"><b>2</b>따라 하기</a><a href="#p3"><b>3</b>확인·제출</a><a href="#p4"><b>4</b>마무리</a></nav></div></header>
+<main class="wrap">
+<h1>구름다방 메뉴판 분석: 사진을 표로</h1>
+<p class="lead">메뉴판과 영수증 사진 여섯 장을 표 하나로 바꾸고, 합계로 맞는지 확인한 뒤 이번 주 판매를 계산합니다.</p>
+<div class="summary"><div><span>⏱ 소요 시간</span>약 20분</div><div><span>👥 형태</span>개인 또는 2인 1조</div><div><span>🗂 구분</span>당일 · 개인 실습 1개 고르기</div><div><span>🎁 포인트</span>20P</div></div>
+<div class="ryan">📻 구름다방 사장님이 라이언에게 이번 주 영수증 사진을 주셨어요. 뭐가 제일 잘 팔렸는지, 구름 라떼로 얼마 벌었는지 알고 싶으시대요. 사진을 하나하나 엑셀에 옮기다간 라이언이 오늘 퇴근을 못 해요. 도와주세요!</div>
+
+<section class="part" id="p0"><div class="ph"><div class="num">0</div><h2>준비</h2></div>
+<div class="card"><p class="prog" id="prog-prep"></p><ul class="todo" data-k="prep"><li><label><input type="checkbox"><span>아래에서 사진 6장(메뉴판 1, 영수증 5)을 내려받으세요.</span></label></li><li><label><input type="checkbox"><span>#0에서 만든 프로젝트를 열어 두세요. 2인 1조면 한 사람 화면으로 함께 봐요.</span></label></li></ul><ul class="files"><li><a href="../data/7_메뉴판.png" download>⬇ 7_메뉴판.png</a></li><li><a href="../data/7_영수증_1130.png" download>⬇ 7_영수증_1130.png</a></li><li><a href="../data/7_영수증_1201.png" download>⬇ 7_영수증_1201.png</a></li><li><a href="../data/7_영수증_1202.png" download>⬇ 7_영수증_1202.png</a></li><li><a href="../data/7_영수증_1203.png" download>⬇ 7_영수증_1203.png</a></li><li><a href="../data/7_영수증_1204.png" download>⬇ 7_영수증_1204.png</a></li></ul>
+<p class="note">모든 실습 파일은 가상 데이터예요. 실제 사내 자료나 개인정보는 올리지 마세요.</p></div></section>
+
+<section class="part" id="p1"><div class="ph"><div class="num">1</div><h2>오늘 만드는 것</h2></div>
+<div class="card"><p class="note" style="margin-top:0">사진에서 받아 낼 표의 모양 (값은 예시예요)</p><div class="tablewrap"><table><tr><th>날짜</th><th>품목</th><th>수량</th><th>단가</th><th>금액</th></tr><tr><td>11/30</td><td>(음료 이름)</td><td>0</td><td>0</td><td>0</td></tr><tr><td>11/30</td><td>할인</td><td>-</td><td>-</td><td>-0</td></tr><tr><td>11/30</td><td>읽은 합 / 영수증 합계</td><td></td><td></td><td>0 / 0</td></tr></table></div></div>
+<p class="note">이 태스크에서 익히는 것: 사진 여러 장 넣기, 이미지 → 표 변환, 읽은 숫자 합계로 확인, 계산 과정 보여 달라고 하기</p></section>
+
+<section class="part" id="p2"><div class="ph"><div class="num">2</div><h2>따라 하기</h2></div><div class="card step"><h3><em>Step 1</em>사진 6장을 한 번에 첨부하기</h3><div class="where only-claude"><b>Claude</b> · 프로젝트 안 <b>새 채팅</b> → <b>+</b> → <b>파일 업로드</b>로 사진 6장을 한꺼번에 선택</div><div class="where only-chatgpt"><b>ChatGPT</b> · 프로젝트 안 <b>새 채팅</b> → <b>+</b> → <b>파일 추가</b>로 사진 6장을 한꺼번에 선택</div><p class="check">✅ 확인: 입력창 위에 사진 6장이 모두 보이면 성공이에요.</p></div><div class="card step"><h3><em>Step 2</em>영수증을 표 하나로 바꾸기</h3><ul><li>아래 요청문을 붙여 넣고 보내세요.</li></ul><div class="copy"><button type="button">복사</button><pre>첨부한 사진은 카페 메뉴판 1장과 일일 마감 영수증 5장이야.
+1. 영수증마다 날짜 | 품목 | 수량 | 단가 | 금액을 표 하나로 옮겨 줘. 할인과 환불도 한 줄씩 넣어.
+2. 날짜마다 네가 읽은 금액의 합과 영수증에 찍힌 합계가 같은지 확인하고, 다르면 어느 칸이 의심스러운지 알려 줘.
+3. 메뉴판의 가격 변경 공지를 반영해서 단가가 맞는지 확인해.
+4. 계산은 과정을 보여 주고, 사진에서 읽기 어려운 숫자는 &#x27;확인 필요&#x27;로 표시해.</pre></div><p class="check">✅ 확인: 날짜·품목·수량·단가·금액 다섯 열짜리 표 하나가 나오면 성공이에요.</p><details><summary>💡 사진 숫자를 AI가 잘못 읽으면요?</summary><p>그래서 영수증에 찍힌 합계와 비교하게 해요. 합이 안 맞는 날짜만 사진을 다시 보면 돼요.</p></details></div><div class="card step"><h3><em>Step 3</em>합계로 맞는지 확인하기</h3><ul><li>날짜마다 ‘읽은 금액의 합’과 ‘영수증 합계’가 같은지 보세요. 다르면 어느 칸이 의심스러운지 물어보세요.</li></ul><p class="check">✅ 확인: 다섯 날짜 모두 두 합이 같거나, 다른 칸을 사진에서 직접 고쳤으면 성공이에요.</p><p class="warn">⚠ 주의: 메뉴판의 가격 변경 공지를 놓치면 단가가 틀려요. 공지를 반영했는지 꼭 물어보세요.</p></div><div class="card step"><h3><em>Step 4</em>이번 주 판매 계산하기</h3><ul><li>가장 많이 팔린 음료(디저트 제외)와 구름 라떼 매출(환불 반영)을 계산하게 하세요.</li></ul><div class="copy"><button type="button">복사</button><pre>위 표로 이번 주 가장 많이 팔린 음료(디저트 제외)와 구름 라떼 매출(환불 반영)을 구해 줘. 계산 과정을 단계별로 보여 줘.</pre></div><p class="check">✅ 확인: 계산 과정에 환불 줄이 빠지지 않았으면 성공이에요.</p></div><div class="card step"><h3><em>Step 5</em>CSV로 받아 엑셀에서 열기</h3><ul><li>‘결과 표를 CSV로 줘’라고 해서 내려받고 엑셀에서 열어 보세요.</li></ul><p class="check">✅ 확인: 엑셀에서 열 다섯 개가 제대로 나뉘면 끝이에요.</p></div></section>
+
+<section class="part" id="p3"><div class="ph"><div class="num">3</div><h2>확인하고 제출</h2></div>
+<div class="card"><p class="prog" id="prog-done"></p><ul class="todo" data-k="done"><li><label><input type="checkbox"><span>사진 6장을 한 번에 넣었다</span></label></li><li><label><input type="checkbox"><span>다섯 열짜리 표를 받았다</span></label></li><li><label><input type="checkbox"><span>날짜별 합계를 영수증과 맞췄다</span></label></li><li><label><input type="checkbox"><span>가격 변경 공지를 반영했다</span></label></li><li><label><input type="checkbox"><span>계산 과정을 확인했다</span></label></li></ul></div>
+<div class="card"><p style="margin-top:0"><b>크루 웹앱에 이것을 적어 내요</b></p><ul class="submit"><li>이번 주(11/30~12/4) 가장 많이 팔린 음료는 무엇인가요? (디저트 제외)</li><li>이번 주 구름 라떼 매출은 얼마인가요? (환불 반영, 원 단위 숫자만)</li></ul>
+<a class="btn" href="https://script.google.com/a/macros/kakaoenterprise.com/s/AKfycbwcq3kTbQgNlpWYSFAQ3av_GXCC9b4Gm0dyhC8Fhi2yfjfjRZ2DaMNmVBEBq1PwPPPD/exec?task=m7" target="_blank" rel="noopener">크루 웹앱에서 제출하기 ↗</a>
+<p class="note">제출 화면 첫 질문에서 내 참가 회차(12/10 또는 12/15)를 고르세요. 회사 계정으로 로그인한 브라우저에서 열려요.</p></div></section>
+
+<section class="part" id="p4"><div class="ph"><div class="num">4</div><h2>마무리</h2></div>
+<div class="wrapup"><div><span>🧩 만든 것</span>사진을 표로 바꾸고 합계를 확인하는 요청문 1개</div><div><span>🧠 배운 기능</span>사진 여러 장 넣기, 이미지를 표로, 합계로 확인, 계산 과정 보여 달라고 하기</div><div><span>🏢 현업에서는</span>영수증·화이트보드·종이 표를 바로 엑셀용 데이터로 써요.</div></div>
+<p class="next">다음 태스크 → <a href="m8.html">라이언에게 인수인계하기: 흩어진 자료를 문서로</a></p></section>
+</main><script>
+var KEY='kep-tut-'+document.body.dataset.id;
+function get(k){try{return localStorage.getItem(k)}catch(e){return null}}function put(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+function tool(v){document.body.dataset.tool=v;put('kep-tool',v);document.querySelectorAll('.toolsw button').forEach(function(b){b.classList.toggle('on',b.dataset.set===v)})}
+document.querySelectorAll('.toolsw button').forEach(function(b){b.onclick=function(){tool(b.dataset.set)}});tool(get('kep-tool')||'claude');
+document.querySelectorAll('.copy').forEach(function(x){var b=x.querySelector('button'),p=x.querySelector('pre');b.onclick=function(){
+ var t=p.innerText;(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){b.textContent='복사됨'},function(){var r=document.createRange();r.selectNodeContents(p);var s=getSelection();s.removeAllRanges();s.addRange(r);b.textContent='선택됨 · Ctrl+C'});setTimeout(function(){b.textContent='복사'},1600)}});
+document.querySelectorAll('.todo').forEach(function(ul){var key=KEY+'-'+ul.dataset.k,saved={};try{saved=JSON.parse(get(key)||'{}')}catch(e){}
+ var boxes=ul.querySelectorAll('input'),out=document.getElementById('prog-'+ul.dataset.k);
+ function upd(){var n=0;boxes.forEach(function(c,i){if(c.checked)n++;saved[i]=c.checked});out.innerHTML='<b>'+n+' / '+boxes.length+'</b> 완료';put(key,JSON.stringify(saved))}
+ boxes.forEach(function(c,i){c.checked=!!saved[i];c.onchange=upd});upd()});
+</script></body></html>

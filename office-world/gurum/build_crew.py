@@ -125,13 +125,14 @@ for c in CAT["tasks"]:
     if m:
         t.update({k: m[k] for k in KEEP if m.get(k) not in (None, "", [])})
         t["mtitle"] = m["title"]
+        if m.get("tutorial"): t["tut"] = 1  # 단계별 튜토리얼 페이지 handson/tutorial/<id>.html 있음 (내용은 싣지 않음)
         t["points"] = PTOF.get(m["id"], m.get("points"))
         t["round"] = {"this": "current", "next": "next"}.get(m.get("round"), t["round"])
-        if m.get("form_url") and re.match(r"^https://(docs\.google\.com/forms/|forms\.gle/)", m["form_url"]):
+        if m.get("form_url") and re.match(r"^https://(docs\.google\.com/forms/|forms\.gle/|kep-yang-mi\.github\.io/kep-ai-common-course/)", m["form_url"]):
             t["form_url"] = m["form_url"]
         t["submit"] = [q["question"] if isinstance(q, dict) else str(q) for q in m.get("submit", [])]
         if t.get("steps"):
-            t["steps"] = [x.replace("POINT 제출 폼", "크루 웹앱 제출 화면(아래 ④ 제출)") for x in t["steps"]]
+            t["steps"] = [x.replace("POINT 제출 폼", "크루 웹앱 제출 화면(카드의 ‘제출’ 단계)") for x in t["steps"]]
     else:
         t["points"] = c.get("points")
     tasks.append(t)
@@ -533,6 +534,10 @@ s = rep(s, "제출은 현장과 같아요. 카드의 ④ 버튼으로 크루 웹
 s = rep(s, "      return (pmFiles(t).length ? H('파일 받기')", "      if (/^q\\d/.test(t.id)) return H('퀴즈 풀기') + (t.steps ? `<ol>${li(t.steps)}</ol>` : '') + (t.principles?.length ? `<h5>카카오엔터프라이즈 AXS 다섯 원칙</h5><ul>${li(t.principles)}</ul>` : '')\n        + (t.vj_hint ? `<details><summary>라이언에게 힌트 듣기</summary><p>${esc(t.vj_hint)}</p></details>` : '')\n        + H('제출') + (t.submit?.length ? `<ol>${li(t.submit)}</ol>` : '') + '<p class=\"pm-note\">퀴즈를 마치고 아래 버튼으로 크루 웹앱을 열어 결과를 내면 돼요.</p>'\n        + (t.prompt_template ? H('(선택) AI에게 물어보기 <button class=\"mini-btn\" id=\"pmCopy\">복사</button>') + `<pre>${esc(t.prompt_template)}</pre>` : '');\n      return (pmFiles(t).length ? H('파일 받기')")
 s = rep(s, "window.addEventListener('keydown', e => { if (e.target.closest('input,textarea,select')) return;",
         "window.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#pmCard') && !$('#pmCard').hidden) { $('#pmCard').hidden = true; e.preventDefault(); return; } if (e.target.closest('input,textarea,select')) return;")
+
+# 4-11) 카드에 '단계별 튜토리얼' 링크 (missions v0.9 tutorial)
+s = rep(s, '<a class="mini-btn" href="${HANDSON}index.html#${esc(t.id)}" target="_blank" rel="noopener">핸즈온 페이지</a></p>',
+        '${t.tut ? `<a class="mini-btn" href="${HANDSON}tutorial/${encodeURIComponent(t.id)}.html" target="_blank" rel="noopener">단계별 튜토리얼 ↗</a>` : \'\'}<a class="mini-btn" href="${HANDSON}index.html#${esc(t.id)}" target="_blank" rel="noopener">핸즈온 페이지</a></p>')
 
 # 5) 남으면 안 되는 것 검사 (코드 주석의 사진 파일 이름 IMG_37xx는 이름만 있고 사진은 없음)
 for bad in ("api.openai.com", "api.elevenlabs.io", "oaKey", "elKey", "xi-api-key", "/_blob/2849", "ref/${", "verify", "answers"):

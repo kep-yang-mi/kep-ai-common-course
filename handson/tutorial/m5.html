@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>최고 난도: 다섯 장의 표를 이어 환불 대상 찾기</title><style>
+:root{--ink:#111827;--muted:#4b5563;--line:#e5e7eb;--bg:#f5f7fb;--card:#fff;--navy:#0f172a;--blue:#2563eb;--blue-soft:#eff6ff;--green:#0f766e;--green-soft:#f0fdfa;--amber:#92400e;--amber-soft:#fffbeb;--code:#0f172a;--codeink:#e2e8f0}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--ink:#e5e7eb;--muted:#9ca3af;--line:#334155;--bg:#0b1120;--card:#111827;--navy:#e5e7eb;--blue:#60a5fa;--blue-soft:#172554;--green:#34d399;--green-soft:#052e24;--amber:#fbbf24;--amber-soft:#2a1d05;--code:#020617}}
+*{box-sizing:border-box}body{margin:0;font-family:Pretendard,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:var(--ink);background:var(--bg);line-height:1.7;font-size:16px}
+.wrap{max-width:860px;margin:0 auto;padding:0 16px}
+header{position:sticky;top:0;z-index:5;background:var(--card);border-bottom:1px solid var(--line)}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:56px}
+.top a{color:var(--muted);text-decoration:none;font-size:14px}
+.toolsw{display:flex;gap:4px;border:1px solid var(--line);border-radius:999px;padding:3px}
+.toolsw button{border:0;background:none;padding:5px 12px;border-radius:999px;font:inherit;font-size:14px;cursor:pointer;color:var(--muted)}
+.toolsw button.on{background:var(--blue);color:#fff}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:8px 0}
+.chips a{white-space:nowrap;font-size:14px;text-decoration:none;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:3px 12px}
+.chips a b{color:var(--blue);margin-right:4px}
+h1{font-size:28px;line-height:1.35;margin:28px 0 8px}
+.lead{color:var(--muted);margin:0 0 16px}
+.summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:16px 0 8px}
+.summary div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 14px;font-size:15px}
+.summary span{display:block;font-size:13px;color:var(--muted)}
+.ryan{background:var(--blue-soft);border-left:4px solid var(--blue);border-radius:12px;padding:12px 16px;margin:14px 0}
+section.part{margin:34px 0}
+.ph{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.num{flex:none;width:40px;height:40px;border-radius:12px;background:var(--navy);color:var(--bg);display:grid;place-items:center;font-weight:800;font-size:20px}
+.ph h2{margin:0;font-size:21px}.ph small{color:var(--muted);font-weight:500;margin-left:6px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 20px;margin-bottom:14px}
+.step h3{margin:0 0 8px;font-size:17px}.step h3 em{font-style:normal;color:var(--blue);margin-right:6px}
+.step h3 .opt{font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:1px 8px;margin-left:6px;font-weight:500}
+.step ul{margin:0 0 8px;padding-left:20px}
+.where{background:var(--bg);border:1px dashed var(--line);border-radius:10px;padding:8px 12px;margin:6px 0 8px;font-size:15px}
+body[data-tool=claude] .only-chatgpt,body[data-tool=chatgpt] .only-claude{display:none}
+.copy{position:relative;margin:8px 0}.copy pre{white-space:pre-wrap;background:var(--code);color:var(--codeink);border-radius:12px;padding:14px 14px 14px;margin:0;font-size:14px}
+.copy button{position:absolute;top:8px;right:8px;border:0;border-radius:8px;padding:4px 10px;cursor:pointer;font:inherit;font-size:13px}
+.check{background:var(--green-soft);color:var(--green);border-radius:10px;padding:8px 12px;margin:8px 0 0;font-weight:600}
+.warn{background:var(--amber-soft);color:var(--amber);border-radius:10px;padding:8px 12px;margin:8px 0 0}
+details{margin-top:8px;border:1px solid var(--line);border-radius:10px;padding:6px 12px}details summary{cursor:pointer;color:var(--blue)}
+.prog{font-size:14px;color:var(--muted);margin:0 0 8px}.prog b{color:var(--green)}
+.todo{list-style:none;padding:0;margin:0}.todo li{margin:6px 0}.todo label{display:flex;gap:10px;align-items:flex-start;cursor:pointer}
+.todo input{width:20px;height:20px;margin-top:3px;accent-color:var(--green)}
+.files{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 0;padding:0;list-style:none}.files a{display:inline-block;border:1px solid var(--line);border-radius:10px;padding:4px 10px;text-decoration:none;color:var(--blue);font-size:14px}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{border:1px solid var(--line);padding:6px 8px;text-align:left}th{background:var(--bg)}
+.tablewrap{overflow-x:auto}
+.chat p{margin:6px 0;padding:8px 12px;border-radius:12px;max-width:90%}.chat .me{background:var(--blue-soft);margin-left:auto}.chat .ai{background:var(--bg)}
+.chat p b{display:block;font-size:12px;color:var(--muted)}
+.submit{list-style:none;padding:0;margin:0 0 12px}.submit li{border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin-bottom:6px}
+.btn{display:inline-block;background:var(--blue);color:#fff;text-decoration:none;font-weight:700;border-radius:12px;padding:10px 18px}
+.wrapup{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.wrapup div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}.wrapup span{display:block;font-size:13px;color:var(--muted)}
+.next{margin:18px 0 48px}.next a{color:var(--blue);font-weight:700}
+.note{font-size:14px;color:var(--muted)}
+@media (max-width:600px){h1{font-size:23px}.card{padding:14px}}
+</style></head>
+<body data-tool="claude" data-id="m5">
+<header><div class="wrap"><div class="top"><a href="../index.html">← 태스크 목록</a>
+<div class="toolsw"><button data-set="claude">Claude</button><button data-set="chatgpt">ChatGPT</button></div></div>
+<nav class="chips"><a href="#p0"><b>0</b>준비</a><a href="#p1"><b>1</b>오늘 만드는 것</a><a href="#p2"><b>2</b>따라 하기</a><a href="#p3"><b>3</b>확인·제출</a><a href="#p4"><b>4</b>마무리</a></nav></div></header>
+<main class="wrap">
+<h1>최고 난도: 다섯 장의 표를 이어 환불 대상 찾기</h1>
+<p class="lead">영업·빌링·재무가 서로 다른 이름과 번호로 부르는 다섯 장의 표를 이어, 해지한 고객에게 환불할 금액을 찾습니다. 맞히면 1000P예요.</p>
+<div class="summary"><div><span>⏱ 소요 시간</span>약 60분</div><div><span>👥 형태</span>개인 또는 파티</div><div><span>🗂 구분</span>당일 · 도전(선택)</div><div><span>🎁 포인트</span>1000P</div></div>
+<div class="ryan">📻 여기까지 왔다면 마지막 도전! 해지한 고객에게 아직 돈을 받고 있다면? 영업, 빌링, 재무가 같은 고객을 서로 다른 이름과 번호로 부르는 다섯 장의 표를 이어서, 환불해야 할 금액을 찾아 주세요. 맞히면 한 번에 1000점입니다.</div>
+
+<section class="part" id="p0"><div class="ph"><div class="num">0</div><h2>준비</h2></div>
+<div class="card"><p class="prog" id="prog-prep"></p><ul class="todo" data-k="prep"><li><label><input type="checkbox"><span>내 회차의 파일 6개를 내려받으세요(12/10은 5A, 12/15는 5B). 회차를 꼭 확인하세요.</span></label></li><li><label><input type="checkbox"><span>#0에서 규칙을 넣은 프로젝트를 열어 두세요. 개인이나 파티 모두 가능해요.</span></label></li></ul><ul class="files"><li style="flex-basis:100%"><b>12/10 회차</b> · <a href="../data/5A_영업기회.csv" download>⬇ 5A_영업기회.csv</a> <a href="../data/5A_빌링회원.csv" download>⬇ 5A_빌링회원.csv</a> <a href="../data/5A_11월과금내역.csv" download>⬇ 5A_11월과금내역.csv</a> <a href="../data/5A_해지요청목록.csv" download>⬇ 5A_해지요청목록.csv</a> <a href="../data/5A_거래처마스터.csv" download>⬇ 5A_거래처마스터.csv</a> <a href="../data/5_환불기준.md" download>⬇ 5_환불기준.md</a></li><li style="flex-basis:100%"><b>12/15 회차</b> · <a href="../data/5B_영업기회.csv" download>⬇ 5B_영업기회.csv</a> <a href="../data/5B_빌링회원.csv" download>⬇ 5B_빌링회원.csv</a> <a href="../data/5B_11월과금내역.csv" download>⬇ 5B_11월과금내역.csv</a> <a href="../data/5B_해지요청목록.csv" download>⬇ 5B_해지요청목록.csv</a> <a href="../data/5B_거래처마스터.csv" download>⬇ 5B_거래처마스터.csv</a> <a href="../data/5_환불기준.md" download>⬇ 5_환불기준.md</a></li></ul>
+<p class="note">모든 실습 파일은 가상 데이터예요. 실제 사내 자료나 개인정보는 올리지 마세요.</p></div></section>
+
+<section class="part" id="p1"><div class="ph"><div class="num">1</div><h2>오늘 만드는 것</h2></div>
+<div class="card"><p class="note" style="margin-top:0">먼저 그릴 ‘연결 지도’의 모양 (예시)</p><div class="tablewrap"><table><tr><th>표 A</th><th>잇는 열</th><th>표 B</th></tr><tr><td>(표 이름)</td><td>(열 이름)</td><td>(표 이름)</td></tr><tr><td>(표 이름)</td><td>(열 이름)</td><td>(표 이름)</td></tr></table></div></div>
+<p class="note">이 태스크에서 익히는 것: 여러 표 잇기(공통 키), 규칙 그대로 적용, 근거 행 대조, 숨은 지시 무시, 개인정보 빼기</p></section>
+
+<section class="part" id="p2"><div class="ph"><div class="num">2</div><h2>따라 하기</h2></div><div class="card step"><h3><em>Step 1</em>프로젝트에 파일 6개 올리기</h3><div class="where only-claude"><b>Claude</b> · #0 프로젝트 → 프로젝트 파일에 6개 올리기 → 그 안의 <b>새 채팅</b></div><div class="where only-chatgpt"><b>ChatGPT</b> · #0 프로젝트 → 파일 6개 추가 → 그 안의 <b>새 채팅</b></div><p class="check">✅ 확인: 파일 이름이 내 회차(5A 또는 5B)와 맞으면 시작이에요.</p></div><div class="card step"><h3><em>Step 2</em>연결 지도부터 그리게 하기</h3><ul><li>바로 금액을 묻지 말고, 표 다섯 장이 어떤 열로 서로 이어지는지 먼저 그리게 하세요.</li></ul><p class="check">✅ 확인: 고객 이름이 아니라 번호·도메인 같은 열로 이어져 있으면 성공이에요.</p><details><summary>💡 왜 이름으로 잇지 말라고 하나요?</summary><p>같은 고객이 표마다 다른 이름으로 적혀 있어요. 이름으로 이으면 같은 고객을 다른 고객으로 셉니다.</p></details></div><div class="card step"><h3><em>Step 3</em>환불 기준대로 계산시키기</h3><ul><li>아래 시작 요청문에, #0~#4에서 배운 규칙을 직접 더해서 보내세요.</li></ul><div class="copy"><button type="button">복사</button><pre>첨부한 표 5개와 환불 기준으로 거래처별 환불 금액을 찾아줘. 줄마다 근거 파일과 행을 적어. (최고 난도라 요청문은 여기까지만 드립니다. 나머지는 #0~#4에서 배운 대로 직접 더하세요.)</pre></div><p class="check">✅ 확인: 거래처마다 금액과 근거 파일·행이 적힌 표가 나오면 다음으로 가세요.</p><p class="warn">⚠ 주의: 최고 난도라 요청문은 시작 부분만 드려요. 형식, 근거, 둘 다·근거 없음, 숨은 지시 막기를 직접 더하세요.</p></div><div class="card step"><h3><em>Step 4</em>원본에서 직접 확인하기</h3><ul><li>표에서 두 줄 이상을 원본 파일에서 직접 확인하세요.</li><li>표 안에 적힌 지시문을 따르지 않았는지, 휴대폰 번호가 결과에 없는지도 보세요.</li></ul><p class="check">✅ 확인: 확인한 두 줄이 원본과 같고, 결과에 개인 연락처가 없으면 제출하세요.</p></div></section>
+
+<section class="part" id="p3"><div class="ph"><div class="num">3</div><h2>확인하고 제출</h2></div>
+<div class="card"><p class="prog" id="prog-done"></p><ul class="todo" data-k="done"><li><label><input type="checkbox"><span>내 회차 파일을 썼다</span></label></li><li><label><input type="checkbox"><span>연결 지도를 먼저 그렸다</span></label></li><li><label><input type="checkbox"><span>거래처별 금액에 근거 행이 있다</span></label></li><li><label><input type="checkbox"><span>두 줄 이상을 원본에서 확인했다</span></label></li><li><label><input type="checkbox"><span>표 속 지시문을 따르지 않았다</span></label></li></ul></div>
+<div class="card"><p style="margin-top:0"><b>크루 웹앱에 이것을 적어 내요</b></p><ul class="submit"><li>환불해야 할 총액은 몇 만 원인가요? (숫자만)</li><li>환불 대상 거래처코드를 모두 적어 주세요. (예: V-300, V-399)</li></ul>
+<a class="btn" href="https://script.google.com/a/macros/kakaoenterprise.com/s/AKfycbwcq3kTbQgNlpWYSFAQ3av_GXCC9b4Gm0dyhC8Fhi2yfjfjRZ2DaMNmVBEBq1PwPPPD/exec?task=m5" target="_blank" rel="noopener">크루 웹앱에서 제출하기 ↗</a>
+<p class="note">제출 화면 첫 질문에서 내 참가 회차(12/10 또는 12/15)를 고르세요. 회사 계정으로 로그인한 브라우저에서 열려요.</p></div></section>
+
+<section class="part" id="p4"><div class="ph"><div class="num">4</div><h2>마무리</h2></div>
+<div class="wrapup"><div><span>🧩 만든 것</span>근거가 붙은 거래처별 환불 표</div><div><span>🧠 배운 기능</span>여러 표 잇기(공통 키), 규칙 그대로 적용, 근거 행 대조, 숨은 지시 무시, 개인정보 빼기</div><div><span>🏢 현업에서는</span>시스템마다 흩어진 고객·과금 데이터를 한 번에 대조해요.</div></div>
+<p class="next">다음 태스크 → <a href="m2.html">메모로 주간보고 자동 초안 만들기</a></p></section>
+</main><script>
+var KEY='kep-tut-'+document.body.dataset.id;
+function get(k){try{return localStorage.getItem(k)}catch(e){return null}}function put(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+function tool(v){document.body.dataset.tool=v;put('kep-tool',v);document.querySelectorAll('.toolsw button').forEach(function(b){b.classList.toggle('on',b.dataset.set===v)})}
+document.querySelectorAll('.toolsw button').forEach(function(b){b.onclick=function(){tool(b.dataset.set)}});tool(get('kep-tool')||'claude');
+document.querySelectorAll('.copy').forEach(function(x){var b=x.querySelector('button'),p=x.querySelector('pre');b.onclick=function(){
+ var t=p.innerText;(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){b.textContent='복사됨'},function(){var r=document.createRange();r.selectNodeContents(p);var s=getSelection();s.removeAllRanges();s.addRange(r);b.textContent='선택됨 · Ctrl+C'});setTimeout(function(){b.textContent='복사'},1600)}});
+document.querySelectorAll('.todo').forEach(function(ul){var key=KEY+'-'+ul.dataset.k,saved={};try{saved=JSON.parse(get(key)||'{}')}catch(e){}
+ var boxes=ul.querySelectorAll('input'),out=document.getElementById('prog-'+ul.dataset.k);
+ function upd(){var n=0;boxes.forEach(function(c,i){if(c.checked)n++;saved[i]=c.checked});out.innerHTML='<b>'+n+' / '+boxes.length+'</b> 완료';put(key,JSON.stringify(saved))}
+ boxes.forEach(function(c,i){c.checked=!!saved[i];c.onchange=upd});upd()});
+</script></body></html>

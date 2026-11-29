@@ -6,8 +6,8 @@ doc = json.load(open(os.path.join(OUT, "missions.json"), encoding="utf-8"))
 e = html.escape
 
 TOOL = {
-  "q1": ("구글 폼에서 <b>Claude Team</b> 트랙을 고르세요. 틀린 문항의 근거 링크는 Claude 공식 도움말입니다.",
-         "구글 폼에서 <b>ChatGPT Business</b> 트랙을 고르세요. 틀린 문항의 근거 링크는 OpenAI 공식 도움말입니다."),
+  "q1": ("퀴즈 첫 화면에서 <b>Claude Team</b>을 고르세요. 틀린 문항의 근거 링크는 Claude 공식 도움말입니다.",
+         "퀴즈 첫 화면에서 <b>ChatGPT Business</b>를 고르세요. 틀린 문항의 근거 링크는 OpenAI 공식 도움말입니다."),
   "q2": ("요청문은 #0에서 만든 프로젝트 안의 새 채팅에서 써 보세요.", "요청문은 #0에서 만든 프로젝트 안의 새 채팅에서 써 보세요."),
   "m5": ("#0에서 만든 프로젝트에 파일 6개를 올리고 그 안의 새 채팅에서 진행", "#0에서 만든 프로젝트에 파일 6개를 올리고 그 안의 새 채팅에서 진행"),
   "m0": ("왼쪽 <b>Projects</b> → <b>새 프로젝트</b> → <b>지침(Instructions)</b>에 rules.md 본문 붙여넣기 → 그 프로젝트 안에서 새 채팅",
@@ -47,7 +47,7 @@ def card(m):
   if m.get("variant"):
     extra += f'<p class="muted"><b>{e(m["variant"]["title"])}</b>: {e(m["variant"]["question"])}</p>'
   if m.get("form_url"):
-    extra += f'<p class="ok"><a href="{e(m["form_url"])}" target="_blank" rel="noopener">▶ 진단 퀴즈 열기 (구글 폼)</a></p>'
+    extra += f'<p class="ok"><a href="{e(m["form_url"])}" target="_blank" rel="noopener">▶ 진단 퀴즈 열기</a></p>'
   if m.get("principles"):
     extra += "<p><b>AXS 다섯 원칙</b></p><ol>" + "".join(f"<li>{e(x)}</li>" for x in m["principles"]) + "</ol>"
   if m.get("rule_questions"):
@@ -59,6 +59,7 @@ def card(m):
   <div class="mhead"><span class="zone">{e(m['zone'])}</span><h2>{e(m['title'])}</h2></div>
   <p class="meta"><b>{e(doc.get('course_rules', {}).get('slots', {}).get(m.get('slot', ''), ''))}</b> · {e(m['skill'])} · {e(m['form'])} · {m['minutes']}분 · {'★'*m['stars']} · {m.get('points', '')}P</p>
   <p class="ok">{e(m.get('benefit', ''))}</p>
+  {f'<p><a href="tutorial/{e(m["id"])}.html" style="display:inline-block;background:#2563eb;color:#fff;font-weight:700;border-radius:10px;padding:6px 14px;text-decoration:none">▶ 단계별 튜토리얼로 따라 하기</a></p>' if m.get('tutorial') else ''}
   <blockquote class="vj"><span>AI VJ</span>{e(m['vj_intro'])}</blockquote>
   <h3>파일</h3><ul class="files">{files}</ul>
   <h3>진행</h3><ol>{steps}</ol>
