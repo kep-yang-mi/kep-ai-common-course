@@ -174,6 +174,77 @@ s = s.replace(a, "${t.ryan ? `<p class=\"pm-ryan\">🦁 “${esc(t.ryan)}”</p>
 CREW_CSS2 = ".pm-load .pm-rule{grid-column:1/-1;font-size:12px;opacity:.8;margin-top:2px}.pm-ryan{font-weight:600;margin:.2em 0 .4em}"
 s = s.replace("</style>", CREW_CSS2 + "\n</style>", 1)
 
+# 4-3) 크루 화면 검토 반영(GPT 검토 11/29, 직접 확인함)
+#  (a) 회차별 기록: 12/10·12/15 각각 받은 태스크·열어 본 제출 페이지를 따로 저장. 잠금은 '내가 고른 회차의 당일'에만 풀림
+#  (b) 제출: 크루 웹앱(제출 페이지)을 여는 것만으로는 완료가 아님. '제출 페이지 열림 · 확인 대기'로 두고,
+#      완료·포인트는 크루 웹앱 ?type=me(JSONP, 회사 계정 로그인, 본인 것만)가 submitted라고 할 때만 표시
+def rep(s, a, b, cnt=1):
+    assert s.count(a) == cnt, (s.count(a), a[:80])
+    return s.replace(a, b)
+a_old = "let pmOn = false, pmCur = null, pmSt = { taken: [], done: [] }, pmOpenSeen = null, pmPhaseSeen = null;\ntry { pmSt = { ...pmSt, ...JSON.parse(localStorage.getItem('gb:pm') || '{}') }; } catch (e) { }\nconst pmSave = () => { try { localStorage.setItem('gb:pm', JSON.stringify(pmSt)); } catch (e) { } refreshPointsScreen(); pmRender(); };"
+a_new = """let pmOn = false, pmCur = null, pmOpenSeen = null, pmPhaseSeen = null, pmMe = null, pmMeAt = 0, pmMeState = '';
+let pmAll = { session: '', by: {} }; // 회차별 기록 { session, by: { '2026-12-10': { taken: [], opened: [] } } }
+try { const raw = JSON.parse(localStorage.getItem('gb:pm2') || 'null'); if (raw && raw.by) pmAll = raw; else { const old = JSON.parse(localStorage.getItem('gb:pm') || '{}'); if (old.session) pmAll.session = old.session; } } catch (e) { }
+const pmBucket = () => { const k = pmSession() || '_'; return (pmAll.by[k] ||= { taken: [], opened: [] }); };
+const pmNormS = v => { const m = String(v || '').match(/12\\D?(\\d{1,2})\\D*$/) || String(v || '').match(/-12-(\\d{2})/); const d = m ? '2026-12-' + String(m[1]).padStart(2, '0') : ''; return PM.rounds.current.sessions.includes(d) ? d : ''; };
+function pmConfirmed() { // 크루 웹앱이 '제출됨'이라고 한 태스크만 완료
+  if (!pmMe?.ok) return []; const ms = pmNormS(pmMe.session); if (ms && pmSession() && ms !== pmSession()) return [];
+  return Object.keys(pmMe.tasks || {}).filter(id => pmMe.tasks[id]?.submitted);
+}
+const pmSt = { get session() { return pmAll.session; }, set session(v) { pmAll.session = v; },
+  get taken() { return pmBucket().taken; }, get opened() { return pmBucket().opened; }, get done() { return pmConfirmed(); } };
+const pmSave = () => { try { localStorage.setItem('gb:pm2', JSON.stringify(pmAll)); } catch (e) { } refreshPointsScreen(); pmRender(); };
+function pmFetchMe(force) { // 크루 웹앱 JSONP: 로그인한 본인 것만 돌려줌. 막히면(로그인·쿠키) 상태만 표시
+  if (!CREW_APP || (!force && Date.now() - pmMeAt < 15000)) return; pmMeAt = Date.now(); pmMeState = 'loading';
+  const cb = '__pmMe' + Date.now(), sc = document.createElement('script'); let done = false;
+  const end = st => { if (done) return; done = true; pmMeState = st; try { delete window[cb]; } catch (e) { } sc.remove(); pmSave(); if (pmCur && !$('#pmCard').hidden) pmCard(pmCur); };
+  window[cb] = d => { pmMe = d; if (d?.ok && !pmAll.session && pmNormS(d.session)) pmAll.session = pmNormS(d.session); end(d?.ok ? 'ok' : 'login'); };
+  sc.onerror = () => end('blocked'); setTimeout(() => end('blocked'), 12000);
+  sc.src = CREW_APP + '?type=me&callback=' + cb; document.head.appendChild(sc);
+}
+const pmMeNote = () => !CREW_APP ? '크루 웹앱 주소가 아직 없어요(시연).' : pmMeState === 'ok' ? '' : pmMeState === 'loading' ? '크루 웹앱에서 내 제출을 확인하는 중…' : pmMeState === 'login' ? '회사 구글 계정으로 크루 웹앱에 로그인하면 내 제출이 여기 반영돼요.' : '여기서는 제출 확인을 못 불러왔어요. 크루 웹앱의 내 포인트에서 확인해 주세요.';"""
+s = rep(s, a_old, a_new)
+# 잠금: 고른 회차의 당일에만
+s = rep(s, "  return pmSessionDay() ? real : null;\n}", "  return pmSession() && pmSession() === new Date().toLocaleDateString('sv-SE') ? real : null;\n}")
+s = rep(s, "ph === 'off' ? '오늘은 회차 날이 아니라 모두 잠겨 있어요 (회차: ' + PM.rounds.current.sessions.map(s => s.slice(5).replace('-', '/')).join(' · ') + ')'",
+        "ph === 'off' ? (pmSt.session && pmSessionDay() ? `내가 고른 회차(${pmSt.session.slice(5).replace('-', '/')})는 오늘이 아니라 잠겨 있어요` : '오늘은 회차 날이 아니라 모두 잠겨 있어요 (회차: ' + PM.rounds.current.sessions.map(s => s.slice(5).replace('-', '/')).join(' · ') + ')')")
+# 카드: 닫기, 제출 상태 3단계(받음 → 제출 페이지 열림·확인 대기 → 제출 확인됨)
+s = rep(s, "pmCur = t; const cat = PM.categories.find(c => c.id === t.category) || {}, taken = pmSt.taken.includes(t.id), done = pmSt.done.includes(t.id), next = t.round !== 'current';",
+        "pmCur = t; const cat = PM.categories.find(c => c.id === t.category) || {}, taken = pmSt.taken.includes(t.id), done = pmSt.done.includes(t.id), opened = pmSt.opened.includes(t.id), next = t.round !== 'current';")
+s = rep(s, "<div class=\"pm-head\"><span class=\"pm-ico\">", "<button class=\"pm-x\" id=\"pmClose\" aria-label=\"카드 닫기\">✕</button><div class=\"pm-head\"><span class=\"pm-ico\">")
+s = rep(s, "${done ? '<span class=\"pm-done\">✓ 제출함 · 운영 확인 뒤 포인트 확정</span>' : taken ? `<button class=\"primary\" id=\"pmSubmit\">${PM_FORM[t.id] ? '크루 웹앱에서 숙제 받기·제출' : '제출 표시 (시연)'}</button>` : '<button class=\"primary\" id=\"pmTake\">이 태스크 받기</button>'}",
+        "${done ? `<span class=\"pm-done\">✓ 제출 확인됨${pmMe?.tasks?.[t.id]?.points != null ? ' · ' + esc(String(pmMe.tasks[t.id].points)) + 'P' : ''}</span>` : opened ? `<span class=\"pm-wait\">📨 제출 페이지 열림 · 확인 대기</span><button class=\"primary\" id=\"pmCheck\">제출 확인하기</button><button id=\"pmSubmit\">제출 페이지 다시 열기</button>` : taken ? `<button class=\"primary\" id=\"pmSubmit\">${PM_FORM[t.id] ? '크루 웹앱에서 숙제 받기·제출' : '제출 페이지 (준비 중)'}</button>` : '<button class=\"primary\" id=\"pmTake\">이 태스크 받기</button>'}")
+s = rep(s, "${taken && !done && !PM_FORM[t.id] ? '<p class=\"pm-note\">제출 폼 주소가 아직 없어요(운영 시트 연결 전). 지금은 이 브라우저에 제출 표시만 남아요.</p>' : ''}",
+        "${opened && !done ? `<p class=\"pm-note\">크루 웹앱에서 제출을 마치면 확인 뒤 라이언 온보딩이 올라가요. ${esc(pmMeNote())}</p>` : ''}${taken && !PM_FORM[t.id] ? '<p class=\"pm-note\">제출 주소가 아직 없어요(운영 시트 연결 전).</p>' : ''}")
+s = rep(s, "const st = pmSt.done.includes(t.id) ? '<em class=\"ok\">제출함</em>' : pmSt.taken.includes(t.id)",
+        "const st = pmSt.done.includes(t.id) ? '<em class=\"ok\">제출 확인</em>' : pmSt.opened.includes(t.id) ? '<em class=\"go\">확인 대기</em>' : pmSt.taken.includes(t.id)")
+# 내 포인트: 크루 웹앱 값만
+s, n = re.subn(r"\$\('#pmFoot'\)\.innerHTML = `<b>내 포인트</b> 확인 대기 \$\{myPt\.toLocaleString\(\)\}P · 응모권 약 \$\{tickets\}장 \(10P = 1장, 운영 확인 뒤 확정\)",
+               lambda _: "$('#pmFoot').innerHTML = `<b>내 포인트</b> ${pmMe?.ok ? `${Number(pmMe.total || 0).toLocaleString()}P · 응모권 ${Number(pmMe.tickets || 0)}장 (크루 웹앱 기준)` : esc(pmMeNote() || '크루 웹앱에서 확인돼요')} <button class=\"mini-btn\" id=\"pmRefresh\">새로고침</button>", s, count=1)
+assert n == 1, "pmFoot"
+# 클릭 처리: 제출은 '열림'만 기록, 확인은 크루 웹앱에서
+s, n = re.subn(r"    if \(e\.target\.id === 'pmSubmit'\) \{.*?return; \}\n",
+               lambda _: """    if (e.target.id === 'pmSubmit') { const u = PM_FORM[pmCur.id]; if (!u) { toast('제출 주소가 아직 없어요.'); return; } window.open(u, '_blank', 'noopener'); if (!pmSt.opened.includes(pmCur.id)) pmSt.opened.push(pmCur.id); pmSave(); pmCard(pmCur); pmBubble('제출 페이지를 열었어요. 거기서 제출을 마치고 돌아오면 확인해서 라이언 온보딩에 반영할게요.'); return; }
+    if (e.target.id === 'pmCheck' || e.target.id === 'pmRefresh') { pmFetchMe(true); toast('크루 웹앱에서 내 제출을 확인하고 있어요.'); return; }
+    if (e.target.id === 'pmClose') { $('#pmCard').hidden = true; return; }
+    if (e.target.closest('#pmLoad') && matchMedia('(max-width:700px)').matches) { $('#pmPanel').classList.toggle('pm-min'); return; }
+""", s, count=1, flags=re.S)
+assert n == 1, "pmSubmit"
+s = rep(s, "  if (!/#take=/.test(location.hash)) setTimeout(() => pmToggle(true), 800);\n  if (/#take=",
+        "  pmFetchMe(true); addEventListener('focus', () => pmFetchMe()); // 제출 탭에서 돌아오면 다시 확인\n  if (!/#take=/.test(location.hash)) setTimeout(() => pmToggle(true), 800);\n  if (/#take=")
+# (c) 모바일: 회차·태스크 목록은 아래쪽 시트(라이언 바를 누르면 접힘), 카드는 화면 전체
+s = rep(s, "@media (max-width:700px){.pm-panel{display:none}.pm-card{left:8px;width:auto;top:auto;max-height:58%}}",
+        "@media (max-width:700px){.pm-panel{position:fixed;left:0;right:0;top:auto;bottom:0;width:auto;max-height:46vh;z-index:20;border-radius:16px 16px 0 0;box-shadow:0 -6px 20px rgba(0,0,0,.2);padding-bottom:max(10px,env(safe-area-inset-bottom))}"
+        ".pm-panel.pm-min{max-height:none;height:auto;overflow:hidden}.pm-panel.pm-min>:not(#pmLoad){display:none}.pm-load{cursor:pointer;min-height:44px}"
+        "body.pm-on{padding-bottom:48vh}.pm-card{position:fixed;inset:0;width:auto;max-height:none;border-radius:0;z-index:30;padding:16px 16px max(16px,env(safe-area-inset-bottom));font-size:15px}"
+        ".pm-card button,.pm-card .mini-btn{min-height:44px}.pm-radio{top:8px;max-height:72px}.pm-radio p{font-size:13.5px}}")
+CREW_CSS3 = (".pm-x{position:sticky;top:0;float:right;min-width:44px;min-height:44px;border:0;background:#f2f2f2;border-radius:50%;font-size:18px;margin:-4px -4px 0 8px;z-index:1}"
+             ".pm-wait{display:inline-block;background:#fff4cc;border-radius:8px;padding:6px 10px;margin-right:6px;font-weight:600}"
+             # (d) 제작용 표시 숨김: 카메라 수치, 키보드·이동 패드 안내, 천장·유리 토글
+             "\n#info,.left>p.small,.pad,.tools:has(#step),[data-tg=\"ceiling\"],[data-tg=\"glass\"]{display:none!important}")
+s = s.replace("</style>", CREW_CSS3 + "\n</style>", 1)
+s = rep(s, "먼저 왼쪽에서 내 참가 회차를 골라 주세요.", "먼저 태스크 목록에서 내 참가 회차를 골라 주세요.")
+
 # 5) 남으면 안 되는 것 검사 (코드 주석의 사진 파일 이름 IMG_37xx는 이름만 있고 사진은 없음)
 for bad in ("api.openai.com", "api.elevenlabs.io", "oaKey", "elKey", "xi-api-key", "/_blob/2849", "ref/${", "verify", "answers"):
     if bad in s:
