@@ -178,7 +178,7 @@ s = s.replace("<b>5 · 내 포인트</b>", "<b>내 포인트</b>")
 # 카드: 라이언 대사(말풍선 대신 카드 맨 위 한 줄)와 과정 후 마감
 a = "<p>${esc(t.desc || '')}</p>${t.placeholder ?"
 assert s.count(a) == 1
-s = s.replace(a, "${t.ryan ? `<p class=\"pm-ryan\">🦁 “${esc(t.ryan)}”</p>` : ''}<p>${esc(t.desc || '')}</p>${t.slot === 'after' && PM.after_deadline ? `<p class=\"pm-note\">과정 후 1주 태스크 · ${esc(PM.after_deadline.slice(5).replace('-', '/'))}까지 제출</p>` : ''}${t.placeholder ?")
+s = s.replace(a, "${t.ryan ? `<p class=\"pm-ryan\">🦁 “${esc(t.ryan)}”</p>` : ''}<p>${esc(t.desc || '')}</p>${t.slot === 'after' && PM.after_deadline ? `<p class=\"pm-note\">과정 후 태스크 · ${+PM.after_deadline.slice(5, 7)}월 ${+PM.after_deadline.slice(8, 10)}일까지 제출</p>` : ''}${t.placeholder ?")
 CREW_CSS2 = ".pm-load .pm-rule{grid-column:1/-1;font-size:12px;opacity:.8;margin-top:2px}.pm-ryan{font-weight:600;margin:.2em 0 .4em}"
 s = s.replace("</style>", CREW_CSS2 + "\n</style>", 1)
 

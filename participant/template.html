@@ -276,7 +276,7 @@ function card(t){
 }
 function list(){
   const sel=D.tasks.filter(t=>f==="all"||t.category===f);
-  const SL=[["basic","필수 · 수료 조건","req","퀴즈 2개 + 회사 규칙 넣기"],["opener","처음이라면 추천","opt","라이언 보고서의 실수 찾기"],["solo","선택 실습 · 개인","opt","1개 골라 보세요"],["party","선택 실습 · 파티","opt","파티당 1개"],["boss","도전","opt","선택"],["after","과정 후 1주","opt",((D.rules||{}).after_deadline||"").slice(5).replace("-","/")+"까지 · 선택"]];
+  const SL=[["basic","필수 · 수료 조건","req","퀴즈 2개 + 회사 규칙 넣기"],["opener","처음이라면 추천","opt","라이언 보고서의 실수 찾기"],["solo","선택 실습 · 개인","opt","1개 골라 보세요"],["party","선택 실습 · 파티","opt","파티당 1개"],["boss","도전","opt","선택"],["after","과정 후 · 선택","opt",(dl=>dl?(+dl.slice(5,7))+"월 "+(+dl.slice(8,10))+"일까지 제출":"")((D.rules||{}).after_deadline||"")]];
   const cur=sel.filter(t=>t.round==="current"), nx=sel.filter(t=>t.round!=="current");
   let h=SL.map(([id,label,cls,sub])=>{const ts=cur.filter(t=>t.slot===id);if(!ts.length)return "";
     return `<h2 class="slot"><span>${esc(label)}</span><span class="${cls}">${esc(sub)}</span></h2>`+ts.map(card).join("")}).join("");
