@@ -32,7 +32,7 @@ for t in auto + cat["tasks"]:
                  files=[pre + f for f in m.get("files", [])],
                  files_by_session={k: [pre + f for f in v] for k, v in (m.get("files_by_session") or {}).items()},
                  files_variant=[pre + f for f in m.get("files_variant", [])],
-                 variant=m.get("variant"), form_url=m.get("form_url"), rule_questions=m.get("rule_questions"),
+                 variant=m.get("variant"), form_url=m.get("form_url"), rule_questions=m.get("rule_questions"), principles=m.get("principles"),
                  tool_claude=TOOL.get(m["id"], ("", ""))[0], tool_chatgpt=TOOL.get(m["id"], ("", ""))[1])
         tut = os.path.join("handson", "tutorial", m["id"] + ".html")
         if os.path.exists(os.path.join(R, tut)):
