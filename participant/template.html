@@ -210,10 +210,19 @@ function detail(t){
    <p class="mut">폼 첫 질문에서 참가 회차(12/10 또는 12/15)를 꼭 고르세요. 회차마다 정답이 달라요.</p>
   </div>`;
 }
+// 과정 후 태스크(slot after): 3D와 같은 기준. 내 회차(안 골랐으면 첫 회차) 다음 날부터 after_deadline까지 열림
+const ymd=x=>x.slice(5).replace("-","/");
+function afterLock(t){
+  if(t.slot!=="after"||t.round!=="current") return "";
+  const today=new Date().toLocaleDateString("sv-SE"), base=mySess||SESS[0]||"", dl=(D.rules||{}).after_deadline||"";
+  if(base&&today<=base){const nd=new Date(base+"T00:00:00");nd.setDate(nd.getDate()+1);return "🔒 "+ymd(nd.toLocaleDateString("sv-SE"))+"부터"}
+  if(dl&&today>dl) return "마감";
+  return "";
+}
 function card(t){
-  const next=t.round!=="current", d=submitted(t.id), o=openId===t.id&&!next;
+  const lock=afterLock(t), next=t.round!=="current"||!!lock, d=submitted(t.id), o=openId===t.id&&!next;
   const p=ptsOf(t), meta=[t.form,t.minutes?t.minutes+"분":null,p!=null?p+"P":"포인트 확정 전"].filter(Boolean).map(esc).join(" · ");
-  const btn=next?`<span class="go ghost" aria-disabled="true">다음 회차</span>`:`<button class="go${o?" ghost":""}" data-open="${t.id}" aria-expanded="${o}" aria-controls="d-${t.id}">${o?"접기":d?"다시 보기":"시작"}</button>`;
+  const btn=next?`<span class="go ghost" aria-disabled="true">${lock?esc(lock):"다음 회차"}</span>`:`<button class="go${o?" ghost":""}" data-open="${t.id}" aria-expanded="${o}" aria-controls="d-${t.id}">${o?"접기":d?"다시 보기":"시작"}</button>`;
   return `<article class="card ${next?"next":""} ${o?"open":""}" id="${esc(t.id)}"><div class="head"><div class="ic" aria-hidden="true">${t.icon||"•"}</div><div><p class="ttl">${esc(t.title)}</p><p class="desc">${esc(t.desc)}</p>${t.benefit?`<p class="ben"><b>💡 효익</b> ${esc(t.benefit)}</p>`:""}</div><div class="meta"><span>${meta} ${d?'<span class="st">✓ 제출 확인됨</span>':opened(t.id)&&!next?'<span class="wait">📨 확인 대기</span>':""}</span>${btn}</div></div><div id="d-${t.id}">${o?detail(t):""}</div></article>`;
 }
 function list(){
