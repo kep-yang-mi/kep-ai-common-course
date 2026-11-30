@@ -133,6 +133,8 @@ flowchart TD
 
 두 가지가 따로 있습니다. **수료는 공식 인정**이고, **포인트는 현장 참여를 위한 장치**입니다.
 
+> 포인트 적립·수료·뱃지 판정의 정본은 [docs/points-badge-policy.md](docs/points-badge-policy.md)입니다. 이 표와 다르면 정책 문서를 따릅니다.
+
 | 구분 | 기준 | 받는 것 | 상태 |
 |---|---|---|---|
 | 수료 | 12월 22일까지 **퀴즈 2개(진단·AX) + 회사 규칙 넣기(#0)만 제출해도 수료, 다른 실습은 선택(보너스)** (맞고 틀림이 아니라 제출 기준. 퀴즈 2개와 #0은 모두 필수) | 수료증 (AI Fluency Certificate of Completion) | [확정] 기준(11/29). [미니멀형 시안](reports/img/certificate-sample.png) 있음. 발급 주체·발급번호 규칙 확정 전 |
@@ -217,7 +219,7 @@ flowchart TD
 **운영·참고**
 
 - [사이트 첫 화면(페이지 모음)](https://kep-yang-mi.github.io/kep-ai-common-course/) · [CEO 보고 요약](https://kep-yang-mi.github.io/kep-ai-common-course/reports/ceo-summary.html) · [핸즈온 실습 페이지(태스크 한 장 보기)](https://kep-yang-mi.github.io/kep-ai-common-course/handson/index.html)
-- [발표 자료 목록](decks.md) · [회사 AI 사용 규칙](ax-rules/rules.md) · [수정 제안(PR) 목록](https://github.com/kep-yang-mi/kep-ai-common-course/pulls)
+- [포인트·수료·뱃지 정책](docs/points-badge-policy.md) · [발표 자료 목록](decks.md) · [회사 AI 사용 규칙](ax-rules/rules.md) · [수정 제안(PR) 목록](https://github.com/kep-yang-mi/kep-ai-common-course/pulls)
 
 ---
 
