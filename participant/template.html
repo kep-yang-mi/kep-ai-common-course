@@ -171,6 +171,7 @@ const submitted=id=>meOK()&&!!((ME.tasks||{})[id]||{}).submitted; // 크루 웹�
 const appOK=u=>/^https:\/\/script\.google\.com\//.test(u||"");
 const mePage=u=>appOK(u)&&!/[?&]type=mepage/.test(u)?u+(u.includes("?")?"&":"?")+"type=mepage":u; // 내 포인트는 항상 mepage로
 const submitUrl0=t=>(SHEET[t.id]||{}).submitUrl||(appOK(CFG.sheetWebAppUrl)?CFG.sheetWebAppUrl+"?task="+encodeURIComponent(t.id):"")||CFG.formUrl||"";
+const certUrl=()=>appOK(CFG.sheetWebAppUrl)?CFG.sheetWebAppUrl+"?cert=1"+(mySess?"&session="+encodeURIComponent(mySess.slice(5).replace("-","/")):""):""; // 수료증: 크루 웹앱 /exec?cert=1&session=12%2F10 (3D와 같은 인코딩, 회차 없으면 session 생략)
 const submitUrl=t=>{const u=submitUrl0(t);return u&&mySess&&appOK(u)?u+(u.includes("?")?"&":"?")+"session="+encodeURIComponent(mySess.slice(5).replace("-","/")):u};
 
 function setTool(v){document.body.dataset.tool=v;try{localStorage.setItem("tool",v)}catch(e){}document.querySelectorAll(".tools button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.tool===v))}
@@ -191,7 +192,7 @@ function drawMine(){
 function drawLoad(){
   // 온보딩 100% = course_rules.onboarding.steps(q1 + q2 + m0). 그 위 태스크는 보너스로 센다
   const ob=(D.rules||{}).onboarding;
-  let n,tot,note;
+  let n,tot,note,cert="";
   if(ob&&ob.steps){
     const any=ob.mission_any||[], st=ob.steps.map(s=>s==="mission_any"?any.some(id=>submitted(id)):submitted(s));
     n=st.filter(Boolean).length; tot=st.length;
@@ -199,6 +200,7 @@ function drawLoad(){
     if(firstAny) used.add(firstAny);
     const bonus=cur.filter(t=>submitted(t.id)&&!used.has(t.id)).length;
     note=`수료까지 ${n}/${tot} (퀴즈 2개 + 회사 규칙 넣기)${n===tot?" · 수료 조건 달성! 나머지는 보너스예요":""}${bonus?` · 보너스 ${bonus}개`:""}`;
+    if(n===tot&&meOK()&&certUrl()) cert=` <a class="go" href="${esc(certUrl())}" target="_blank" rel="noopener">수료증 보기 · 인쇄 ↗</a>`;
   }else{n=cur.filter(t=>submitted(t.id)).length; tot=cur.length; note=`이번 회차 질문 ${n}/${tot}개 답함`;}
   const bg=((D.rules||{}).badge||{}).all_of||[];
   if(bg.length&&meOK()) note+=` · 뱃지 ${bg.filter(id=>submitted(id)).length}/${bg.length}`;
@@ -206,7 +208,7 @@ function drawLoad(){
   if(waiting) note+=` · 확인 대기 ${waiting}개`;
   const p=tot?Math.round(n/tot*100):0;
   $("#load").setAttribute("aria-valuenow",p);
-  $("#load").innerHTML=`<div class="sess"><b>내 회차</b>${SESS.map(x=>`<button class="chip" data-sess="${x}" aria-pressed="${mySess===x}">${x.slice(5).replace("-","/")}</button>`).join("")}${mySess?"":'<span class="need">먼저 골라 주세요</span>'}</div><div class="row"><b>🧠 라이언 온보딩 로딩</b><span class="big">${p}%</span></div><div class="bar"><i style="width:${p}%"></i></div><p class="mut" style="margin:6px 0 0">${note}</p>${CFG.sheetWebAppUrl?`<div class="row" style="margin-top:8px"><span class="mut" role="status">${meBusy?"제출 여부 확인 중…":ME_ERR?"":retryT?"확인 대기 중이라 잠시 뒤 다시 확인해요.":(retryN>=3&&cur.some(t=>opened(t.id)&&!submitted(t.id)))?"자동 확인을 3번 했지만 아직 확인되지 않았어요. 제출을 마쳤다면 '제출 여부 다시 확인'을 눌러 주세요.":""}</span><button class="go ghost" id="recheck"${meBusy?" disabled":""}>제출 여부 다시 확인</button></div>${ME_ERR&&!meBusy?`<p class="need" style="margin:4px 0 0">${esc(ERR_MSG[ME_ERR])}</p>`:""}`:""}${meOK()?"":`<p class="mut" style="margin:4px 0 0">${ME&&ME.ok?"크루 웹앱에 저장된 회차가 내가 고른 회차와 달라요. 회차를 확인해 주세요.":"진행률과 수료는 크루 웹앱이 제출을 확인한 것만 반영돼요. 회사 구글 계정으로 크루 웹앱에 로그인하면 여기 반영돼요."}</p>`}`;
+  $("#load").innerHTML=`<div class="sess"><b>내 회차</b>${SESS.map(x=>`<button class="chip" data-sess="${x}" aria-pressed="${mySess===x}">${x.slice(5).replace("-","/")}</button>`).join("")}${mySess?"":'<span class="need">먼저 골라 주세요</span>'}</div><div class="row"><b>🧠 라이언 온보딩 로딩</b><span class="big">${p}%</span></div><div class="bar"><i style="width:${p}%"></i></div><p class="mut" style="margin:6px 0 0">${note}${cert}</p>${CFG.sheetWebAppUrl?`<div class="row" style="margin-top:8px"><span class="mut" role="status">${meBusy?"제출 여부 확인 중…":ME_ERR?"":retryT?"확인 대기 중이라 잠시 뒤 다시 확인해요.":(retryN>=3&&cur.some(t=>opened(t.id)&&!submitted(t.id)))?"자동 확인을 3번 했지만 아직 확인되지 않았어요. 제출을 마쳤다면 '제출 여부 다시 확인'을 눌러 주세요.":""}</span><button class="go ghost" id="recheck"${meBusy?" disabled":""}>제출 여부 다시 확인</button></div>${ME_ERR&&!meBusy?`<p class="need" style="margin:4px 0 0">${esc(ERR_MSG[ME_ERR])}</p>`:""}`:""}${meOK()?"":`<p class="mut" style="margin:4px 0 0">${ME&&ME.ok?"크루 웹앱에 저장된 회차가 내가 고른 회차와 달라요. 회차를 확인해 주세요.":"진행률과 수료는 크루 웹앱이 제출을 확인한 것만 반영돼요. 회사 구글 계정으로 크루 웹앱에 로그인하면 여기 반영돼요."}</p>`}`;
 }
 function chips(){
   const cs=[{id:"all",label:"전체",icon:"⭐"}].concat(D.categories);
@@ -231,7 +233,7 @@ function detail(t){
   if(t.variant) extra+=`<p class="mut"><b>${esc(t.variant.title)}</b>: ${esc(t.variant.question)}</p>`;
   if(t.rule_questions) extra+=`<h3>규정 질문 3개</h3><ol>${t.rule_questions.map(q=>`<li>${esc(q)}</li>`).join("")}</ol>`;
   if(/^q\d/.test(t.id)) return `<div class="detail">
-   ${t.ryan?`<p class="ryan"><b>라이언</b>${esc(t.ryan)}</p>`:""}
+   ${t.ryan?`<p class="ryan"><b>📻 구름다방 DJ</b>${esc(t.ryan)}</p>`:""}
    <h3><span class="n">①</span>퀴즈 풀기</h3>
    ${t.form_url?`<p><a class="go" href="${esc(t.form_url)}" target="_blank" rel="noopener">${t.id==="q1"?"진단 퀴즈 열기":"퀴즈 열기"}</a></p>`:""}
    <ol>${t.steps.map(s=>`<li>${esc(s)}</li>`).join("")}</ol>
@@ -247,7 +249,7 @@ function detail(t){
    ${t.tutorial?`<p><a class="go ghost" href="${esc(t.tutorial)}" target="_blank" rel="noopener">📖 단계별 따라 하기 페이지(새 창)</a></p>`:""}
   </div>`;
   return `<div class="detail">
-   ${t.ryan?`<p class="ryan"><b>라이언</b>${esc(t.ryan)}</p>`:""}
+   ${t.ryan?`<p class="ryan"><b>📻 구름다방 DJ</b>${esc(t.ryan)}</p>`:""}
    ${t.tutorial?`<p><a class="go ghost" href="${esc(t.tutorial)}" target="_blank" rel="noopener">📖 단계별 따라 하기 페이지(새 창)</a></p>`:""}
    <p class="mut" style="margin:0">${esc(t.zone)} ${esc(t.mtitle)} · ${esc(t.skill)} · ${"★".repeat(t.stars||0)}</p>
    <h3><span class="n">①</span>파일 받기</h3>${fileLinks(t)?`<ul class="files">${fileLinks(t)}</ul>`:`<p class="mut">받을 파일이 없어요. 바로 ②로 넘어가세요.</p>`}
@@ -290,7 +292,7 @@ function card(t){
   const lock=afterLock(t), next=t.round!=="current"||!!lock, d=submitted(t.id), o=openId===t.id&&!next;
   const p=ptsOf(t), meta=[t.form,t.minutes?t.minutes+"분":null,p!=null?p+"P":"포인트 확정 전",SOLO_AFTER.includes(t.id)?"과정 후 혼자 제출 가능":null,(dueText(t)&&!String(t.form||"").includes("까지 제출"))?dueText(t):null].filter(Boolean).map(esc).join(" · ");
   const btn=next?`<span class="go ghost" aria-disabled="true">${lock?esc(lock):"다음 회차"}</span>`:`<button class="go${o?" ghost":""}" data-open="${t.id}" aria-expanded="${o}" aria-controls="d-${t.id}">${o?"접기":d?"다시 보기":"시작"}</button>`;
-  return `<article class="card ${next?"next":""} ${o?"open":""}" id="${esc(t.id)}"><div class="head"><div class="ic" aria-hidden="true">${t.icon||"•"}</div><div>${label(t)?`<p class="lbl">${esc(label(t))}</p>`:""}<p class="ttl">${esc(t.title)}</p><p class="desc">${esc(t.desc)}</p>${t.benefit?`<p class="ben"><b>💡 효익</b> ${esc(t.benefit)}</p>`:""}</div><div class="meta"><span>${meta} ${d?'<span class="st">✓ 제출 확인됨</span>':opened(t.id)&&!next?'<span class="wait">📨 확인 대기</span>':""}</span>${btn}</div></div><div id="d-${t.id}">${o?detail(t):""}</div></article>`;
+  return `<article class="card ${next?"next":""} ${o?"open":""}" id="${esc(t.id)}"><div class="head"><div class="ic" aria-hidden="true">${t.icon||"•"}</div><div>${label(t)?`<p class="lbl">${esc(label(t))}</p>`:""}<p class="ttl">${esc(t.title)}</p><p class="desc">${esc(t.desc)}</p>${t.benefit_claude&&t.benefit_chatgpt?`<p class="ben only-claude"><b>💡 효익</b> ${esc(t.benefit_claude)}</p><p class="ben only-chatgpt"><b>💡 효익</b> ${esc(t.benefit_chatgpt)}</p>`:t.benefit?`<p class="ben"><b>💡 효익</b> ${esc(t.benefit)}</p>`:""}</div><div class="meta"><span>${meta} ${d?'<span class="st">✓ 제출 확인됨</span>':opened(t.id)&&!next?'<span class="wait">📨 확인 대기</span>':""}</span>${btn}</div></div><div id="d-${t.id}">${o?detail(t):""}</div></article>`;
 }
 function list(){
   const sel=D.tasks.filter(t=>f==="all"||t.category===f);

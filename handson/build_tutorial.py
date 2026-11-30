@@ -140,7 +140,7 @@ def page(m):
 <div class="card"><p class="prog" id="prog-done"></p><ul class="todo" data-k="done">{todo}</ul></div>
 <div class="card"><p style="margin-top:0"><b>크루 웹앱에 이것을 적어 내요</b></p><ul class="submit">{subs}</ul>
 <a class="btn" href="{CREW}?task={e(m['id'])}" target="_blank" rel="noopener">크루 웹앱에서 제출하기 ↗</a>
-<p class="note">제출 화면 첫 질문에서 내 참가 회차(12/10 또는 12/15)를 고르세요. 회사 계정으로 로그인한 브라우저에서 열려요.</p></div></section>
+<p class="note">크루 웹앱 상단에서 내 회차(12/10 또는 12/15)가 맞는지 확인하세요. 회사 계정으로 로그인한 브라우저에서 열려요.</p></div></section>
 
 <section class="part" id="p4"><div class="ph"><div class="num">4</div><h2>마무리</h2></div>
 <div class="wrapup"><div><span>🧩 만든 것</span>{e(w['made'])}</div><div><span>🧠 배운 기능</span>{e(w['learned'])}</div><div><span>🏢 현업에서는</span>{e(w['use'])}</div></div>

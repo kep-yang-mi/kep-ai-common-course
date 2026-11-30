@@ -118,8 +118,8 @@ for c in CAT["tasks"]:
     m = MM.get(c.get("mission") or c["id"])
     t = {"id": c["id"], "round": c.get("round", "current"), "category": c.get("category"), "icon": c.get("icon", ""),
          "title": c["title"], "desc": c.get("desc", "")}
-    if c.get("ryan"):
-        t["ryan"] = c["ryan"]
+    if c.get("dj"):  # 4-22: 카드 소개 화자 = 구름다방 DJ (라이언은 말하지 않음, 카탈로그 0.4부터 ryan → dj)
+        t["dj"] = c["dj"]
     if c.get("benefit"):
         t["benefit"] = c["benefit"]
     if m:
@@ -717,6 +717,24 @@ s = rep(s, "sc.onerror = fail; const tmo = setTimeout(fail, 12000);", "sc.onerro
 s = rep(s, "pmMeState === 'loading' ? '크루 웹앱에서 내 제출을 확인하는 중…'", "pmMeState === 'loading' || pmMeState === 'retry' ? '크루 웹앱에서 내 제출을 확인하는 중…' + (pmMeTry ? ` (자동으로 다시 확인 ${pmMeTry}/3)` : '')")
 # 뱃지 진행 n/12 (제출 확인된 것만 셈, 정답 여부와 무관)
 s = rep(s, "`<small class=\"pm-rule\">🏅 뱃지: ${", "`<small class=\"pm-rule\">🏅 뱃지 <b>${(PM.badge || []).filter(id => pmSt.done.includes(id)).length}/${(PM.badge || []).length}</b> · ${")
+
+# 4-22) Claude 2차 QA(a17b3cb) 3D 항목
+# (1) 카드 소개 화자: 라이언 대사(🦁 “…”) → 구름다방 DJ. 문구 원본은 tasks-catalog.json의 dj
+s = rep(s, "${t.ryan ? `<p class=\"pm-ryan\">🦁 “${esc(t.ryan)}”</p>` : ''}", "${t.dj ? `<p class=\"pm-ryan\"><b class=\"pm-dj\">📻 구름다방 DJ</b> ${esc(t.dj)}</p>` : ''}")
+i = s.rfind('</style>'); s = s[:i] + "\n.pm-ryan .pm-dj{display:block;font-size:13px;color:var(--k-acc,#b45309);margin-bottom:2px}\n" + s[i:]
+# (2) 목록·'처음이라면'·새 태스크 알림·'다음 태스크'로 열어도, 열린 태스크를 처음 받을 때는 라디오 멘트 + 카드 전달 영상(태스크마다 한 번)
+s = rep(s, "function pmTalk() {", "const pmGiven = new Set();\nfunction pmGive(t) { if (t && t.round === 'current' && pmIsOpen(t) && !pmSt.done.includes(t.id) && !pmGiven.has(t.id)) { pmGiven.add(t.id); pmBubble(pmRadioLine(t)); pmHandoff(t); pmAnnounce(t); } else if (t) pmCard(t); }\nfunction pmTalk() {")
+s = rep(s, "pmBubble(pmRadioLine(t)); pmHandoff(t); pmAnnounce(t);\n}", "pmGiven.add(t.id); pmBubble(pmRadioLine(t)); pmHandoff(t); pmAnnounce(t);\n}")
+s = rep(s, "const b = e.target.closest('[data-pmt]'); if (b) { const t = PM.tasks.find(x => x.id === b.dataset.pmt); pmCard(t); return; }", "const b = e.target.closest('[data-pmt]'); if (b) { const t = PM.tasks.find(x => x.id === b.dataset.pmt); pmGive(t); return; }")
+s = rep(s, "e.target.hidden = true; if (t) pmCard(t); return; }", "e.target.hidden = true; if (t) pmGive(t); return; }")
+s = rep(s, "if (e.target.id === 'pmStart') { const t = pmFirst(); if (t) pmCard(t);", "if (e.target.id === 'pmStart') { const t = pmFirst(); if (t) pmGive(t);")
+s = rep(s, "if (t) pmCard(t); else toast('지금 열린 태스크는 모두 받았어요.');", "if (t) pmGive(t); else toast('지금 열린 태스크는 모두 받았어요.');")
+# (3) 카운트다운에 짧은 이름: '다음 태스크 #5 환불 대상 찾기 공개까지'
+s = rep(s, "`다음 태스크 ${esc(up.zone || '')} 공개까지", "`다음 태스크 ${esc(up.zone && String(up.title || '').startsWith(up.zone) ? up.title : (up.zone || ''))} 공개까지")
+
+# (4) 수료 100%면 크루 웹앱 v0.9.12 수료증 화면 링크: /exec?cert=1&session=12/10
+s = rep(s, "'✓ 수료 완료 · 추가 실습 권장 (실습은 보너스 포인트)'", "'✓ 수료 완료 · 추가 실습 권장 (실습은 보너스 포인트)' + (CREW_APP ? ` <a class=\"pm-cert\" href=\"${esc(CREW_APP + '?cert=1' + (pmSt.session ? '&session=' + encodeURIComponent(pmSt.session.slice(5).replace('-', '/')) : ''))}\" target=\"_blank\" rel=\"noopener\">수료증 보기 · 인쇄 ↗</a>` : '')")
+i = s.rfind('</style>'); s = s[:i] + "\n.pm-cert{display:inline-flex;align-items:center;min-height:32px;margin-left:6px;padding:0 12px;border-radius:999px;background:var(--k-blue,#2563eb);color:#fff!important;font-weight:700;text-decoration:none}\n" + s[i:]
 
 # 5) 남으면 안 되는 것 검사 (코드 주석의 사진 파일 이름 IMG_37xx는 이름만 있고 사진은 없음)
 for bad in ("api.openai.com", "api.elevenlabs.io", "oaKey", "elKey", "xi-api-key", "/_blob/2849", "ref/${", "verify", "answers"):
