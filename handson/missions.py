@@ -7,8 +7,8 @@ OUT = sys.argv[1] if len(sys.argv) > 1 else "out"
 MISSIONS = [
   {
     "id": "q1", "zone": "퀴즈1", "title": "나는 10단계 중 몇 단계? 진단 퀴즈", "skill": "내 위치 알기",
-    "form": "개인 · 전원 기본", "minutes": 5, "stars": 1, "basic": True,
-    "vj_intro": "구름다방 라디오입니다! 오늘 첫 순서는 진단 퀴즈예요. 막 입사한 라이언도 함께 풀어요. 10문항, 5분이면 10단계 중 내 AI 활용 단계를 알려 드립니다.",
+    "form": "개인 · 전원 기본", "minutes": 7, "stars": 1, "basic": True,
+    "vj_intro": "구름다방 라디오입니다! 오늘 첫 순서는 진단 퀴즈예요. 막 입사한 라이언도 함께 풀어요. 10문항, 7분이면 10단계 중 내 AI 활용 단계를 알려 드립니다.",
     "vj_hint": "첫 화면에서 회사에서 받은 도구(Claude 또는 ChatGPT)를 고르면 그 도구 문항만 나와요. 10문항을 고른 뒤 「채점하고 내 단계 보기」 버튼을 누르세요. 맞힌 개수가 곧 내 단계예요.",
     "files": [],
     "form_url": "https://kep-yang-mi.github.io/kep-ai-common-course/quiz/",
@@ -419,7 +419,7 @@ for _m in MISSIONS:
         _m["tutorial"] = _t
 
 DOC = {
-  "version": "0.16", "base_date": "2026-12-01", "place": "구름다방(3D)", "sessions": {"2026-12-10": {"people": 100, "variant": "A"}, "2026-12-15": {"people": 100, "variant": "B"}},
+  "version": "0.17", "base_date": "2026-12-01", "place": "구름다방(3D)", "sessions": {"2026-12-10": {"people": 100, "variant": "A"}, "2026-12-15": {"people": 100, "variant": "B"}},
   "note": "모든 데이터는 가상입니다. 실제 사내 데이터나 개인정보를 올리지 마세요. 정답은 진행자만 가지고 있습니다.",
   "tools": {"default": "Claude", "pairs": {"프로젝트·지침": {"Claude": "프로젝트 + 지침(스킬)", "ChatGPT": "프로젝트 + 프로젝트 지침", "Gemini": "Gem"}}},
   "notices": ["제출 폼 첫 질문에서 내 참가 회차(12/10 또는 12/15)를 꼭 고르세요. 회차마다 정답이 달라 채점에 쓰입니다.", "회차 당일 12:00와 13:00에 응모권 추첨(커피)이 있습니다. 태스크를 하나라도 제출하면 응모권이 생깁니다. 최종 추첨은 12/15 회차가 끝난 뒤 한 번에 합니다."],
