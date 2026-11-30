@@ -843,6 +843,22 @@ s = rep(s, "const k = JSON.parse(localStorage.getItem('kep:session') || 'null'),
 s = rep(s, "if (bl < q.right - fr.left && bl + b.offsetWidth > q.left - fr.left) tp = Math.max(tp, q.bottom - fr.top + 8); } b.style.top = tp + 'px'; }",
         "if (bl < q.right - fr.left && bl + b.offsetWidth > q.left - fr.left && tp < q.bottom - fr.top + 8) { const hc = new THREE.Vector3(p.x, RYAN_EYE * p.scale, p.z).project(camera), he = new THREE.Vector3(p.x + 0.5 * p.scale, RYAN_EYE * p.scale, p.z).project(camera), hw = Math.abs(he.x - hc.x) / 2 * r.width, hy = (1 - hc.y) / 2 * r.height + r.top - fr.top; let lx = x + hw + 8; if (lx + b.offsetWidth > fr.width - 8) lx = x - hw - 8 - b.offsetWidth; b.style.left = Math.max(8, lx) + 'px'; tp = Math.max(tp, q.bottom - fr.top + 8, hy - b.offsetHeight / 2); } } b.style.top = tp + 'px'; }")
 
+# ===== 4-27: 포인트 정책 변경(양 님 11/30, 크루 웹앱 v0.9.15) =====
+# 응모권·12/13시 추첨·최종 추첨·티어 없앰 → 30P마다 크루가 크루 웹앱에서 직접 럭키드로우(30P 차감). 수료·뱃지는 제출 기준이라 포인트와 무관
+OLD_NOTICE = "회차 당일 12:00와 13:00에 응모권 추첨(커피)이 있습니다. 포인트 10P마다 응모권 1장이 생깁니다. 최종 추첨은 12/15 회차가 끝난 뒤 한 번에 합니다."
+NEW_NOTICE = "포인트 30P마다 크루 웹앱에서 럭키드로우를 직접 돌릴 수 있어요(1번에 30P 차감). 구름다방 커피 쿠폰, 카카오프렌즈샵 상품, Something new 중 하나가 나오거나 '다음 기회에!'예요. 12월 22일(화) 밤 11:59까지 돌릴 수 있어요."
+s = s.replace(OLD_NOTICE, NEW_NOTICE)  # 정본(missions.json notices)이 고쳐지면 할 일 없음
+s = rep(s, "포인트를 모아요 · 10P = 응모권 1장'", "포인트를 모아요 · 30P마다 럭키드로우 1번'")
+s = rep(s, "  const tickets = Math.floor(pmSt.done.reduce((s, id) => s + (PM.tasks.find(t => t.id === id)?.points || 0), 0) / 10);\n", "")
+s = rep(s, "const draw = n == null || !pmIsSessDay() ? '회차 당일 12:00 · 13:00 추첨' : [720, 780].filter(m => m > n).map(m => `${pmFmt(m)} 추첨까지 ${Math.floor((m - n) / 60) ? Math.floor((m - n) / 60) + '시간 ' : ''}${Math.ceil((m - n) % 60)}분`)[0] || '오늘 추첨 끝 · 최종 추첨은 12/15 회차 뒤';",
+        "const draw = pmEnded() ? `럭키드로우는 ${pmKD(PM.after_deadline || '')}에 끝났어요` : `30P마다 크루 웹앱에서 럭키드로우 1번 · ${pmKD(PM.after_deadline || '')}까지 · 수료·뱃지와는 상관없어요`;")
+s = rep(s, "`${Number(pmMe.total || 0).toLocaleString()}P · 응모권 ${Number(pmMe.tickets || 0)}장 (크루 웹앱 기준)`",
+        "`${Number(pmMe.total || 0).toLocaleString()}P${pmMe.draw ? ` · 남은 ${Number(pmMe.draw.left || 0).toLocaleString()}P · 럭키드로우 ${Number(pmMe.draw.spins || 0)}번 가능` : ''} (크루 웹앱 기준)`")
+s = rep(s, "target=\"_blank\" rel=\"noopener\">내 포인트 보기 ↗</a>` : ''}<br>🎟️ ${esc(draw)}", "target=\"_blank\" rel=\"noopener\">내 포인트·럭키드로우 ↗</a>` : ''}<br>🎁 ${esc(draw)}")
+s = rep(s, "pmBubble('오늘 태스크를 모두 끝내셨어요! 포인트는 운영 확인 뒤 확정돼요. 다음 회차에서 만나요.')", "pmBubble('오늘 태스크를 모두 끝내셨어요! 포인트 30P마다 크루 웹앱에서 럭키드로우를 돌릴 수 있어요.')")
+for bad in ('응모권', '최종 추첨', '13:00 추첨', '브론즈', '실버', '골드', '잔잔바리'):
+    assert bad not in s, bad
+
 # 5) 남으면 안 되는 것 검사 (코드 주석의 사진 파일 이름 IMG_37xx는 이름만 있고 사진은 없음)
 for bad in ("api.openai.com", "api.elevenlabs.io", "oaKey", "elKey", "xi-api-key", "/_blob/2849", "ref/${", "verify", "answers"):
     if bad in s:

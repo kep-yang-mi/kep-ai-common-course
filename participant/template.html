@@ -145,7 +145,7 @@ body[data-tool=claude] .only-chatgpt,body[data-tool=chatgpt] .only-claude{displa
  <div class="chips" role="group" aria-label="분류" id="chips"></div>
  <div id="list"></div>
 </section>
-<p class="foot">모든 실습 데이터는 가상입니다. 정답은 진행자만 가지고 있어요. 포인트는 제출 내용을 확인해 확정되고, 10P마다 럭키 드로우 응모권 1장입니다.</p>
+<p class="foot">모든 실습 데이터는 가상입니다. 정답은 진행자만 가지고 있어요. 포인트는 제출하면 바로 채점돼 쌓이고, 30P마다 크루 웹앱에서 럭키드로우를 직접 돌릴 수 있어요(1번에 30P 차감, 12월 22일까지). 수료·뱃지는 제출 기준이라 포인트와 상관없어요.</p>
 </div></main>
 <script>
 "use strict";
@@ -180,13 +180,13 @@ setTool((()=>{try{return localStorage.getItem("tool")||"claude"}catch(e){return 
 
 function drawMine(){
   const el=$("#mine"), url=CFG.sheetWebAppUrl, my=mePage(CFG.myPointsUrl||"");
-  if(/^https:\/\/script\.google\.com\//.test(my)){el.innerHTML=`<div class="row"><b>내 포인트</b><a class="go" href="${esc(my)}" target="_blank" rel="noopener">회사 계정으로 내 포인트 보기</a></div><p class="mut" style="margin:6px 0 0">새 탭에서 회사 구글 계정(LDAP)으로 본인 포인트·응모권·티어만 보여 드려요. 다른 사람 점수나 순위는 나오지 않습니다.</p>`;return;}
+  if(/^https:\/\/script\.google\.com\//.test(my)){el.innerHTML=`<div class="row"><b>내 포인트</b><a class="go" href="${esc(my)}" target="_blank" rel="noopener">회사 계정으로 내 포인트 보기</a></div><p class="mut" style="margin:6px 0 0">새 탭에서 회사 구글 계정(LDAP)으로 본인 포인트와 럭키드로우만 보여 드려요. 다른 사람 점수나 순위는 나오지 않습니다.</p>`;return;}
   if(!url){el.innerHTML=`<div class="row"><b>내 포인트</b><span class="mut">과정 당일 열려요</span></div><p class="mut" style="margin:6px 0 0">회사 구글 계정(LDAP)으로 본인 포인트만 보여 드려요. 다른 사람 점수나 순위는 나오지 않습니다.</p>`;return;}
   const page=url+(url.includes("?")?"&":"?")+"type=mepage";
   if(ME===null){el.innerHTML=`<div class="row"><b>내 포인트</b><span class="mut">불러오는 중…</span></div>`;return;}
   if(!ME.ok){el.innerHTML=`<div class="row"><b>내 포인트</b><a class="go ghost" href="${esc(page)}" target="_blank" rel="noopener">회사 계정으로 내 포인트 열기</a></div><p class="mut" style="margin:6px 0 0">이 화면에서 바로 못 읽었어요. 버튼을 누르면 회사 구글 계정으로 로그인한 새 창에서 본인 포인트를 볼 수 있어요.</p>`;return;}
   const rows=cur.map(t=>{const x=ME.tasks[t.id]||{};return `<tr><td>${esc(t.icon||"")} ${esc(label(t)||t.mtitle||t.title)}</td><td>${x.submitted?`<b>${x.points}P</b>`:'<span class="mut">아직</span>'}</td></tr>`}).join("");
-  el.innerHTML=`<div class="row"><b>내 포인트${ME.session?` · ${esc(ME.session)} 회차`:""}</b><span><span class="big">${ME.total}P</span> <span class="mut">응모권 ${ME.tickets}장${ME.tier?` · ${esc(ME.tier)}`:""}</span></span></div><table>${rows}</table><p class="mut" style="margin:8px 0 0">${esc(ME.name||ME.email)} 님만 보는 화면이에요. 캡처·링크 문항과 0점 처리는 진행자 확인 뒤 바뀔 수 있어요. <a href="#" id="reload">새로고침</a></p>`;
+  el.innerHTML=`<div class="row"><b>내 포인트${ME.session?` · ${esc(ME.session)} 회차`:""}</b><span><span class="big">${ME.total}P</span> <span class="mut">${ME.draw?`남은 ${ME.draw.left}P · 럭키드로우 ${ME.draw.spins}번 가능`:"30P마다 럭키드로우 1번"}</span></span></div><table>${rows}</table><p class="mut" style="margin:8px 0 0">${esc(ME.name||ME.email)} 님만 보는 화면이에요. 캡처·링크 문항과 0점 처리는 진행자 확인 뒤 바뀔 수 있어요. <a href="#" id="reload">새로고침</a></p>`;
   $("#reload").onclick=e=>{e.preventDefault();loadMe()};
 }
 function drawLoad(){
