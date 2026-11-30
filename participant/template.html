@@ -61,7 +61,7 @@ section.box{background:var(--card);border:1px solid var(--line);border-radius:22
 .card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:18px 20px;margin:0 0 12px;transition:border-color .15s,box-shadow .15s}
 .head{display:grid;grid-template-columns:44px 1fr;gap:4px 14px}
 .ic{width:44px;height:44px;border-radius:12px;background:var(--chip);display:grid;place-items:center;font-size:24px;line-height:1}
-.ttl{font-size:18px;font-weight:800;line-height:1.45;margin:0;letter-spacing:-.01em}
+.lbl{font-size:13px;font-weight:800;color:var(--acc);margin:0 0 2px;letter-spacing:.01em}.ttl{font-size:18px;font-weight:800;line-height:1.45;margin:0;letter-spacing:-.01em}
 .desc{color:var(--mut);font-size:15px;margin:4px 0 0}
 .ben{font-size:14px;margin:8px 0 0;background:var(--blue-soft);border:1px solid var(--blue-line);border-radius:10px;padding:6px 10px;color:#1e3a8a}.ben b{color:var(--blue)}
 .meta{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;grid-column:2;flex-wrap:wrap}
@@ -117,12 +117,13 @@ body[data-tool=claude] .only-chatgpt,body[data-tool=chatgpt] .only-claude{displa
 <section class="box guide" id="guide" aria-label="오늘 할 일">
  <div class="sec-h"><span class="num">1</span><h2>오늘 할 일</h2><span class="right">수료 = 필수 3개</span></div>
  <ol>
-  <li>아래 <b>내 회차</b>와 크루 웹앱에서 참가 회차(12/10 또는 12/15)를 고르세요. 도전(m5) 파일이 회차마다 달라요.</li>
+  <li>아래 <b>내 회차</b>(12/10 또는 12/15)를 고르고, 크루 웹앱 상단에서도 내 회차가 맞는지 확인하세요. 도전(#5) 파일이 회차마다 달라요.</li>
   <li><b>필수</b>: 진단 퀴즈 · AX 방향성 퀴즈 · 회사 규칙 넣기(#0)</li>
   <li><b>선택</b>: 내 업무와 가까운 실습을 하나 골라 보세요. 처음이라면 <a href="#m6">라이언 보고서의 실수 찾기</a>를 추천해요.</li>
   <li>카드마다 ① 파일 받기 → ② 요청문 복사 → ③ AI에서 실행 → ④ 크루 웹앱에서 제출 순서로 하면 돼요.</li>
  </ol>
  <p class="rule">수료 조건: 12월 22일까지 퀴즈 2개 + 회사 규칙 넣기(#0)만 제출해도 수료예요. 다른 실습은 선택(보너스)이고, 하면 포인트가 더 쌓여요.</p>
+ <p class="rule" id="badgeRule">뱃지: 도전(#5)을 뺀 12개 태스크를 12월 22일까지 모두 제출하면 받아요. 맞고 틀림이 아니라 제출 기준이에요.</p>
  <details class="online"><summary><b>온라인으로 참여한다면</b></summary>
   <ol>
    <li><b>입장</b>: 과정 안내로 받은 회의 링크로 들어와 진행자 안내를 들어요.</li>
@@ -160,6 +161,11 @@ const opened=id=>((openedAll[mySess||"_"])||[]).includes(id);
 function setOpened(id){const k=mySess||"_";(openedAll[k]=openedAll[k]||[]);if(!openedAll[k].includes(id))openedAll[k].push(id);ls.set("kep:opened",openedAll)}
 const meOK=()=>!!(ME&&ME.ok)&&!(normS(ME.session)&&mySess&&normS(ME.session)!==mySess);
 const cur=D.tasks.filter(t=>t.round==="current");
+// 세 화면 공통 이름: '#번호 + 짧은 이름'(missions.json zone + short). 퀴즈는 Q1·Q2
+const label=t=>t.short?(/^q\d/.test(t.id)?"Q"+t.id.slice(1):(t.zone||""))+" "+t.short:"";
+const SOLO_AFTER=["m3","m4"]; // 양 님 11/30: 과정 후에는 혼자 제출해도 됨
+// 테스트 기간: 운영 시트(?type=schedule)가 lock=false 또는 testOpenAll이면 날짜 잠금 없이 모두 열림(3D·크루 웹앱과 같은 기준). 못 읽으면 12/10(한국 날짜) 전까지만 테스트 기간
+let TEST=new Date(Date.now()+9*3600e3).toISOString().slice(0,10)<"2026-12-10";
 const ptsOf=t=>(SHEET[t.id]&&SHEET[t.id].points!=null)?SHEET[t.id].points:t.points;
 const submitted=id=>meOK()&&!!((ME.tasks||{})[id]||{}).submitted; // 크루 웹앱(서버)이 제출을 확인한 것만
 const appOK=u=>/^https:\/\/script\.google\.com\//.test(u||"");
@@ -178,7 +184,7 @@ function drawMine(){
   const page=url+(url.includes("?")?"&":"?")+"type=mepage";
   if(ME===null){el.innerHTML=`<div class="row"><b>내 포인트</b><span class="mut">불러오는 중…</span></div>`;return;}
   if(!ME.ok){el.innerHTML=`<div class="row"><b>내 포인트</b><a class="go ghost" href="${esc(page)}" target="_blank" rel="noopener">회사 계정으로 내 포인트 열기</a></div><p class="mut" style="margin:6px 0 0">이 화면에서 바로 못 읽었어요. 버튼을 누르면 회사 구글 계정으로 로그인한 새 창에서 본인 포인트를 볼 수 있어요.</p>`;return;}
-  const rows=cur.map(t=>{const x=ME.tasks[t.id]||{};return `<tr><td>${esc(t.icon||"")} ${esc(t.mtitle||t.title)}</td><td>${x.submitted?`<b>${x.points}P</b>`:'<span class="mut">아직</span>'}</td></tr>`}).join("");
+  const rows=cur.map(t=>{const x=ME.tasks[t.id]||{};return `<tr><td>${esc(t.icon||"")} ${esc(label(t)||t.mtitle||t.title)}</td><td>${x.submitted?`<b>${x.points}P</b>`:'<span class="mut">아직</span>'}</td></tr>`}).join("");
   el.innerHTML=`<div class="row"><b>내 포인트${ME.session?` · ${esc(ME.session)} 회차`:""}</b><span><span class="big">${ME.total}P</span> <span class="mut">응모권 ${ME.tickets}장${ME.tier?` · ${esc(ME.tier)}`:""}</span></span></div><table>${rows}</table><p class="mut" style="margin:8px 0 0">${esc(ME.name||ME.email)} 님만 보는 화면이에요. 캡처·링크 문항과 0점 처리는 진행자 확인 뒤 바뀔 수 있어요. <a href="#" id="reload">새로고침</a></p>`;
   $("#reload").onclick=e=>{e.preventDefault();loadMe()};
 }
@@ -194,6 +200,8 @@ function drawLoad(){
     const bonus=cur.filter(t=>submitted(t.id)&&!used.has(t.id)).length;
     note=`수료까지 ${n}/${tot} (퀴즈 2개 + 회사 규칙 넣기)${n===tot?" · 수료 조건 달성! 나머지는 보너스예요":""}${bonus?` · 보너스 ${bonus}개`:""}`;
   }else{n=cur.filter(t=>submitted(t.id)).length; tot=cur.length; note=`이번 회차 질문 ${n}/${tot}개 답함`;}
+  const bg=((D.rules||{}).badge||{}).all_of||[];
+  if(bg.length&&meOK()) note+=` · 뱃지 ${bg.filter(id=>submitted(id)).length}/${bg.length}`;
   const waiting=cur.filter(t=>opened(t.id)&&!submitted(t.id)).length;
   if(waiting) note+=` · 확인 대기 ${waiting}개`;
   const p=tot?Math.round(n/tot*100):0;
@@ -258,7 +266,7 @@ function detail(t){
    </div>
    <p class="after">제출했는데 진행률이 그대로라면 실패가 아니에요. 운영 시트가 확인하는 데 잠깐 걸려요. ${CFG.myPointsUrl?`<a href="${esc(mePage(CFG.myPointsUrl))}" target="_blank" rel="noopener">크루 웹앱 내 포인트</a>`:"크루 웹앱 내 포인트"}에서 제출 여부를 확인하고, 다음 태스크로 넘어가세요.</p>
    <p class="hint">💡 힌트: ${esc(t.vj_hint)}</p>
-   <p class="mut">폼 첫 질문에서 참가 회차(12/10 또는 12/15)를 꼭 고르세요. 회차마다 정답이 달라요.</p>
+   <p class="mut">크루 웹앱 상단에서 내 회차(12/10 또는 12/15)가 맞는지 확인하세요. 회차마다 정답이 달라요.</p>
   </div>`;
 }
 // 제출 마감 표기: 뱃지용 태스크(course_rules.badge.all_of)는 badge_deadline까지 제출을 받음(당일 태스크 포함)
@@ -269,7 +277,7 @@ const dueText=t=>isBadge(t)&&badgeDL()?kd(badgeDL())+"까지 제출":"";
 // 과정 후 태스크(slot after): 3D와 같은 기준. 내 회차(안 골랐으면 첫 회차) 다음 날부터 after_deadline까지 열림
 const ymd=x=>x.slice(5).replace("-","/");
 function afterLock(t){
-  if(t.round!=="current") return "";
+  if(t.round!=="current"||TEST) return "";
   const today=new Date(Date.now()+9*3600e3).toISOString().slice(0,10), // 브라우저 시간대와 상관없이 한국 날짜
         base=mySess||SESS[0]||"", dl=(D.rules||{}).after_deadline||"";
   // 당일 태스크: 뱃지용은 badge_deadline 뒤 마감, 뱃지 밖(m5 도전)은 마지막 회차가 지나면 마감. 과정 전 미리 보기는 열어 둠
@@ -280,9 +288,9 @@ function afterLock(t){
 }
 function card(t){
   const lock=afterLock(t), next=t.round!=="current"||!!lock, d=submitted(t.id), o=openId===t.id&&!next;
-  const p=ptsOf(t), meta=[t.form,t.minutes?t.minutes+"분":null,p!=null?p+"P":"포인트 확정 전",(dueText(t)&&!String(t.form||"").includes("까지 제출"))?dueText(t):null].filter(Boolean).map(esc).join(" · ");
+  const p=ptsOf(t), meta=[t.form,t.minutes?t.minutes+"분":null,p!=null?p+"P":"포인트 확정 전",SOLO_AFTER.includes(t.id)?"과정 후 혼자 제출 가능":null,(dueText(t)&&!String(t.form||"").includes("까지 제출"))?dueText(t):null].filter(Boolean).map(esc).join(" · ");
   const btn=next?`<span class="go ghost" aria-disabled="true">${lock?esc(lock):"다음 회차"}</span>`:`<button class="go${o?" ghost":""}" data-open="${t.id}" aria-expanded="${o}" aria-controls="d-${t.id}">${o?"접기":d?"다시 보기":"시작"}</button>`;
-  return `<article class="card ${next?"next":""} ${o?"open":""}" id="${esc(t.id)}"><div class="head"><div class="ic" aria-hidden="true">${t.icon||"•"}</div><div><p class="ttl">${esc(t.title)}</p><p class="desc">${esc(t.desc)}</p>${t.benefit?`<p class="ben"><b>💡 효익</b> ${esc(t.benefit)}</p>`:""}</div><div class="meta"><span>${meta} ${d?'<span class="st">✓ 제출 확인됨</span>':opened(t.id)&&!next?'<span class="wait">📨 확인 대기</span>':""}</span>${btn}</div></div><div id="d-${t.id}">${o?detail(t):""}</div></article>`;
+  return `<article class="card ${next?"next":""} ${o?"open":""}" id="${esc(t.id)}"><div class="head"><div class="ic" aria-hidden="true">${t.icon||"•"}</div><div>${label(t)?`<p class="lbl">${esc(label(t))}</p>`:""}<p class="ttl">${esc(t.title)}</p><p class="desc">${esc(t.desc)}</p>${t.benefit?`<p class="ben"><b>💡 효익</b> ${esc(t.benefit)}</p>`:""}</div><div class="meta"><span>${meta} ${d?'<span class="st">✓ 제출 확인됨</span>':opened(t.id)&&!next?'<span class="wait">📨 확인 대기</span>':""}</span>${btn}</div></div><div id="d-${t.id}">${o?detail(t):""}</div></article>`;
 }
 function list(){
   const sel=D.tasks.filter(t=>f==="all"||t.category===f);
@@ -293,6 +301,7 @@ function list(){
   const rest=cur.filter(t=>!SL.some(x=>x[0]===t.slot));
   if(rest.length) h+=`<h2><span>그 밖의 태스크</span></h2>`+rest.map(card).join("");
   if(nx.length) h+=`<h2><span>다음 회차에 할 것</span><span class="tag next">${esc(D.rounds.next.label)}</span></h2>`+nx.map(card).join("");
+  if(TEST&&h) h=`<p class="mut" role="note">🧪 테스트 기간 · 날짜 잠금 없이 모든 태스크가 열려 있어요</p>`+h;
   $("#list").innerHTML=h||`<p class="empty">이 분류에는 아직 태스크가 없어요.</p>`;
   document.querySelectorAll("[data-open]").forEach(b=>b.onclick=()=>{openId=openId===b.dataset.open?"":b.dataset.open;history.replaceState(null,"",openId?"#"+openId:location.pathname);list();if(openId)document.getElementById(openId).scrollIntoView({block:"start",behavior:"smooth"})});
   document.querySelectorAll("[data-check]").forEach(b=>b.onclick=()=>loadMe(true));
@@ -326,11 +335,12 @@ function loadMe(manual){
 function schedRetry(){clearTimeout(retryT);retryT=0;if(!CFG.sheetWebAppUrl||retryN>=3||!cur.some(t=>opened(t.id)&&!submitted(t.id)))return;retryN++;retryT=setTimeout(()=>{retryT=0;loadMe()},retryN*20000)}
 $("#load").addEventListener("click",e=>{if(e.target.closest("#recheck")){loadMe(true);return}const b=e.target.closest("[data-sess]");if(!b)return;mySess=b.dataset.sess;ls.set("kep:session",mySess);drawLoad();list()});
 let meAt=0;window.addEventListener("focus",()=>{if(CFG.sheetWebAppUrl&&Date.now()-meAt>15000&&cur.some(t=>opened(t.id)&&!submitted(t.id))){meAt=Date.now();loadMe(true)}});
+{const b=(D.rules||{}).badge||{},n=(b.all_of||[]).length,dl=badgeDL();if(n&&dl)$("#badgeRule").textContent=`뱃지: 도전(#5)을 뺀 ${n}개 태스크를 ${kd(dl)}까지 모두 제출하면 받아요. 맞고 틀림이 아니라 제출 기준이에요.`}
 $("#notices").innerHTML=(D.notices||[]).map(n=>`<li>${esc(n)}</li>`).join("");
 drawMine();drawLoad();chips();list();
 $("#startFirst").onclick=()=>{const id=["q1","q2","m0"].find(i=>!submitted(i))||"m6";openId=id;f="all";chips();list();history.replaceState(null,"","#"+id);document.getElementById(id).scrollIntoView({block:"start",behavior:"smooth"})};
 if(openId&&document.getElementById(openId))document.getElementById(openId).scrollIntoView({block:"start"});
 fetch("config.json",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(c=>{if(!c)return;CFG=Object.assign(CFG,c);
-  if(CFG.sheetWebAppUrl){loadMe();jsonp("tasks",v=>{if(v&&v.tasks){v.tasks.forEach(t=>SHEET[t.id]=t);list()}})}else drawMine();list()}).catch(()=>{});
+  if(CFG.sheetWebAppUrl){jsonp("schedule",v=>{if(v&&typeof v==="object"&&("lock" in v||"opensAt" in v)){TEST=v.lock===false||v.testOpenAll===true;list()}});loadMe();jsonp("tasks",v=>{if(v&&v.tasks){v.tasks.forEach(t=>SHEET[t.id]=t);list()}})}else drawMine();list()}).catch(()=>{});
 </script>
 </body></html>
