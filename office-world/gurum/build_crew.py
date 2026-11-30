@@ -136,6 +136,11 @@ for c in CAT["tasks"]:
     else:
         t["points"] = c.get("points")
     tasks.append(t)
+# 4-20 e) 세 화면 공통 짧은 이름(missions[].short, 핸즈온 v0.18~): 카드·목록 제목 = '#번호 짧은 이름' (예: #6 라이언의 실수 찾기, 퀴즈2 AX 방향성 퀴즈). short가 없으면 예전 제목
+for t in tasks:
+    m = MM.get(next((c.get("mission") or c["id"] for c in CAT["tasks"] if c["id"] == t["id"]), t["id"]))
+    if m and m.get("short"):
+        t["title"] = ((m.get("zone") or "") + " " + m["short"]).strip()
 have = {t["id"] for t in tasks}
 miss = [m["id"] for m in MS["missions"] if m["id"] not in have]
 if miss:
@@ -662,6 +667,44 @@ s = rep(s, "e.target.closest('#pmLoad') && matchMedia('(max-width:900px)')", "e.
 
 # (3-2) 회차 아닌 날 목록 잠금 표시: 당일 태스크는 시각 대신 '회차 당일'
 s = rep(s, "🔒 ${pmEnded() ? '마감' : esc(pmTimeOf(t.id) || '미정')}</em>", "🔒 ${pmEnded() ? '마감' : !PM_PREVIEW && !pmIsSessDay() && t.slot !== 'after' ? '회차 당일' : esc(pmTimeOf(t.id) || '미정')}</em>")
+
+# 4-20) 양팀 QA(a193853) 보류 1건: 회전 뒤 휠을 굴리면 인물·가구가 화면을 가림
+#  (a) 카메라와 보는 점 사이에 낀 작은 물체(벽 충돌 대상이 아닌 것)는 반투명(0.25)으로, 벗어나면 원래대로. 라이언 눈높이 모드는 그대로
+#  (b) 휠 줌 최소 거리 0.4m → 0.8m
+s = rep(s, "controls.update(); busy = false; } }); }", """controls.update(); busy = false; } }); }
+  { const fr = new THREE.Raycaster(), fd = new THREE.Vector3(); let faded = new Set(); // 가리는 물체 반투명
+    const fadeM = m => { const c = m.clone(); c.transparent = true; c.opacity = 0.25; c.depthWrite = false; return c; };
+    const fade = (o, on) => { if (on && !o.userData.pmFadeM) { o.userData.pmFadeM = o.material; o.material = Array.isArray(o.material) ? o.material.map(fadeM) : fadeM(o.material); }
+      else if (!on && o.userData.pmFadeM) { const cur = o.material; o.material = o.userData.pmFadeM; delete o.userData.pmFadeM; (Array.isArray(cur) ? cur : [cur]).forEach(m => m.dispose()); } };
+    controls.addEventListener('change', () => { const now = new Set(), d = camera.position.distanceTo(controls.target);
+      if (!state.lookAround && d > 0.7) { fd.subVectors(controls.target, camera.position).normalize(); fr.set(camera.position, fd); const hv = window.__pmHome, back = hv && Math.hypot(controls.target.x - hv.t.x, controls.target.z - hv.t.z) < 0.5 && (camera.position.x - hv.t.x) * hv.f.x + (camera.position.z - hv.t.z) * hv.f.z < 0; fr.far = d - (back ? 0.1 : 0.6);
+        for (const h of fr.intersectObjects(scene.children, true)) { const o = h.object; if (o.isMesh && o.visible && o.material && (o.userData.pmFadeM || !pmCamWall(o))) now.add(o); } }
+      faded.forEach(o => { if (!now.has(o)) fade(o, false); }); now.forEach(o => fade(o, true)); faded = now; }); }""")
+# 라이언 뒤로 돌아가면(손님 쪽의 반대) 라이언 자신도 반투명 대상. 앞쪽에서는 라이언을 흐리게 하지 않음
+s = rep(s, "fit(); applyAngle(PRESETS[0]);", "fit(); applyAngle(PRESETS[0]); window.__pmHome = { t: new THREE.Vector3(79.4, 1.45, 11.4), f: new THREE.Vector3(0, 0, 1) }; // 라이언 자리(x 79.4 · z 11.45), 손님 쪽(+z)을 봄")
+s = rep(s, "controls.minDistance = Math.min(0.4, dd)", "controls.minDistance = Math.min(0.8, dd)")
+
+#  (c) 브라우저 시간대가 달라도 한국 시간 기준: pmNow()가 KST 벽시계(연월일시분이 KST와 같은 로컬 Date)를 돌려줌. 나머지 날짜·시각 코드는 그대로
+s = rep(s, "function pmNow() { const d = new Date(Date.now() + PM_SKEW);", "function pmNow() { const k = new Date(Date.now() + PM_SKEW + 9 * 3600e3), d = new Date(k.getUTCFullYear(), k.getUTCMonth(), k.getUTCDate(), k.getUTCHours(), k.getUTCMinutes(), k.getUTCSeconds());")
+s = rep(s, "const d = new Date(iso); if (!isNaN(d)) return d.getHours() * 60 + d.getMinutes();", "const d = new Date(Date.parse(iso) + 9 * 3600e3); if (!isNaN(d)) return d.getUTCHours() * 60 + d.getUTCMinutes();")
+s = rep(s, "const pmToday = () => new Date().toISOString().slice(0, 10);", "const pmToday = () => pmNow().toLocaleDateString('sv-SE');")
+
+#  (d) 사람인 테스터 피드백(추천안): 왼쪽 목록을 넓히고 글자 키움, 카드 설명 바로 아래 '실습 페이지 열기' 버튼(퀴즈 제외). 라이언 카드 받기 흐름은 그대로
+s = rep(s, "<p>${esc(t.desc || '')}</p>", "<p>${esc(t.desc || '')}</p>${/^q\\d/.test(t.id) ? '' : `<p class=\"pm-golink\"><a href=\"${HANDSON}index.html#${esc(t.id)}\" target=\"_blank\" rel=\"noopener\">📘 실습 페이지 열기 ↗</a></p>`}")
+i = s.rfind('</style>'); s = s[:i] + "\n@media (min-width:901px){.pm-panel{width:min(380px,40%);font-size:15px}}\n.pm-golink{margin:10px 0}.pm-golink a{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:999px;background:var(--k-blue-soft,#eff6ff);border:1px solid var(--k-blue-line,#bfdbfe);color:var(--k-blue,#2563eb);font-weight:700;text-decoration:none}\n" + s[i:]
+
+# 4-20 e) 어사이드 QA(75e0cde) 3D 항목
+# (1) 회차 날이 아니면 추첨 줄은 '회차 당일 12:00 · 13:00 추첨' (과정 전 날짜에 '오늘 추첨 끝'이 나오던 것)
+s = rep(s, "const draw = n == null ? '회차 당일 12:00 · 13:00 추첨'", "const draw = n == null || !pmIsSessDay() ? '회차 당일 12:00 · 13:00 추첨'")
+# (2) q1 카드: 제출 버튼은 퀴즈를 연 뒤에 생김
+s = rep(s, "'<p class=\"pm-note\">퀴즈를 마치고 아래 버튼으로 크루 웹앱을 열어 결과를 내면 돼요.</p>'", "'<p class=\"pm-note\">퀴즈를 마치면 아래에 제출 버튼이 생겨요. 그 버튼으로 크루 웹앱에서 결과를 내면 돼요.</p>'")
+# (3) 잠금·마감 표시가 '확인 대기'·'진행 중'보다 먼저 (제출 확인은 그대로 맨 앞)
+s = rep(s, "pmSt.opened.includes(t.id) ? '<em class=\"go\">확인 대기</em>' : pmSt.taken.includes(t.id) ? '<em class=\"go\">진행 중</em>'", "pmSt.opened.includes(t.id) && !(r === 'current' && !pmIsOpen(t)) ? '<em class=\"go\">확인 대기</em>' : pmSt.taken.includes(t.id) && !(r === 'current' && !pmIsOpen(t)) ? '<em class=\"go\">진행 중</em>'")
+s = rep(s, "pmSt.taken.includes(t.id) ? 'taken' : lock ? 'lock' : ''", "lock ? 'lock' : pmSt.taken.includes(t.id) ? 'taken' : ''")
+# (4) 뱃지 기준 한 줄 (양 님 확정: #5 뺀 12개 모두 제출, 정답 여부와 무관)
+s = rep(s, "'퀴즈 2개 + 회사 규칙 설정(#0)이면 수료, 실습은 선택(보너스)'}</small>`;", "'퀴즈 2개 + 회사 규칙 설정(#0)이면 수료, 실습은 선택(보너스)'}</small>` + ((PM.badge || []).length ? `<small class=\"pm-rule\">🏅 뱃지: ${PM.tasks.filter(x => x.round === 'current' && !(PM.badge || []).includes(x.id)).map(x => x.zone || x.id).join('·')} 뺀 ${(PM.badge || []).length}개 모두 제출 · ${esc(pmKD(PM.badge_deadline || ''))}까지</small>` : '');")
+# (5) 포인트 보드 이름: 제목에 번호가 이미 있으면 다시 붙이지 않음
+s = rep(s, "name: `${t.zone || ''} ${t.title}`.trim()", "name: (t.zone && !String(t.title).startsWith(t.zone) ? t.zone + ' ' : '') + t.title")
 
 # 5) 남으면 안 되는 것 검사 (코드 주석의 사진 파일 이름 IMG_37xx는 이름만 있고 사진은 없음)
 for bad in ("api.openai.com", "api.elevenlabs.io", "oaKey", "elKey", "xi-api-key", "/_blob/2849", "ref/${", "verify", "answers"):

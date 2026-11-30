@@ -161,8 +161,8 @@ const opened=id=>((openedAll[mySess||"_"])||[]).includes(id);
 function setOpened(id){const k=mySess||"_";(openedAll[k]=openedAll[k]||[]);if(!openedAll[k].includes(id))openedAll[k].push(id);ls.set("kep:opened",openedAll)}
 const meOK=()=>!!(ME&&ME.ok)&&!(normS(ME.session)&&mySess&&normS(ME.session)!==mySess);
 const cur=D.tasks.filter(t=>t.round==="current");
-// 세 화면 공통 이름: '#번호 + 짧은 이름'(missions.json zone + short). 퀴즈는 Q1·Q2
-const label=t=>t.short?(/^q\d/.test(t.id)?"Q"+t.id.slice(1):(t.zone||""))+" "+t.short:"";
+// 세 화면 공통 이름: '#번호 + 짧은 이름'(missions.json zone + short, 예: 퀴즈1 진단 퀴즈 · #6 라이언의 실수 찾기)
+const label=t=>t.short?((t.zone||"")+" "+t.short).trim():"";
 const SOLO_AFTER=["m3","m4"]; // 양 님 11/30: 과정 후에는 혼자 제출해도 됨
 // 테스트 기간: 운영 시트(?type=schedule)가 lock=false 또는 testOpenAll이면 날짜 잠금 없이 모두 열림(3D·크루 웹앱과 같은 기준). 못 읽으면 12/10(한국 날짜) 전까지만 테스트 기간
 let TEST=new Date(Date.now()+9*3600e3).toISOString().slice(0,10)<"2026-12-10";
