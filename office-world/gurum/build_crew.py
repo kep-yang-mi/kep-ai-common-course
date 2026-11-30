@@ -706,6 +706,18 @@ s = rep(s, "'퀴즈 2개 + 회사 규칙 설정(#0)이면 수료, 실습은 선�
 # (5) 포인트 보드 이름: 제목에 번호가 이미 있으면 다시 붙이지 않음
 s = rep(s, "name: `${t.zone || ''} ${t.title}`.trim()", "name: (t.zone && !String(t.title).startsWith(t.zone) ? t.zone + ' ' : '') + t.title")
 
+# 4-21) 첫 로딩 '제출 상태를 불러오지 못했어요'(양 님 11/30, 새로고침하면 정상): 크루 웹앱(Apps Script)이 오래 쉬다 깨어날 때 첫 응답이 12초를 넘기는 경우로 추정
+#  - 기다림 12초 → 25초, 늦게 온 응답도 받아서 반영(콜백을 지우지 않음)
+#  - 실패해도 자동으로 3번 다시 확인(5·15·30초 뒤). 그동안은 '확인하는 중' 안내, 3번 다 실패한 뒤에만 '불러오지 못했어요'
+s = rep(s, "const end = st => { if (done) return; done = true; pmMeState = st; try { delete window[cb]; } catch (e) { } sc.remove();", "const end = (st, keep) => { if (done) return; done = true; pmMeState = st; if (!keep) { try { delete window[cb]; } catch (e) { } sc.remove(); }")
+s = rep(s, "window[cb] = d => { clearTimeout(tmo); pmMe = d;", "window[cb] = d => { clearTimeout(tmo); if (done) { done = false; try { sc.remove(); } catch (e) { } } pmMe = d;")
+s = rep(s, "const fail = () => { if (done) return; clearTimeout(tmo); end('blocked'); if (pmMeTry < 2) { pmMeTry++; setTimeout(() => pmFetchMe(true), pmMeTry * 15000); } };",
+          "const fail = late => { if (done) return; clearTimeout(tmo); const more = pmMeTry < 3; end(more ? 'retry' : 'blocked', late); if (more) { pmMeTry++; setTimeout(() => { if (pmMeState !== 'ok') pmFetchMe(true); }, [5000, 15000, 30000][pmMeTry - 1]); } };")
+s = rep(s, "sc.onerror = fail; const tmo = setTimeout(fail, 12000);", "sc.onerror = () => fail(false); const tmo = setTimeout(() => fail(true), 25000);")
+s = rep(s, "pmMeState === 'loading' ? '크루 웹앱에서 내 제출을 확인하는 중…'", "pmMeState === 'loading' || pmMeState === 'retry' ? '크루 웹앱에서 내 제출을 확인하는 중…' + (pmMeTry ? ` (자동으로 다시 확인 ${pmMeTry}/3)` : '')")
+# 뱃지 진행 n/12 (제출 확인된 것만 셈, 정답 여부와 무관)
+s = rep(s, "`<small class=\"pm-rule\">🏅 뱃지: ${", "`<small class=\"pm-rule\">🏅 뱃지 <b>${(PM.badge || []).filter(id => pmSt.done.includes(id)).length}/${(PM.badge || []).length}</b> · ${")
+
 # 5) 남으면 안 되는 것 검사 (코드 주석의 사진 파일 이름 IMG_37xx는 이름만 있고 사진은 없음)
 for bad in ("api.openai.com", "api.elevenlabs.io", "oaKey", "elKey", "xi-api-key", "/_blob/2849", "ref/${", "verify", "answers"):
     if bad in s:
