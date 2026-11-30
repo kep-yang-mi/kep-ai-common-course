@@ -39,7 +39,11 @@ for t in auto + cat["tasks"]:
         if os.path.exists(os.path.join(R, tut)):
             x["tutorial"] = pre + "tutorial/" + m["id"] + ".html"
     tasks.append(x)
-data = {"rounds": cat["rounds"], "categories": cat["categories"], "notices": doc.get("notices", []),
+# 포인트 정책 변경(양 님 11/30, 크루 웹앱 v0.9.15): 응모권·12/13시 추첨·최종 추첨 → 30P 럭키드로우. 정본(missions.json notices)이 고쳐지면 할 일 없음
+OLD_NOTICE = "회차 당일 12:00와 13:00에 응모권 추첨(커피)이 있습니다. 포인트 10P마다 응모권 1장이 생깁니다. 최종 추첨은 12/15 회차가 끝난 뒤 한 번에 합니다."
+NEW_NOTICE = "포인트 30P마다 크루 웹앱에서 럭키드로우를 직접 돌릴 수 있어요(1번에 30P 차감). 구름다방 커피 쿠폰, 카카오프렌즈샵 상품, Something new 중 하나가 나오거나 '다음 기회에!'예요. 12월 22일(화) 밤 11:59까지 돌릴 수 있어요."
+notices = [NEW_NOTICE if n == OLD_NOTICE else n for n in doc.get("notices", [])]
+data = {"rounds": cat["rounds"], "categories": cat["categories"], "notices": notices,
         "base_date": doc.get("base_date"), "rules": doc.get("course_rules", {}), "pointsPerTicket": pts.get("pointsPerTicket", 10), "tasks": tasks}
 blob = json.dumps(data, ensure_ascii=False).replace("</", "<\\/")
 for bad in ("verify", "answers", "facilitator"):
