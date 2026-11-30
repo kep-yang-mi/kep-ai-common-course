@@ -74,7 +74,7 @@
       "category": "basic",
       "icon": "🔐",
       "title": "내 AI에 회사 규칙을 넣어 둘게요.",
-      "desc": "rules.md를 Claude 프로젝트 지침(ChatGPT는 프로젝트 지침, Gemini는 Gem)에 넣고, 규칙이 실제로 먹히는지 질문 하나로 확인해요.",
+      "desc": "rules.md를 내 AI의 프로젝트 지침(Claude·ChatGPT는 프로젝트 지침, Gemini는 Gem)에 넣고, 규칙이 실제로 먹히는지 질문 하나로 확인해요.",
       "benefit": "Claude 프로젝트 지침(개발자는 Claude Code CLAUDE.md·Codex AGENTS.md)에 규칙을 넣는 법을 배워요 → 현업에서는 보안·문체 규칙을 매번 말하지 않아도 AI가 지켜요.",
       "benefit_claude": "Claude 프로젝트 지침(개발자는 Claude Code CLAUDE.md)에 규칙을 넣는 법을 배워요 → 현업에서는 보안·문체 규칙을 매번 말하지 않아도 AI가 지켜요.",
       "benefit_chatgpt": "ChatGPT 프로젝트 지침(개발자는 Codex AGENTS.md)에 규칙을 넣는 법을 배워요 → 현업에서는 보안·문체 규칙을 매번 말하지 않아도 AI가 지켜요.",

@@ -770,6 +770,17 @@ s = rep(s, "return t.points == null ? '확정 전' :", "return t.points == null 
 s = rep(s, "🏅 뱃지 <b>${(PM.badge || []).filter(id => pmSt.done.includes(id)).length}/${(PM.badge || []).length}</b> · ${PM.tasks.filter(x => x.round === 'current' && !(PM.badge || []).includes(x.id)).map(x => x.zone || x.id).join('·')} 뺀 ${(PM.badge || []).length}개 모두 제출 · ${esc(pmKD(PM.badge_deadline || ''))}까지</small>`",
           "🏅 뱃지: ${PM.tasks.filter(x => x.round === 'current' && !(PM.badge || []).includes(x.id)).map(x => x.zone || x.id).join('·')} 빼고 ${(PM.badge || []).length}개 모두 제출 · 지금 <b>${(PM.badge || []).filter(id => pmSt.done.includes(id)).length}/${(PM.badge || []).length}</b> · ${esc(pmKD(PM.badge_deadline || ''))}까지</small>`")
 
+# 4-24) Grok QA(a17b3cb, 1969e93에도 남음)
+# (1) 노란 안내 상자: 회차를 고른 뒤·회차 아닌 날·마감 뒤에 맞는 제목과 문장. 마감 뒤에는 '처음이라면' 버튼 숨김
+s = rep(s, "return `<div class=\"pm-guide\"><b>오늘은 라이언의 첫 출근을 도와주세요.</b><p>먼저 내 참가 회차를 고르세요. 필수 과정을 마친 뒤, 내 업무와 가까운 실습을 선택하면 됩니다. 처음이라면 ‘라이언 보고서의 실수 찾기’를 추천해요. 실습이 끝나면 내 업무에 다시 쓸 요청문 하나를 가져갈 수 있어요.</p>`",
+ "const dm = pmDayMsg(), ended = pmEnded(), tip = '처음이라면 ‘라이언 보고서의 실수 찾기’를 추천해요. 실습이 끝나면 내 업무에 다시 쓸 요청문 하나를 가져갈 수 있어요.';\n"
+ "  return `<div class=\"pm-guide\"><b>${ended ? '제출 기간이 끝났어요.' : dm ? (/과정 후/.test(dm) ? '과정 후 태스크를 이어서 해요.' : '회차 당일에 만나요.') : '오늘은 라이언의 첫 출근을 도와주세요.'}</b><p>${!pmSt.session ? '먼저 내 참가 회차를 고르세요. 필수 과정을 마친 뒤, 내 업무와 가까운 실습을 선택하면 됩니다. ' + tip : ended ? esc(dm) + ' 내 포인트와 수료증은 크루 웹앱에서 볼 수 있어요.' : dm ? esc(dm) : '필수 과정(퀴즈 2개 → 회사 규칙 #0)을 마친 뒤, 내 업무와 가까운 실습을 선택하면 됩니다. ' + tip}</p>`")
+s = rep(s, "+ `<button class=\"primary\" id=\"pmStart\">", "+ (pmEnded() ? '</div>' : '') + (pmEnded() ? '' : `<button class=\"primary\" id=\"pmStart\">")
+s = rep(s, "약 ${['q1', 'q2', 'm0', 'm6'].reduce((a, id) => a + (PM.tasks.find(t => t.id === id)?.minutes || 0), 0)}분)`}</button></div>`;", "약 ${['q1', 'q2', 'm0', 'm6'].reduce((a, id) => a + (PM.tasks.find(t => t.id === id)?.minutes || 0), 0)}분)`}</button></div>`);")
+# (2) 회차 당일 첫 라디오 멘트를 상태 줄과 같게: 시작 전·강의 중·다음 태스크 공개까지·모두 공개
+s = rep(s, "const pmKD = d =>", "const pmStateMsg = () => { if (pmDayMsg()) return pmDayMsg(); const ph = pmPhase(); if (ph === 'off') return ''; if (ph === 'before') return `세션은 ${PM_SCHED.start}에 시작해요. 처음 ${PM_SCHED.lecture}분은 강의이고, ${pmFmt(pmHandsOn())}부터 라이언이 태스크를 건네줘요.`; if (ph === 'lecture') return `지금은 강의 시간이에요. ${pmFmt(pmHandsOn())}부터 라이언이 태스크를 건네줘요.`; const up = pmUpcoming(); return up ? `열린 태스크는 라이언에게서 받아 가세요. 다음 태스크 ${up.title || up.zone || ''}는 ${pmTimeOf(up.id) || '곧'}에 공개돼요.` : '오늘 태스크가 모두 공개됐어요. 라이언에게서 카드를 받아 가세요.'; };\nconst pmKD = d =>")
+s = rep(s, "pmSt.session ? '안녕하세요. 구름다방 라디오입니다. 시간이 되면 태스크가 하나씩 공개되고, 라이언이 카드를 건네줘요.'", "pmSt.session ? '안녕하세요. 구름다방 라디오입니다. ' + (pmStateMsg() || '시간이 되면 태스크가 하나씩 공개되고, 라이언이 카드를 건네줘요.')")
+
 # 5) 남으면 안 되는 것 검사 (코드 주석의 사진 파일 이름 IMG_37xx는 이름만 있고 사진은 없음)
 for bad in ("api.openai.com", "api.elevenlabs.io", "oaKey", "elKey", "xi-api-key", "/_blob/2849", "ref/${", "verify", "answers"):
     if bad in s:
