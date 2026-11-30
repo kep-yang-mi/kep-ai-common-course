@@ -78,12 +78,13 @@ footer{color:var(--muted);font-size:14px;padding:10px 0 40px}
 <section class="card" id="result">
 <div class="mhead"><span class="zone">결과</span><h2 id="rtool"></h2></div>
 <div class="big" style="margin-top:14px"><b id="rstep"></b><span id="rlevel"></span></div>
+<p class="legend" style="margin:8px 0 0">Lv은 Step을 2개씩 묶은 레벨이에요. Step 1~2 = Lv1 시작 · 3~4 = Lv2 기반 · 5~6 = Lv3 활용 · 7~8 = Lv4 확장 · 9~10 = Lv5 자동화와 산출</p>
 <div class="ladder" id="ladder"></div>
 <p class="legend" id="legend"></p>
 <p id="rsum"></p>
 <h3>다음에 할 일</h3>
 <ol class="next">
-<li>크루 웹앱 q1에 <b>내 단계 <span id="rstep2"></span></b><span id="rjo">를</span> 제출하세요. <a class="again crew" id="crew" target="_blank" rel="noopener">크루 웹앱에 단계 넣기 ↗</a> <button class="again" id="copystep" type="button">숫자 복사</button><br><span class="muted" id="crewhint">단계와 도구가 미리 채워져요. 태스크 받기 → 제출을 눌러 마무리하세요.</span></li>
+<li>크루 웹앱 q1에 <b>내 단계 <span id="rstep2"></span></b><span id="rjo">를</span> 제출하세요. <a class="again crew" id="crew" target="_blank" rel="noopener">크루 웹앱에 단계 넣기 ↗</a> <button class="again" id="copystep" type="button">숫자 복사</button><br><span class="muted" id="crewhint">🔐 회사 구글 계정(@kakaoenterprise.com) 로그인 화면이 먼저 열려요. 개인 Gmail로는 들어갈 수 없어요. 로그인하면 단계와 도구가 미리 채워져 있고, 태스크 받기 → 제출을 눌러 마무리하면 돼요.</span></li>
 <li id="rwrong"></li>
 <li>아래 요청문을 내 AI에 붙여넣어 이번 주 10분 연습 하나를 받아 보세요.</li></ol>
 <div class="copybox"><button type="button" id="copyp">복사</button><pre id="prompt"></pre></div>
@@ -134,7 +135,7 @@ function update(){
 }
 document.addEventListener('change', function(e){
   var t = e.target;
-  if (t.name === 'round') { document.querySelectorAll('#round label').forEach(function(l){l.classList.toggle('sel', l.contains(t));}); return; }
+  if (t.name === 'round') { markRound(); try { localStorage.setItem('kep:session', JSON.stringify(t.value)); } catch (x) {} return; }
   if (graded || !/^q\d+$/.test(t.name)) return;
   picks[t.name] = +t.value;
   t.closest('.q').querySelectorAll('.opt').forEach(function(o){o.classList.toggle('sel', o.contains(t));});
@@ -201,6 +202,17 @@ function copy(text, btn){
 $('copyp').onclick = function(){ copy($('prompt').textContent, this); };
 $('copystep').onclick = function(){ copy($('rstep2').textContent, this); };
 $('again').onclick = function(){ render(); window.scrollTo(0,0); };
+// 회차는 3D·참가자 페이지와 같은 브라우저 저장값(kep:session, 값 "12/10"·"12/15")을 함께 씁니다. 없으면 3D 기록(gb:pm2.session)을 읽습니다.
+function markRound(){ document.querySelectorAll('#round label').forEach(function(l){ l.classList.toggle('sel', l.querySelector('input').checked); }); }
+(function(){
+  var v = '';
+  try { var raw = localStorage.getItem('kep:session'); if (raw) { try { v = JSON.parse(raw); } catch (x) { v = raw; } } } catch (x) {}
+  if (!v) { try { v = (JSON.parse(localStorage.getItem('gb:pm2') || '{}') || {}).session || ''; } catch (x) {} }
+  var m = String(v || '').match(/12\D?(1[05])\D*$/) || String(v || '').match(/-12-(1[05])/);
+  if (!m) return;
+  var inp = document.querySelector('#round input[value="12/' + m[1] + '"]');
+  if (inp) { inp.checked = true; markRound(); }
+})();
 render();
 </script>
 </body></html>
