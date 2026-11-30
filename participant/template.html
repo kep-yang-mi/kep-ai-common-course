@@ -208,7 +208,7 @@ function drawLoad(){
   if(waiting) note+=` · 확인 대기 ${waiting}개`;
   const p=tot?Math.round(n/tot*100):0;
   $("#load").setAttribute("aria-valuenow",p);
-  $("#load").innerHTML=`<div class="sess"><b>내 회차</b>${SESS.map(x=>`<button class="chip" data-sess="${x}" aria-pressed="${mySess===x}">${x.slice(5).replace("-","/")}</button>`).join("")}${mySess?"":'<span class="need">먼저 골라 주세요</span>'}</div><div class="row"><b>🧠 라이언 온보딩 로딩</b><span class="big">${p}%</span></div><div class="bar"><i style="width:${p}%"></i></div><p class="mut" style="margin:6px 0 0">${note}${cert}</p>${CFG.sheetWebAppUrl?`<div class="row" style="margin-top:8px"><span class="mut" role="status">${meBusy?"제출 여부 확인 중…":ME_ERR?"":retryT?"확인 대기 중이라 잠시 뒤 다시 확인해요.":(retryN>=3&&cur.some(t=>opened(t.id)&&!submitted(t.id)))?"자동 확인을 3번 했지만 아직 확인되지 않았어요. 제출을 마쳤다면 '제출 여부 다시 확인'을 눌러 주세요.":""}</span><button class="go ghost" id="recheck"${meBusy?" disabled":""}>제출 여부 다시 확인</button></div>${ME_ERR&&!meBusy?`<p class="need" style="margin:4px 0 0">${esc(ERR_MSG[ME_ERR])}</p>`:""}`:""}${meOK()?"":`<p class="mut" style="margin:4px 0 0">${ME&&ME.ok?"크루 웹앱에 저장된 회차가 내가 고른 회차와 달라요. 회차를 확인해 주세요.":"진행률과 수료는 크루 웹앱이 제출을 확인한 것만 반영돼요. 회사 구글 계정으로 크루 웹앱에 로그인하면 여기 반영돼요."}</p>`}`;
+  $("#load").innerHTML=`<div class="sess"><b>내 회차</b>${SESS.map(x=>`<button class="chip" data-sess="${x}" aria-pressed="${mySess===x}">${x.slice(5).replace("-","/")}</button>`).join("")}${mySess?"":'<span class="need">먼저 골라 주세요</span>'}</div><div class="row"><b>🧠 라이언 온보딩 로딩</b><span class="big">${p}%</span></div><div class="bar"><i style="width:${p}%"></i></div><p class="mut" style="margin:6px 0 0">${note}${cert}</p>${CFG.sheetWebAppUrl?`<div class="row" style="margin-top:8px"><span class="mut" role="status">${meBusy?"제출 여부 확인 중…":ME_ERR?"":retryT?"확인 대기 중이라 잠시 뒤 다시 확인해요.":(retryN>=3&&cur.some(t=>opened(t.id)&&!submitted(t.id)))?"자동 확인을 3번 했지만 아직 확인되지 않았어요. 제출을 마쳤다면 '제출 여부 다시 확인'을 눌러 주세요.":""}</span><button class="go ghost" id="recheck"${meBusy?" disabled":""}>제출 여부 다시 확인</button></div>${ME_ERR&&!meBusy?`<p class="need" style="margin:4px 0 0">${esc(ERR_MSG[ME_ERR])}</p>`:""}`:""}${meOK()?"":`<p class="mut" style="margin:4px 0 0">${ME&&ME.ok?"크루 웹앱에 저장된 회차가 내가 고른 회차와 달라요. 회차를 확인해 주세요.":"내 포인트는 회사 구글 계정으로 크루 웹앱에 로그인하면 보여요. 진행률과 수료도 크루 웹앱이 확인한 제출만 반영돼요."}</p>`}`;
 }
 function chips(){
   const cs=[{id:"all",label:"전체",icon:"⭐"}].concat(D.categories);
@@ -320,8 +320,8 @@ function jsonp(type,cb){
 }
 // 제출 확인: 실패해도 이미 확인된 결과(ME.ok)는 지우지 않음. 확인 대기 중이면 20·40·60초 뒤 최대 3번 자동 재확인
 let ME_ERR="", meBusy=false, retryN=0, retryT=0;
-const ERR_MSG={net:"제출 여부를 확인하지 못했어요. 회사 구글 계정(@kakaoenterprise.com)으로 로그인돼 있는지, 인터넷 연결을 확인한 뒤 '제출 여부 다시 확인'을 눌러 주세요. 크루 웹앱을 새 탭에서 한 번 열어 로그인하면 풀리는 경우가 많아요.",
-  login:"회사 구글 계정 로그인이 필요해요. 크루 웹앱을 새 탭에서 열어 회사 계정으로 로그인한 뒤 '제출 여부 다시 확인'을 눌러 주세요.",
+const ERR_MSG={net:"내 포인트는 회사 구글 계정(@kakaoenterprise.com)으로 크루 웹앱에 로그인하면 보여요. 크루 웹앱을 새 탭에서 한 번 열어 로그인한 뒤 '제출 여부 다시 확인'을 눌러 주세요.",
+  login:"내 포인트는 회사 구글 계정(@kakaoenterprise.com)으로 크루 웹앱에 로그인하면 보여요. 로그인한 뒤 '제출 여부 다시 확인'을 눌러 주세요.",
   slow:"응답이 늦어 확인하지 못했어요. 잠시 후 '제출 여부 다시 확인'을 눌러 주세요.",
   server:"크루 웹앱이 잠시 응답하지 않아요. 제출은 저장됐을 수 있어요. 잠시 뒤 '제출 여부 다시 확인'을 눌러 주세요."};
 function loadMe(manual){
@@ -329,13 +329,13 @@ function loadMe(manual){
   if(!ME)drawMine(); drawLoad(); list();
   jsonp("me",(v,why)=>{
     meBusy=false; meAt=Date.now();
-    if(v&&typeof v==="object"&&v.ok){ME=v;ME_ERR="";if(!mySess&&normS(ME.session)){mySess=normS(ME.session);ls.set("kep:session",mySess)}}
+    if(v&&typeof v==="object"&&v.ok){ME=v;ME_ERR="";if(!mySess&&normS(ME.session)){mySess=normS(ME.session);ls.set("kep:session",mySess.slice(5).replace(/^0/,"").replace("-0","-").replace("-","/"))}}
     else{ME_ERR=!v||typeof v!=="object"?(why==="slow"?"slow":"net"):(/server|error|busy/i.test(String(v.error||""))&&!/login|auth/i.test(String(v.error||"")))?"server":"login"; if(!(ME&&ME.ok))ME={ok:false};}
     drawMine();drawLoad();list();schedRetry();
   });
 }
 function schedRetry(){clearTimeout(retryT);retryT=0;if(!CFG.sheetWebAppUrl||retryN>=3||!cur.some(t=>opened(t.id)&&!submitted(t.id)))return;retryN++;retryT=setTimeout(()=>{retryT=0;loadMe()},retryN*20000)}
-$("#load").addEventListener("click",e=>{if(e.target.closest("#recheck")){loadMe(true);return}const b=e.target.closest("[data-sess]");if(!b)return;mySess=b.dataset.sess;ls.set("kep:session",mySess);drawLoad();list()});
+$("#load").addEventListener("click",e=>{if(e.target.closest("#recheck")){loadMe(true);return}const b=e.target.closest("[data-sess]");if(!b)return;mySess=b.dataset.sess;ls.set("kep:session",mySess.slice(5).replace(/^0/,"").replace("-0","-").replace("-","/"));drawLoad();list()});
 let meAt=0;window.addEventListener("focus",()=>{if(CFG.sheetWebAppUrl&&Date.now()-meAt>15000&&cur.some(t=>opened(t.id)&&!submitted(t.id))){meAt=Date.now();loadMe(true)}});
 {const b=(D.rules||{}).badge||{},n=(b.all_of||[]).length,dl=badgeDL();if(n&&dl)$("#badgeRule").textContent=`뱃지: 도전(#5)을 뺀 ${n}개 태스크를 ${kd(dl)}까지 모두 제출하면 받아요. 맞고 틀림이 아니라 제출 기준이에요.`}
 $("#notices").innerHTML=(D.notices||[]).map(n=>`<li>${esc(n)}</li>`).join("");

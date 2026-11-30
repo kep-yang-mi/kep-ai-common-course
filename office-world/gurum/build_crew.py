@@ -736,6 +736,40 @@ s = rep(s, "`다음 태스크 ${esc(up.zone || '')} 공개까지", "`다음 태�
 s = rep(s, "'✓ 수료 완료 · 추가 실습 권장 (실습은 보너스 포인트)'", "'✓ 수료 완료 · 추가 실습 권장 (실습은 보너스 포인트)' + (CREW_APP ? ` <a class=\"pm-cert\" href=\"${esc(CREW_APP + '?cert=1' + (pmSt.session ? '&session=' + encodeURIComponent(pmSt.session.slice(5).replace('-', '/')) : ''))}\" target=\"_blank\" rel=\"noopener\">수료증 보기 · 인쇄 ↗</a>` : '')")
 i = s.rfind('</style>'); s = s[:i] + "\n.pm-cert{display:inline-flex;align-items:center;min-height:32px;margin-left:6px;padding:0 12px;border-radius:999px;background:var(--k-blue,#2563eb);color:#fff!important;font-weight:700;text-decoration:none}\n" + s[i:]
 
+# 4-23) instinct 피드백(0b89f75)
+# (1) 🗂 카드 받기: 라디오 자막 상자가 버튼 위를 덮어 클릭이 막혔음 → 자막은 클릭을 통과시키고, 버튼은 '🗂️ 카드 받기' 알약 모양으로 크게
+i = s.rfind('</style>'); s = s[:i] + "\n.pm-radio{pointer-events:none}\n.pm-badge{width:auto;height:44px;padding:0 16px;border-radius:999px;font-size:15px;font-weight:700;color:#111827;white-space:nowrap;z-index:12;box-shadow:0 4px 14px rgba(0,0,0,.35)}\n" + s[i:]
+s = rep(s, 'aria-label="라이언에게서 태스크 카드 받기">🗂️</button>', 'aria-label="라이언에게서 태스크 카드 받기">🗂️ 카드 받기</button>')
+# (2) '구름다방 음악': 코드 합성 음악 대신 ambience/onair_01~03.mp3를 차례로 재생(서로 다른 파일: 크기는 같지만 md5가 다름). 파일을 못 열면 예전 합성 음악
+s = rep(s, "$('#radioBtn').addEventListener('click', () => radio.toggle());\n$('#radioVol').addEventListener('input', e => radio.vol(+e.target.value));",
+ "const pmMusic = (() => { const L = ['ambience/onair_01_cumulus_noon.mp3', 'ambience/onair_02_above_the_clouds.mp3', 'ambience/onair_03_cloud_latte.mp3']; const a = new Audio(); a.preload = 'none'; let i = 0, on = false;\n"
+ "  const mark = v => { on = v; $('#radioBtn').setAttribute('aria-pressed', String(v)); $('#radioBtn').textContent = v ? '음악 멈춤' : '▶ 구름다방 음악'; };\n"
+ "  a.volume = +($('#radioVol')?.value || 0.5); a.addEventListener('ended', () => { i = (i + 1) % L.length; a.src = L[i]; a.play().catch(() => { }); });\n"
+ "  return { toggle() { if (on) { a.pause(); radio.stop(); mark(false); return; } if (!a.src) a.src = L[i]; $('#radioBtn').textContent = '음악 불러오는 중…'; a.play().then(() => mark(true)).catch(() => { radio.start(); on = true; }); }, vol(v) { a.volume = v; radio.vol(v); }, duck(d) { a.volume = d ? Math.min(a.volume, 0.15) : +($('#radioVol')?.value || 0.5); } }; })();\n"
+ "$('#radioBtn').addEventListener('click', () => pmMusic.toggle()); $('#radioVol').addEventListener('input', e => pmMusic.vol(+e.target.value));")
+# (3) 라디오 이름 하나로: 구름다방 라디오
+s = s.replace("안녕하세요. 카카오엔터프라이즈 라디오입니다.", "안녕하세요. 구름다방 라디오입니다.")
+# (4) 카드를 열면 맨 위로 스크롤·제목에 포커스, 시작 버튼을 카드 위쪽에도. 크루 웹앱으로 가는 버튼 옆에 '회사 구글 계정 필요'
+s = rep(s, "function pmCard(t) {", """function pmCard(t) { const c = $('#pmCard'), fresh = c.hidden || c.dataset.tid !== t.id; pmCard0(t); c.dataset.tid = t.id; pmCardPost(c, fresh); }
+function pmCardPost(c, fresh) { if (c.hidden) return;
+  const tk = c.querySelector('#pmTake'), h3 = c.querySelector('h3'), head = h3 && h3.parentElement && h3.parentElement.parentElement;
+  if (tk && head && !c.querySelector('.pm-take-top')) { const w = document.createElement('p'); w.className = 'pm-take-top'; const bt = document.createElement('button'); bt.className = 'primary'; bt.type = 'button'; bt.textContent = tk.textContent; bt.disabled = tk.disabled; bt.onclick = () => tk.click(); w.appendChild(bt); head.after(w); }
+  c.querySelectorAll('#pmTake, .pm-take-top button, #pmSubmit').forEach(x => { if (/크루 웹앱/.test(x.textContent) && !(x.nextElementSibling && x.nextElementSibling.classList.contains('pm-acct'))) x.insertAdjacentHTML('afterend', '<small class="pm-acct">회사 구글 계정(@kakaoenterprise.com)으로 로그인해요</small>'); });
+  if (fresh) { c.scrollTop = 0; if (h3) { h3.tabIndex = -1; h3.focus({ preventScroll: true }); } c.classList.remove('pm-flash'); void c.offsetWidth; c.classList.add('pm-flash'); } }
+function pmCard0(t) {""")
+i = s.rfind('</style>'); s = s[:i] + "\n.pm-take-top{margin:8px 0 4px}.pm-take-top button{width:100%}.pm-acct{display:block;font-size:12px;color:var(--k-faint,#6b7280);margin:4px 0 0}\n#pmCard h3:focus{outline:none}\n@keyframes pmFlash{0%{box-shadow:0 0 0 0 rgba(37,99,235,.55)}100%{box-shadow:0 0 0 14px rgba(37,99,235,0)}}.pm-flash{animation:pmFlash .9s ease-out 1}\n@media (prefers-reduced-motion:reduce){.pm-flash{animation:none}}\n" + s[i:]
+# (5) 회차 선택 공유: localStorage 'kep:session' = JSON "12/10" (퀴즈·참가자 페이지와 같은 키). 3D 내부 기록 gb:pm2는 '2026-12-10' 그대로
+s = rep(s, "set session(v) { pmAll.session = v; },", "set session(v) { pmAll.session = v; try { if (v) localStorage.setItem('kep:session', JSON.stringify(v.slice(5).replace(/^0/, '').replace('-0', '-').replace('-', '/'))); } catch (e) { } },")
+s = rep(s, "get done() { return pmConfirmed(); } };", "get done() { return pmConfirmed(); } };\ntry { if (!pmAll.session) { const k = JSON.parse(localStorage.getItem('kep:session') || 'null'), hit = PM.rounds.current.sessions.find(x => (+x.slice(5, 7)) + '/' + (+x.slice(8, 10)) === k); if (hit) pmAll.session = hit; } } catch (e) { }")
+# (6) 하단 제출 상태 문구 완화(오류처럼 보이지 않게)
+s = rep(s, "'제출 상태를 불러오지 못했어요. 회사 계정으로 로그인했는지 확인하고, 크루 웹앱의 ‘내 포인트’에서 직접 확인해 주세요. 잠시 뒤 새로고침을 눌러도 돼요.'", "'내 포인트는 회사 구글 계정으로 크루 웹앱에 로그인하면 보여요. 로그인한 뒤 새로고침을 눌러 주세요.'")
+s = rep(s, "'회사 구글 계정으로 크루 웹앱에 로그인하면 내 제출이 여기 반영돼요.'", "'내 포인트는 회사 구글 계정으로 크루 웹앱에 로그인하면 보여요. 로그인한 뒤 새로고침을 눌러 주세요.'")
+# (7) 다음 기수 태스크: '확정 전' → '다음 기수 공개 예정'
+s = rep(s, "return t.points == null ? '확정 전' :", "return t.points == null ? (t.round === 'next' ? '다음 기수 공개 예정' : '포인트 미정') :")
+# (8) 뱃지 줄을 모순 없이: '뱃지: #5 빼고 12개 모두 제출 · 지금 0/12 · 12월 22일까지'
+s = rep(s, "🏅 뱃지 <b>${(PM.badge || []).filter(id => pmSt.done.includes(id)).length}/${(PM.badge || []).length}</b> · ${PM.tasks.filter(x => x.round === 'current' && !(PM.badge || []).includes(x.id)).map(x => x.zone || x.id).join('·')} 뺀 ${(PM.badge || []).length}개 모두 제출 · ${esc(pmKD(PM.badge_deadline || ''))}까지</small>`",
+          "🏅 뱃지: ${PM.tasks.filter(x => x.round === 'current' && !(PM.badge || []).includes(x.id)).map(x => x.zone || x.id).join('·')} 빼고 ${(PM.badge || []).length}개 모두 제출 · 지금 <b>${(PM.badge || []).filter(id => pmSt.done.includes(id)).length}/${(PM.badge || []).length}</b> · ${esc(pmKD(PM.badge_deadline || ''))}까지</small>`")
+
 # 5) 남으면 안 되는 것 검사 (코드 주석의 사진 파일 이름 IMG_37xx는 이름만 있고 사진은 없음)
 for bad in ("api.openai.com", "api.elevenlabs.io", "oaKey", "elKey", "xi-api-key", "/_blob/2849", "ref/${", "verify", "answers"):
     if bad in s:
