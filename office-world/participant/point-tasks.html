@@ -52,9 +52,9 @@ const local=(lsGet("gurum:points")||{}).points||{};
 const pts=t=>local[t.id]!=null?local[t.id]:t.points;
 const curTasks=CAT.tasks.filter(t=>t.round==="current");
 let f="all";
-function drawLoad(){ const n=curTasks.filter(t=>done.has(t.id)).length, o=COURSE&&COURSE.onboarding, sp=o&&o.steps?o.steps.map(x=>x==="mission_any"?(o.mission_any||[]).some(i=>done.has(i)):done.has(x)):null, p=sp?Math.round(sp.filter(Boolean).length/sp.length*100):(curTasks.length?Math.round(n/curTasks.length*100):0), bonus=sp?Math.max(0,n-sp.filter(Boolean).length):0, pend=(prog.done||[]).reduce((a,d)=>a+(d.p||0),0);
+function drawLoad(){ const n=curTasks.filter(t=>done.has(t.id)).length, o=COURSE&&COURSE.onboarding, sp=o&&o.steps?o.steps.map(()=>false):null, p=0, bonus=0, /* 이 화면은 서버 제출 확인을 못 받으므로 진행률은 0, 연 것은 확인 대기로만 */ pend=(prog.done||[]).reduce((a,d)=>a+(d.p||0),0);
   $("#load").setAttribute("aria-valuenow",p);
-  $("#load").innerHTML=`<div class="load-t"><span>🧠 라이언 온보딩 로딩</span><b>${p}%</b></div><div class="bar"><i style="width:${p}%"></i></div><small>${sp?"퀴즈 2개 + 회사 규칙 넣기(#0)면 100%(수료 조건)"+(bonus?` · 보너스 +${bonus}`:""):`이번 회차 질문 ${n}/${curTasks.length} 답함`} · 확인 대기 ${pend}P</small>`; }
+  $("#load").innerHTML=`<div class="load-t"><span>🧠 라이언 온보딩 로딩</span><b>${p}%</b></div><div class="bar"><i style="width:${p}%"></i></div><small>퀴즈 2개 + 회사 규칙 넣기(#0) 제출이 확인되면 100%(수료 조건) · 확인 대기 ${n}개 ${pend}P · 진행률과 수료는 <a href="../../participant/">참가자 페이지</a>에서 확인돼요</small>`; }
 function chips(){ const cs=[{id:"all",label:"추천",icon:"⭐"}].concat(CAT.categories);
   $("#chips").innerHTML=cs.map(c=>`<button class="chip" data-f="${c.id}" aria-pressed="${f===c.id}">${c.icon} ${esc(c.label)}</button>`).join("");
   document.querySelectorAll(".chip").forEach(b=>b.onclick=()=>{ f=b.dataset.f; chips(); list(); }); }
