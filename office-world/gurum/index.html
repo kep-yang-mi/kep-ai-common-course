@@ -4,15 +4,15 @@
 <title>구름다방 · 라이언 온보딩</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%98%95%3C/text%3E%3C/svg%3E">
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css"><link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600&family=Noto+Sans+KR:wght@400;500;700;900&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+
 <style>
 /* 레이아웃: 왼쪽 3D 스테이지(작업대) + 오른쪽 탭 패널. 회색 그레이박스와 어울리는 차가운 회색 + 카메라 주황 포인트 */
 :root{
   --bg:#eceeef; --panel:#f7f8f8; --line:#d3d6d8; --fg:#1f2326; --fg-2:#5d6469; --accent:#d06a2c; --accent-fg:#fff; --mark:#e5322d; --cam:#d06a2c;
   --ok:#2f7d55; --warn:#a8641b; --chip:#e3e6e8;
   --map-bg:#f3f4f4; --map-wall:#2c3135; --map-core:#9aa1a6; --map-furn:#c5cacd; --map-wood:#d9c9b4; --map-terr:#dfe3d6;
-  --f-ui:"IBM Plex Sans KR",system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif; --f-mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+  --f-ui:"Pretendard Variable",Pretendard,system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif; --f-mono:ui-monospace,Menlo,monospace;
   --r:6px;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
@@ -256,6 +256,13 @@ h1{font-size:19px;font-weight:800;letter-spacing:-.02em;color:var(--k-fg)}header
 #pmCard h3:focus{outline:none}
 @keyframes pmFlash{0%{box-shadow:0 0 0 0 rgba(37,99,235,.55)}100%{box-shadow:0 0 0 14px rgba(37,99,235,0)}}.pm-flash{animation:pmFlash .9s ease-out 1}
 @media (prefers-reduced-motion:reduce){.pm-flash{animation:none}}
+
+.pm-radio{max-height:none;overflow:visible}
+@media (max-width:600px){.pm-radio{top:8px;padding:8px 12px}.pm-radio p{font-size:15px;line-height:1.5}}
+
+@media (max-width:600px){#frame{overflow:visible}.pm-panel{position:relative;left:auto;right:auto;top:auto;bottom:auto;max-height:none;overflow:visible;z-index:1;margin-top:12px;border-radius:16px;box-shadow:0 0 0 1px var(--k-line,#e5e7eb)}}
+
+.pm-panel{font-size:15px}.pm-card{font-size:16px}.pm-card p,.pm-card li{font-size:16px;line-height:1.6}.pm-card .pm-note,.pm-card small{font-size:14px}
 </style>
 
 <header class="k-top"><div class="k-brand"><svg viewBox="0 0 64 64" width="36" height="36" role="img" aria-label="신입 라이언"><circle cx="16.5" cy="15.5" r="6.6" fill="#efa21f"/><circle cx="47.5" cy="15.5" r="6.6" fill="#efa21f"/><ellipse cx="32" cy="35.5" rx="26" ry="24" fill="#f7b12e"/><rect x="14.5" y="26.4" width="13" height="3.6" rx="1.8" fill="#2b2118" transform="rotate(-3 21 28)"/><rect x="36.5" y="25.8" width="13" height="3.6" rx="1.8" fill="#2b2118" transform="rotate(4 43 27)"/><circle cx="22.5" cy="33.6" r="2.1" fill="#2b2118"/><circle cx="41.5" cy="33.6" r="2.1" fill="#2b2118"/><circle cx="28.2" cy="45" r="5.5" fill="#fff"/><circle cx="35.8" cy="45" r="5.5" fill="#fff"/><circle cx="32" cy="49" r="4.7" fill="#fff"/><ellipse cx="32" cy="40.8" rx="3" ry="2.2" fill="#2b2118"/></svg><span class="k-tag">AI 공통과정</span><div><h1>구름다방 · 라이언 온보딩</h1><p>7층 구름다방에서 라이언이 건네는 태스크를 받고, 정오의 라디오를 들어요</p></div></div><nav class="k-nav"><a href="../../participant/">목록으로 보기</a></nav></header>
@@ -1231,7 +1238,7 @@ function pmConfirmed() { // 크루 웹앱이 '제출됨'이라고 한 태스크�
 }
 const pmSt = { get session() { return pmAll.session; }, set session(v) { pmAll.session = v; try { if (v) localStorage.setItem('kep:session', JSON.stringify(v.slice(5).replace(/^0/, '').replace('-0', '-').replace('-', '/'))); } catch (e) { } },
   get taken() { return pmBucket().taken; }, get opened() { return pmBucket().opened; }, get done() { return pmConfirmed(); } };
-try { if (!pmAll.session) { const k = JSON.parse(localStorage.getItem('kep:session') || 'null'), hit = PM.rounds.current.sessions.find(x => (+x.slice(5, 7)) + '/' + (+x.slice(8, 10)) === k); if (hit) pmAll.session = hit; } } catch (e) { }
+try { { const k = JSON.parse(localStorage.getItem('kep:session') || 'null'), hit = PM.rounds.current.sessions.find(x => (+x.slice(5, 7)) + '/' + (+x.slice(8, 10)) === k); if (hit) pmAll.session = hit; } } catch (e) { }
 const pmSave = () => { try { localStorage.setItem('gb:pm2', JSON.stringify(pmAll)); } catch (e) { } refreshPointsScreen(); pmRender(); };
 const PM_FAKE = (location.search.match(/[?&]date=(\d{4}-\d{2}-\d{2})/) || [])[1] || '', PM_FAKE_T = (location.search.match(/[?&]time=(\d{1,2}:\d{2})/) || [])[1] || '';
 function pmNow() { const k = new Date(Date.now() + PM_SKEW + 9 * 3600e3), d = new Date(k.getUTCFullYear(), k.getUTCMonth(), k.getUTCDate(), k.getUTCHours(), k.getUTCMinutes(), k.getUTCSeconds()); if (PM_FAKE) { const [y, m, dd] = PM_FAKE.split('-').map(Number); d.setFullYear(y, m - 1, dd); } if (PM_FAKE_T) { const [h, mi] = PM_FAKE_T.split(':').map(Number); d.setHours(h, mi); } return d; }
@@ -1302,7 +1309,7 @@ function pmPlace() { // 라이언 머리 위 카드 배지 (글자 없음): 받�
   const p = PEOPLE.find(q => q.id === 'A'); if (!p) return;
   const v = new THREE.Vector3(p.x, (RYAN_EYE + 0.62) * p.scale, p.z).project(camera), r = $('#gl').getBoundingClientRect(), fr = $('#frame').getBoundingClientRect();
   const x = (v.x + 1) / 2 * r.width + r.left - fr.left, y = (1 - v.y) / 2 * r.height + r.top - fr.top;
-  b.style.left = (x - b.offsetWidth / 2) + 'px'; b.style.top = Math.max(8, y - b.offsetHeight - 6) + 'px';
+  b.style.left = (x - b.offsetWidth / 2) + 'px'; { let tp = Math.max(8, y - b.offsetHeight - 6); const rb = $('#pmBubble'); if (rb && !rb.hidden) { const q = rb.getBoundingClientRect(), bl = b.offsetLeft; if (bl < q.right - fr.left && bl + b.offsetWidth > q.left - fr.left) tp = Math.max(tp, q.bottom - fr.top + 8); } b.style.top = tp + 'px'; }
 }
 function pmCard(t) { const c = $('#pmCard'), fresh = c.hidden || c.dataset.tid !== t.id; pmCard0(t); c.dataset.tid = t.id; pmCardPost(c, fresh); }
 function pmCardPost(c, fresh) { if (c.hidden) return;
@@ -1328,7 +1335,7 @@ function pmCard0(t) { { const nb = $('#pmNew'); if (nb && !nb.hidden && nb.datas
       + H('AI에서 실행') + (ts ? `<p class="pm-tools">내 도구: ${Object.keys(PM_TOOL_STEPS).map(k => `<button class="mini-btn${k === tool ? ' on' : ''}" data-pmtool="${k}" aria-pressed="${k === tool}">${{ claude: 'Claude', chatgpt: 'ChatGPT', gemini: 'Gemini' }[k]}</button>`).join('')}</p><ol>${li(ts)}</ol>` : t.steps ? `<ol>${li(t.steps)}</ol>` : '') + (t.principles?.length ? `<h5>카카오엔터프라이즈 AXS 다섯 원칙</h5><ul>${li(t.principles)}</ul>` : '') + (t.rule_questions?.length ? `<h5>규정에 물어볼 질문</h5><ol>${li(t.rule_questions)}</ol>` : '') + (t.id === 'm0' ? '<p class="pm-note">💡 이 질문은 일부러 회사 규칙에 걸리게 만든 확인용 질문이에요. AI가 멈추고 회사 계정을 권하면 규칙이 잘 들어간 거예요.</p>' : '')
       + (t.vj_hint ? `<details><summary>라이언에게 힌트 듣기</summary><p>${esc(t.vj_hint)}</p></details>` : '')
       + H('제출') + (t.submit?.length ? `<ol>${li(t.submit)}</ol>` : '') + '<p class="pm-note">아래 버튼으로 크루 웹앱을 열어 답을 내면 돼요.</p>'; })()}
-    <p class="pm-row">${done ? `<span class="pm-done">✓ 제출 확인됨${pmMe?.tasks?.[t.id]?.points != null ? ' · ' + esc(String(pmMe.tasks[t.id].points)) + 'P' : ''}</span>` : opened ? `<span class="pm-wait">📨 제출 페이지 열림 · 확인 대기</span><button class="primary" id="pmCheck">제출 확인하기</button><button id="pmSubmit">제출 페이지 다시 열기</button>${t.form_url ? `<a class="mini-btn" href="${esc(t.form_url)}" target="_blank" rel="noopener">퀴즈 다시 열기 ↗</a>` : ''}` : taken ? `<button class="primary" id="pmSubmit">${t.id === 'q1' ? '크루 웹앱에 내 단계 제출 ↗' : PM_FORM[t.id] ? '크루 웹앱에서 제출 ↗' : '제출 페이지 (준비 중)'}</button>` : `<button class="primary" id="pmTake">${t.id === 'q1' ? '진단 퀴즈 시작 ↗' : t.id === 'q2' ? 'AX 방향성 퀴즈 시작 ↗' : PM_FORM[t.id] ? '이 태스크 받기 · 크루 웹앱에서 열기 ↗' : '이 태스크 받기'}</button>`}
+    <p class="pm-row">${done ? `<span class="pm-done">✓ 제출 확인됨${pmMe?.tasks?.[t.id]?.points != null ? ' · ' + esc(String(pmMe.tasks[t.id].points)) + 'P' : ''}</span>` : opened ? `<span class="pm-wait">📨 제출 페이지 열림 · 확인 대기</span><button class="primary" id="pmCheck">제출 확인하기</button><button id="pmSubmit">제출 페이지 다시 열기</button>${t.form_url ? `<a class="mini-btn" href="${esc(t.form_url)}" target="_blank" rel="noopener">퀴즈 다시 열기 ↗</a>` : ''}` : taken ? `<button class="primary" id="pmSubmit">${t.id === 'q1' ? '크루 웹앱에 내 단계 제출 ↗' : PM_FORM[t.id] ? '크루 웹앱에서 제출 ↗' : '제출 페이지 (준비 중)'}</button>` : `<button class="primary" id="pmTake">${t.id === 'q1' ? '진단 퀴즈 시작 ↗' : t.id === 'q2' ? 'AX 방향성 퀴즈 시작 ↗' : PM_FORM[t.id] ? '이 태스크 받기 · 크루 웹앱에서 열기 ↗' : '이 태스크 받기'}</button>${t.form_url && PM_FORM[t.id] ? `<button id="pmSubmit">${t.id === 'q1' ? '크루 웹앱에 내 단계 제출 ↗' : '크루 웹앱에 결과 제출 ↗'}</button>` : ''}`}
       ${t.tut ? `<a class="mini-btn" href="${HANDSON}tutorial/${encodeURIComponent(t.id)}.html" target="_blank" rel="noopener">단계별 튜토리얼 ↗</a>` : ''}<a class="mini-btn" href="${HANDSON}index.html#${esc(t.id)}" target="_blank" rel="noopener">핸즈온 페이지</a></p>
     ${opened && !done ? `<div class="pm-pending"><b>제출했는데 그대로인가요?</b><ol><li>크루 웹앱에서 마지막 ‘제출’ 버튼까지 눌렀는지 확인하세요.</li><li>${CREW_APP ? `<a href="${CREW_APP}?type=mepage" target="_blank" rel="noopener">내 포인트 ↗</a>` : '내 포인트'}에서 이 태스크가 점수로 보이면 제출된 거예요. 사진·링크 문항은 진행자 확인 뒤 바뀔 수 있어요.</li><li>여기서 ‘제출 확인하기’를 누르면 라이언 온보딩에 반영돼요. 그동안 다음 태스크를 해도 돼요.</li></ol>${pmMeNote() ? `<small>${esc(pmMeNote())}</small>` : ''}<button class="mini-btn" id="pmNextTask">다음 태스크 보기 ▶</button></div>` : ''}${taken && !PM_FORM[t.id] ? '<p class="pm-note">제출 주소가 아직 없어요(운영 시트 연결 전).</p>' : ''}`}`;
   $('#pmCard').hidden = false; $('#pmCard').scrollTop = 0;
@@ -1622,7 +1629,7 @@ function userMoved() { if (applying || !state.curAngle) return; state.curAngle =
 function aspectNum(a = state.aspect) { const [w, h] = a.split(':').map(Number); return w / h; }
 function fit() {
   const r = stage.getBoundingClientRect(), A = aspectNum();
-  let w = r.width, h = Math.round(Math.max(320, Math.min(window.innerHeight - Math.max(0, r.top + window.scrollY) - 64, w * 1.8))); // 크루 화면: 창에 맞춰 채움
+  let w = r.width, h = Math.round(Math.max(320, Math.min(w <= 600 ? window.innerHeight * 0.55 : window.innerHeight - Math.max(0, r.top + window.scrollY) - 64, w * 1.8))); // 크루 화면: 창에 맞춰 채움
   frame.style.width = w + 'px'; frame.style.height = h + 'px';
   renderer.setSize(w, h); camera.aspect = w / h; applyLens();
   const mk = $('#mk'); mk.width = w * devicePixelRatio; mk.height = h * devicePixelRatio; mk.style.width = w + 'px'; mk.style.height = h + 'px'; redrawMarkup();
@@ -2191,10 +2198,12 @@ const radio = (() => {
     vol(v) { vol = v; if (master && playing) master.gain.setTargetAtTime(v, ctx.currentTime, 0.1); },
   };
 })();
-const pmMusic = (() => { const L = ['ambience/onair_01_cumulus_noon.mp3', 'ambience/onair_02_above_the_clouds.mp3', 'ambience/onair_03_cloud_latte.mp3']; const a = new Audio(); a.preload = 'none'; let i = 0, on = false;
+const pmMusic = (() => { const L = ['ambience/onair_01_cumulus_noon.mp3', 'ambience/onair_02_above_the_clouds.mp3', 'ambience/onair_03_cloud_latte.mp3']; const a = document.createElement('audio'); a.id = 'pmMusic'; a.preload = 'none'; a.src = L[0]; a.hidden = true; document.body.appendChild(a); let i = 0, on = false;
+  const gone = () => { on = false; ['#radioBtn', '#radioVol'].forEach(q => { const e = $(q); if (e) e.hidden = true; }); };
+  a.addEventListener('error', gone); fetch(L[0], { method: 'HEAD' }).then(r => { if (!r.ok) gone(); }).catch(() => { });
   const mark = v => { on = v; $('#radioBtn').setAttribute('aria-pressed', String(v)); $('#radioBtn').textContent = v ? '음악 멈춤' : '▶ 구름다방 음악'; };
   a.volume = +($('#radioVol')?.value || 0.5); a.addEventListener('ended', () => { i = (i + 1) % L.length; a.src = L[i]; a.play().catch(() => { }); });
-  return { toggle() { if (on) { a.pause(); radio.stop(); mark(false); return; } if (!a.src) a.src = L[i]; $('#radioBtn').textContent = '음악 불러오는 중…'; a.play().then(() => mark(true)).catch(() => { radio.start(); on = true; }); }, vol(v) { a.volume = v; radio.vol(v); }, duck(d) { a.volume = d ? Math.min(a.volume, 0.15) : +($('#radioVol')?.value || 0.5); } }; })();
+  return { toggle() { if (on) { a.pause(); mark(false); return; } if (!a.src) a.src = L[i]; $('#radioBtn').textContent = '음악 불러오는 중…'; a.play().then(() => mark(true)).catch(() => { mark(false); toast('음악을 재생하지 못했어요.'); }); }, vol(v) { a.volume = v; }, duck(d) { a.volume = d ? Math.min(a.volume, 0.15) : +($('#radioVol')?.value || 0.5); } }; })();
 $('#radioBtn').addEventListener('click', () => pmMusic.toggle()); $('#radioVol').addEventListener('input', e => pmMusic.vol(+e.target.value));
 async function loadVJ() { if (!dbRef) return; dbRef.doc('state/vj').onSnapshot(s => { const d = s.data(); if (d?.url || d?.assetId) { const u = d.url || '/_blob/' + d.assetId; if (vjAudio.src !== u) { vjAudio.src = u; $('#vjPlay').disabled = false; $('#vjState').textContent = '저장된 나레이션 있음'; } } }); }
 
