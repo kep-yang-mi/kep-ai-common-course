@@ -136,7 +136,7 @@ flowchart TD
 | 구분 | 기준 | 받는 것 | 상태 |
 |---|---|---|---|
 | 수료 | 12월 22일까지 **퀴즈 2개(진단·AX) + 회사 규칙 넣기(#0)만 제출해도 수료, 다른 실습은 선택(보너스)** (맞고 틀림이 아니라 제출 기준. 퀴즈 2개와 #0은 모두 필수) | 수료증 (AI Fluency Certificate of Completion) | [확정] 기준(11/29). [미니멀형 시안](reports/img/certificate-sample.png) 있음. 발급 주체·발급번호 규칙 확정 전 |
-| 최종 완료 | **m5를 뺀 모든 태스크 완료** (과정 후 태스크 포함). 뱃지용 태스크는 당일 태스크도 **12월 22일까지 제출**을 받음 | 뱃지 (링크드인 표기) | [확정] 11/29. 퀴즈 통과 기준(8/10)은 확정 전 |
+| 최종 완료 | **m5를 뺀 12개 태스크 모두 제출** (과정 후 태스크 포함, 맞고 틀림이 아니라 제출 기준). 뱃지용 태스크는 당일 태스크도 **12월 22일까지 제출**을 받음 | 뱃지 (링크드인 표기) | [확정] 11/29, 제출 기준 11/30 확정 |
 | 수료 | (수료증·과제 이력) | 인사정보 반영 | **보류:** 지금 인사 시스템에 업로드 기능이 없어 시스템 준비 후 추진. 사전 안내에는 "추후 예정"으로 표기 |
 | 보상 | 우수 과제 | 깨짝 선물(Gift) | 선정 기준 검토 중 |
 | 참여 포인트 | 태스크 제출 후 운영 시트 판정 | 10P마다 응모권 1장 → 회차 당일 12시·13시 커피 추첨, 12/15 뒤 최종 추첨 | [결재 전] |
@@ -181,7 +181,7 @@ flowchart TD
 - [ ] 포인트·보상 규칙 결재. 기본 태스크만 해도 30P라 브론즈 기준(30P)과 겹침
 - [ ] 12시·13시 추첨 응모 기준: "제출 시점"과 "판정 후 확정" 중 하나로 통일
 - [ ] 개인 점수 공개 원칙: 순위 비공개는 유지하고 본인 점수만 본인에게 보여 주기
-- [ ] 진단 퀴즈·AX 퀴즈의 순서, 채점 방식, 통과 기준(8/10 유지 여부)
+- [ ] 진단 퀴즈·AX 퀴즈의 순서, 채점 방식 (수료·뱃지는 점수가 아니라 제출 기준으로 11/30 확정)
 - [ ] 수료증 발급 주체와 발급번호 규칙, 수료증의 과정명 표기("카카오엔터프라이즈 AI공통과정" / "KEP AI 플레이북 · 시작편")
 - [ ] 과정 후 "덱 다시 보기"를 위한 발표 자료 공유 범위 (지금은 본인만 보기)
 - [ ] 미션별 제출 폼 주소 연결 (진단 퀴즈 q1 응답 링크는 연결됨)
@@ -198,18 +198,25 @@ flowchart TD
 | 구름다방 | 7층 공간을 본뜬 3D 화면 |
 | 포인트 · 응모권 | 태스크를 풀면 쌓이는 점수. 10P마다 추첨 응모권 1장 |
 | 수료증 | 퀴즈 2개(진단·AX)와 회사 규칙 넣기(#0)를 12월 22일까지 제출한 크루에게 주는 증서 |
-| 뱃지 | 모든 태스크를 끝낸 최종 완료자에게 주는 인증. 링크드인에 표기할 수 있음 |
+| 뱃지 | m5(도전)를 뺀 12개 태스크를 12월 22일까지 모두 제출한 크루에게 주는 인증(맞고 틀림이 아니라 제출 기준). 링크드인에 표기할 수 있음 |
 | AI 플루언시 | 회사가 지급한 AI 도구를 업무에서 유창하게 쓰는 능력 |
 | POC · 챔피언 | POC는 현업에서 AI로 작게 개선해 보는 시도, 챔피언은 이를 먼저 해 보고 주변을 돕는 크루 |
-| 운영 시트 | 제출을 모아 정답과 대조하는 구글 시트 |
+| 운영 시트 | 크루 웹앱의 제출이 쌓이고 포인트·수료·뱃지를 판정하는 구글 시트 |
 | PR · 머지 | 자료 수정 제안(PR)과 그 제안을 반영하는 것(머지) |
 
 ## 11. 바로가기
 
-- 사이트(페이지 모음): https://kep-yang-mi.github.io/kep-ai-common-course/
-- 퀴즈 풀기: 업로드 후 링크 추가 예정
-- **크루용:** [참가자 페이지](https://kep-yang-mi.github.io/kep-ai-common-course/participant/) (크루에게는 이 링크 하나만)
-- [CEO 보고 요약](https://kep-yang-mi.github.io/kep-ai-common-course/reports/ceo-summary.html) · [핸즈온 실습 페이지](https://kep-yang-mi.github.io/kep-ai-common-course/handson/index.html) · [POINT 태스크 목록](https://kep-yang-mi.github.io/kep-ai-common-course/office-world/participant/point-tasks.html) · [3D 구름다방 v15](https://kep-yang-mi.github.io/kep-ai-common-course/office-world/gurum/) · [이전 3D 참가자 모드](https://kep-yang-mi.github.io/kep-ai-common-course/office-world/participant/index-participant.html)
+**크루 시작점 (이 순서로 안내)**
+
+1. **[3D 구름다방](https://kep-yang-mi.github.io/kep-ai-common-course/office-world/gurum/)**: 메인 입구. 라이언이 건네는 태스크 카드를 받고 정오의 라디오를 들어요.
+2. **[참가자 페이지](https://kep-yang-mi.github.io/kep-ai-common-course/participant/)**: 3D가 안 열리거나 휴대폰일 때. 같은 태스크·실습 안내·파일을 목록으로 봐요.
+3. **[진단 퀴즈](https://kep-yang-mi.github.io/kep-ai-common-course/quiz/)**: 첫 태스크(q1). 3D·참가자 페이지 카드에서도 바로 열려요.
+
+숙제 받기·제출, 내 포인트, 수료증은 **크루 웹앱**에서 해요. 따로 주소를 외울 필요 없이 3D·참가자 페이지의 카드 버튼이 회사 계정으로 열어 줘요.
+
+**운영·참고**
+
+- [사이트 첫 화면(페이지 모음)](https://kep-yang-mi.github.io/kep-ai-common-course/) · [CEO 보고 요약](https://kep-yang-mi.github.io/kep-ai-common-course/reports/ceo-summary.html) · [핸즈온 실습 페이지(태스크 한 장 보기)](https://kep-yang-mi.github.io/kep-ai-common-course/handson/index.html)
 - [발표 자료 목록](decks.md) · [회사 AI 사용 규칙](ax-rules/rules.md) · [수정 제안(PR) 목록](https://github.com/kep-yang-mi/kep-ai-common-course/pulls)
 
 ---
