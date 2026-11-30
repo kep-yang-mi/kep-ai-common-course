@@ -809,6 +809,40 @@ s = rep(s, "pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css", "pr
 s = rep(s, '--f-ui:"IBM Plex Sans KR",system-ui,', '--f-ui:"Pretendard Variable",Pretendard,system-ui,')
 s = rep(s, '--f-mono:"IBM Plex Mono",ui-monospace,', '--f-mono:ui-monospace,')
 
+# ===== 4-26: 어사이드 2차 QA(3D 사소 5) + GPT 회차 정규화 + Claude 3차 QA(모바일 카드 받기) =====
+# (1) 첫 로딩: 확인 전('')·재시도 중에는 '확인하는 중… n/3', 로그인 안내는 3번 다 안 된 뒤에만
+s = rep(s, "window[cb] = d => { clearTimeout(tmo); if (done) { done = false; try { sc.remove(); } catch (e) { } } pmMe = d; pmMeTry = 0; if (d?.ok && !pmAll.session && pmNormS(d.session)) pmAll.session = pmNormS(d.session); end(d?.ok ? 'ok' : 'login'); };",
+        "window[cb] = d => { clearTimeout(tmo); if (done) { done = false; try { sc.remove(); } catch (e) { } } pmMe = d; if (d?.ok) { pmMeTry = 0; if (!pmAll.session && pmNormS(d.session)) pmAll.session = pmNormS(d.session); end('ok'); } else if (pmMeTry < 3) { end('retry'); pmMeTry++; setTimeout(() => { if (pmMeState !== 'ok') pmFetchMe(true); }, [4000, 8000, 15000][pmMeTry - 1]); } else end('login'); };")
+s = rep(s, "pmMeState === 'loading' || pmMeState === 'retry' ? '크루 웹앱에서 내 제출을 확인하는 중…' + (pmMeTry ? ` (자동으로 다시 확인 ${pmMeTry}/3)` : '')",
+        "pmMeState === '' || pmMeState === 'loading' || pmMeState === 'retry' ? '크루 웹앱에서 내 제출을 확인하는 중…' + (pmMeTry ? ` ${pmMeTry}/3` : '')")
+s = rep(s, "if (e.target.id === 'pmCheck' || e.target.id === 'pmRefresh') { pmFetchMe(true);", "if (e.target.id === 'pmCheck' || e.target.id === 'pmRefresh') { pmMeTry = 0; pmFetchMe(true);")
+# (2) 퀴즈2 카드 안내: 퀴즈1용 문구 대신 퀴즈2 흐름
+s = rep(s, "'<p class=\"pm-note\">퀴즈를 마치면 아래에 제출 버튼이 생겨요. 그 버튼으로 크루 웹앱에서 결과를 내면 돼요.</p>'",
+        "(t.id === 'q2' ? '<p class=\"pm-note\">크루 웹앱에서 일곱 문장에 답하고 제출하면 끝이에요.</p>' : '<p class=\"pm-note\">퀴즈를 마치면 아래에 제출 버튼이 생겨요. 그 버튼으로 크루 웹앱에서 결과를 내면 돼요.</p>')")
+# (3) 조사: 받침 판별
+s = rep(s, "const pmKD = d =>", "const pmJO = (w, a, b) => { const c = String(w || '').trim().slice(-1), k = c.charCodeAt(0) - 0xAC00; const has = k >= 0 && k <= 11171 ? k % 28 > 0 : /[013678LMNR]$/i.test(c); return w + (has ? a : b); };\nconst pmKD = d =>")
+s = rep(s, "다음 태스크 ${up.title || up.zone || ''}는 ${pmTimeOf(up.id) || '곧'}에 공개돼요.", "다음 태스크 ${pmJO(up.title || up.zone || '', '은', '는')} ${pmTimeOf(up.id) || '곧'}에 공개돼요.")
+s = s.replace("Step {내 단계}가 나왔어", "Step {내 단계}(이)가 나왔어")  # 정본(missions.json)이 고쳐지면 할 일 없음
+# (4) 라디오·DJ 이름: 프로그램은 '구름다방 라디오', 화자는 '구름다방 DJ'
+s = rep(s, "<b>📻 정오의 라디오 · DJ Bee</b>", "<b>📻 구름다방 라디오</b>")
+s = rep(s, "정오의 라디오를 들어요</p>", "구름다방 라디오를 들어요</p>")
+s = rep(s, "const DEFAULT_RADIO = { title: '정오의 라디오', freq: 'FM 12:00 · 7F 구름다방', label: 'KEP Ambience', dj: 'DJ Bee', now: '안녕하세요. 카카오엔터프라이즈 라디오입니다'",
+        "const DEFAULT_RADIO = { title: '구름다방 라디오', freq: 'FM 12:00 · 7F 구름다방', label: 'KEP Ambience', dj: '구름다방 DJ', now: '안녕하세요. 구름다방 라디오입니다'")
+s = rep(s, "txt(RADIO.title || '정오의 라디오', 50, 210", "txt(RADIO.title || '구름다방 라디오', 50, 210")
+# (5) 내 회차가 아닌 회차 날: 노란 상자·라디오·잠금 표시
+s = rep(s, "const pmDayMsg = () => { if (PM_PREVIEW || pmIsSessDay()) return '';",
+        "const pmOtherDay = () => !PM_PREVIEW && pmIsSessDay() && !!pmSt.session && pmSt.session !== pmTodayK();\nconst pmMySD = () => pmSt.session ? (+pmSt.session.slice(5, 7)) + '/' + (+pmSt.session.slice(8, 10)) : '';\nconst pmDayMsg = () => { if (PM_PREVIEW || (pmIsSessDay() && !pmOtherDay())) return '';")
+s = rep(s, "return `오늘은 회차 날이 아니에요. 과정 후 태스크는 ${pmKD(PM.after_deadline || '')}까지 제출할 수 있어요.`; return `오늘은",
+        "return `${pmOtherDay() ? `오늘은 내 회차(${pmMySD()}) 날이 아니에요` : '오늘은 회차 날이 아니에요'}. 과정 후 태스크는 ${pmKD(PM.after_deadline || '')}까지 제출할 수 있어요.`; if (pmOtherDay()) return `오늘은 내 회차(${pmMySD()}) 날이 아니라 당일 태스크가 잠겨 있어요. 내 회차 당일에 열려요.`; return `오늘은")
+s = rep(s, "!PM_PREVIEW && !pmIsSessDay() && t.slot !== 'after' ? '회차 당일' : esc(pmTimeOf(t.id) || '미정')",
+        "!PM_PREVIEW && (!pmIsSessDay() || pmOtherDay()) && t.slot !== 'after' ? (pmOtherDay() && !(PM.badge || []).includes(t.id) ? '내 회차 당일만' : '회차 당일') : esc(pmTimeOf(t.id) || '미정')")
+# (6) GPT: 공통 회차(kep:session)를 pmNormS로 읽음 → '12/15'·'2026-12-15' 모두
+s = rep(s, "const k = JSON.parse(localStorage.getItem('kep:session') || 'null'), hit = PM.rounds.current.sessions.find(x => (+x.slice(5, 7)) + '/' + (+x.slice(8, 10)) === k); if (hit) pmAll.session = hit;",
+        "const k = JSON.parse(localStorage.getItem('kep:session') || 'null'), hit = pmNormS(k); if (hit) pmAll.session = hit;")
+# (7) Claude 3차 QA: 말풍선과 겹치면 카드 받기를 머리 위 대신 머리 옆에
+s = rep(s, "if (bl < q.right - fr.left && bl + b.offsetWidth > q.left - fr.left) tp = Math.max(tp, q.bottom - fr.top + 8); } b.style.top = tp + 'px'; }",
+        "if (bl < q.right - fr.left && bl + b.offsetWidth > q.left - fr.left && tp < q.bottom - fr.top + 8) { const hc = new THREE.Vector3(p.x, RYAN_EYE * p.scale, p.z).project(camera), he = new THREE.Vector3(p.x + 0.5 * p.scale, RYAN_EYE * p.scale, p.z).project(camera), hw = Math.abs(he.x - hc.x) / 2 * r.width, hy = (1 - hc.y) / 2 * r.height + r.top - fr.top; let lx = x + hw + 8; if (lx + b.offsetWidth > fr.width - 8) lx = x - hw - 8 - b.offsetWidth; b.style.left = Math.max(8, lx) + 'px'; tp = Math.max(tp, q.bottom - fr.top + 8, hy - b.offsetHeight / 2); } } b.style.top = tp + 'px'; }")
+
 # 5) 남으면 안 되는 것 검사 (코드 주석의 사진 파일 이름 IMG_37xx는 이름만 있고 사진은 없음)
 for bad in ("api.openai.com", "api.elevenlabs.io", "oaKey", "elKey", "xi-api-key", "/_blob/2849", "ref/${", "verify", "answers"):
     if bad in s:
