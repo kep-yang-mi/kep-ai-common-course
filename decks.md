@@ -10,5 +10,11 @@
 | [클로드 잘 쓰는 법 (원본)](https://docs.google.com/presentation/d/1KBF633hbMaJzVYtQ3HBk7G0Hhx1X2QUOq2DK_9rnvwY/edit) | 통합본의 원본 | 24장, 수정하지 않음 |
 | [ChatGPT·Codex 잘 쓰는 법](https://docs.google.com/presentation/d/1c1UgEkLvA8psiUEyqA5E5wvJPd2IlftoFEt6iX2W0oI/edit) | ChatGPT Business 선택자용 | 16장 |
 
+## 저장소에 있는 발표 자료
+
+| 자료 | 용도 | 비고 |
+|---|---|---|
+| [KEP AI 플레이북 · 시작편](https://kep-yang-mi.github.io/kep-ai-common-course/decks/kep-ai-playbook-interactive.html) ([파일](decks/kep-ai-playbook-interactive.html)) | 과정 초반 30분 발표 | 46장, HTML 한 파일(화살표 키로 넘김). 공개본이라 사내 위키 주소는 빼고 이름만 적음. 포인트 장은 11/30 럭키드로우 정책 반영 |
+
 - 10단계 진단 퀴즈(구글 폼 생성 스크립트)는 정답이 들어 있어 이 저장소에 두지 않습니다.
 - 덱 장 수·구성이 바뀌면 이 표도 함께 고칩니다.
