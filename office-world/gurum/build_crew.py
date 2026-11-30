@@ -781,6 +781,34 @@ s = rep(s, "약 ${['q1', 'q2', 'm0', 'm6'].reduce((a, id) => a + (PM.tasks.find(
 s = rep(s, "const pmKD = d =>", "const pmStateMsg = () => { if (pmDayMsg()) return pmDayMsg(); const ph = pmPhase(); if (ph === 'off') return ''; if (ph === 'before') return `세션은 ${PM_SCHED.start}에 시작해요. 처음 ${PM_SCHED.lecture}분은 강의이고, ${pmFmt(pmHandsOn())}부터 라이언이 태스크를 건네줘요.`; if (ph === 'lecture') return `지금은 강의 시간이에요. ${pmFmt(pmHandsOn())}부터 라이언이 태스크를 건네줘요.`; const up = pmUpcoming(); return up ? `열린 태스크는 라이언에게서 받아 가세요. 다음 태스크 ${up.title || up.zone || ''}는 ${pmTimeOf(up.id) || '곧'}에 공개돼요.` : '오늘 태스크가 모두 공개됐어요. 라이언에게서 카드를 받아 가세요.'; };\nconst pmKD = d =>")
 s = rep(s, "pmSt.session ? '안녕하세요. 구름다방 라디오입니다. 시간이 되면 태스크가 하나씩 공개되고, 라이언이 카드를 건네줘요.'", "pmSt.session ? '안녕하세요. 구름다방 라디오입니다. ' + (pmStateMsg() || '시간이 되면 태스크가 하나씩 공개되고, 라이언이 카드를 건네줘요.')")
 
+# 4-25) yang 재검증(라이브 1969e93·abeef65)
+# (1) 음악: 화면에 보이는 <audio id="pmMusic" src="ambience/onair_01…">로 재생. 파일을 못 불러오면(확인 요청·재생 실패) 음악 버튼과 볼륨을 숨김. 합성 음악으로 넘어가지 않음(무음인데 '음악 멈춤'으로 바뀌던 것)
+s = rep(s, "const pmMusic = (() => { const L = ['ambience/onair_01_cumulus_noon.mp3', 'ambience/onair_02_above_the_clouds.mp3', 'ambience/onair_03_cloud_latte.mp3']; const a = new Audio(); a.preload = 'none'; let i = 0, on = false;",
+ "const pmMusic = (() => { const L = ['ambience/onair_01_cumulus_noon.mp3', 'ambience/onair_02_above_the_clouds.mp3', 'ambience/onair_03_cloud_latte.mp3']; const a = document.createElement('audio'); a.id = 'pmMusic'; a.preload = 'none'; a.src = L[0]; a.hidden = true; document.body.appendChild(a); let i = 0, on = false;\n"
+ "  const gone = () => { on = false; ['#radioBtn', '#radioVol'].forEach(q => { const e = $(q); if (e) e.hidden = true; }); };\n"
+ "  a.addEventListener('error', gone); fetch(L[0], { method: 'HEAD' }).then(r => { if (!r.ok) gone(); }).catch(() => { });")
+s = rep(s, "a.play().then(() => mark(true)).catch(() => { radio.start(); on = true; });", "a.play().then(() => mark(true)).catch(() => { mark(false); toast('음악을 재생하지 못했어요.'); });")
+s = rep(s, "if (on) { a.pause(); radio.stop(); mark(false); return; }", "if (on) { a.pause(); mark(false); return; }")
+s = rep(s, "vol(v) { a.volume = v; radio.vol(v); }", "vol(v) { a.volume = v; }")
+# (2) 퀴즈 카드도 처음부터 '크루 웹앱에 제출' 버튼 + 회사 계정 안내(다른 카드와 같은 형식)
+s = rep(s, "PM_FORM[t.id] ? '이 태스크 받기 · 크루 웹앱에서 열기 ↗' : '이 태스크 받기'}</button>`}", "PM_FORM[t.id] ? '이 태스크 받기 · 크루 웹앱에서 열기 ↗' : '이 태스크 받기'}</button>${t.form_url && PM_FORM[t.id] ? `<button id=\"pmSubmit\">${t.id === 'q1' ? '크루 웹앱에 내 단계 제출 ↗' : '크루 웹앱에 결과 제출 ↗'}</button>` : ''}`}")
+# (3) 회차 공유: kep:session(퀴즈·참가자 페이지와 같은 키)이 있으면 가장 최근 선택으로 보고 그 회차로 시작
+s = rep(s, "try { if (!pmAll.session) { const k = JSON.parse(localStorage.getItem('kep:session') || 'null')", "try { { const k = JSON.parse(localStorage.getItem('kep:session') || 'null')")
+# (4) 라디오 자막이 잘리지 않게(높이 제한·스크롤 없앰). 카드 받기 버튼은 자막 아래로 비켜 섬
+i = s.rfind('</style>'); s = s[:i] + "\n.pm-radio{max-height:none;overflow:visible}\n@media (max-width:600px){.pm-radio{top:8px;padding:8px 12px}.pm-radio p{font-size:15px;line-height:1.5}}\n" + s[i:]
+s = rep(s, "b.style.top = Math.max(8, y - b.offsetHeight - 6) + 'px';", "{ let tp = Math.max(8, y - b.offsetHeight - 6); const rb = $('#pmBubble'); if (rb && !rb.hidden) { const q = rb.getBoundingClientRect(), bl = b.offsetLeft; if (bl < q.right - fr.left && bl + b.offsetWidth > q.left - fr.left) tp = Math.max(tp, q.bottom - fr.top + 8); } b.style.top = tp + 'px'; }")
+# (5) 휴대폰: 목록을 3D 위에 겹친 아래쪽 시트(안쪽 스크롤) → 3D 아래에 펼쳐 놓아 페이지 스크롤 하나로. 3D 높이는 화면의 55%
+i = s.rfind('</style>'); s = s[:i] + "\n@media (max-width:600px){#frame{overflow:visible}.pm-panel{position:relative;left:auto;right:auto;top:auto;bottom:auto;max-height:none;overflow:visible;z-index:1;margin-top:12px;border-radius:16px;box-shadow:0 0 0 1px var(--k-line,#e5e7eb)}}\n" + s[i:]
+s = rep(s, "window.innerHeight - Math.max(0, r.top + window.scrollY) - 64, w * 1.8)))", "w <= 600 ? window.innerHeight * 0.55 : window.innerHeight - Math.max(0, r.top + window.scrollY) - 64, w * 1.8)))")
+# (6) 본문 글자: 목록 15px, 카드 본문 16px(휴대폰도 16px), 14px 본문 없앰
+i = s.rfind('</style>'); s = s[:i] + "\n.pm-panel{font-size:15px}.pm-card{font-size:16px}.pm-card p,.pm-card li{font-size:16px;line-height:1.6}.pm-card .pm-note,.pm-card small{font-size:14px}\n" + s[i:]
+# (7) 첫 로드 줄이기: 쓰지 않는 구글 웹폰트(IBM Plex Sans KR·Noto Sans KR 4굵기·IBM Plex Mono) 빼고, Pretendard는 필요한 글자만 받는 dynamic-subset으로
+s = rep(s, '<link rel="preconnect" href="https://fonts.googleapis.com">', '')
+s = rep(s, '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600&family=Noto+Sans+KR:wght@400;500;700;900&family=IBM+Plex+Mono:wght@400;500&display=swap">', '')
+s = rep(s, "pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css", "pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css")
+s = rep(s, '--f-ui:"IBM Plex Sans KR",system-ui,', '--f-ui:"Pretendard Variable",Pretendard,system-ui,')
+s = rep(s, '--f-mono:"IBM Plex Mono",ui-monospace,', '--f-mono:ui-monospace,')
+
 # 5) 남으면 안 되는 것 검사 (코드 주석의 사진 파일 이름 IMG_37xx는 이름만 있고 사진은 없음)
 for bad in ("api.openai.com", "api.elevenlabs.io", "oaKey", "elKey", "xi-api-key", "/_blob/2849", "ref/${", "verify", "answers"):
     if bad in s:
