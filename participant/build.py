@@ -22,7 +22,8 @@ auto = [{"id": m["id"], "mission": m["id"], "round": "current" if m.get("round",
         for m in doc["missions"] if m["id"] not in carded]
 tasks = []
 for t in auto + cat["tasks"]:
-    x = {k: t.get(k) for k in ("id", "round", "category", "icon", "title", "desc", "benefit", "ryan", "minutes", "form", "points")}
+    x = {k: t.get(k) for k in ("id", "round", "category", "icon", "title", "desc", "benefit", "benefit_claude", "benefit_chatgpt", "ryan", "minutes", "form", "points")}
+    x["ryan"] = t.get("dj") or t.get("ryan")  # 카드 대사: 구름다방 DJ 말투(tasks-catalog 0.4 dj), 예전 ryan도 읽음
     m = M.get(t.get("mission") or "")
     if m:
         x.update(slot=m.get("slot"), short=m.get("short"), minutes=m["minutes"], form=m["form"], points=P.get(m["id"], m.get("points")), zone=m["zone"], mtitle=m["title"],
