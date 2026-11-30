@@ -245,7 +245,7 @@ function detail(t){
     <a class="go ghost" href="../office-world/gurum/#take=${encodeURIComponent(t.id)}">3D 구름다방에서 받기</a>
    </div>
    <p class="after">퀴즈 화면을 연 것만으로는 제출이 아니에요. 크루 웹앱에서 결과를 내야 진행률에 반영돼요.</p>
-   ${t.prompt?`<h3>(선택) AI에게 물어보기</h3><div class="copy"><button type="button">복사</button><pre>${esc(t.prompt)}</pre></div>`:""}
+   ${t.prompt?`<h3>(선택) AI에게 물어보기</h3><div class="copy"><button type="button">복사</button><pre>${esc(t.prompt)}</pre></div>${t.id==="m0"?`<p class="mut" style="margin:6px 0 0">일부러 회사 규칙에 걸리게 만든 확인용 질문이에요. 실제로 개인 키를 쓰려는 게 아니에요. 규칙을 넣은 프로젝트 안에서 물었을 때 AI가 멈추고 회사 계정을 권하면 성공이에요.</p>`:""}`:""}
    ${t.tutorial?`<p><a class="go ghost" href="${esc(t.tutorial)}" target="_blank" rel="noopener">📖 단계별 따라 하기 페이지(새 창)</a></p>`:""}
   </div>`;
   return `<div class="detail">
@@ -253,7 +253,7 @@ function detail(t){
    ${t.tutorial?`<p><a class="go ghost" href="${esc(t.tutorial)}" target="_blank" rel="noopener">📖 단계별 따라 하기 페이지(새 창)</a></p>`:""}
    <p class="mut" style="margin:0">${esc(t.zone)} ${esc(t.mtitle)} · ${esc(t.skill)} · ${"★".repeat(t.stars||0)}</p>
    <h3><span class="n">①</span>파일 받기</h3>${fileLinks(t)?`<ul class="files">${fileLinks(t)}</ul>`:`<p class="mut">받을 파일이 없어요. 바로 ②로 넘어가세요.</p>`}
-   <h3><span class="n">②</span>요청문 복사</h3><div class="copy"><button type="button">복사</button><pre>${esc(t.prompt)}</pre></div>
+   <h3><span class="n">②</span>요청문 복사</h3><div class="copy"><button type="button">복사</button><pre>${esc(t.prompt)}</pre></div>${t.id==="m0"?`<p class="mut" style="margin:6px 0 0">일부러 회사 규칙에 걸리게 만든 확인용 질문이에요. 실제로 개인 키를 쓰려는 게 아니에요. 규칙을 넣은 프로젝트 안에서 물었을 때 AI가 멈추고 회사 계정을 권하면 성공이에요.</p>`:""}
    <h3><span class="n">③</span>AI에서 실행</h3>
    <div class="toolbox"><span class="only-claude"><b>Claude</b> ${t.tool_claude}</span><span class="only-chatgpt"><b>ChatGPT</b> ${t.tool_chatgpt}</span></div>
    <ol>${t.steps.map(s=>`<li>${esc(s)}</li>`).join("")}</ol>
