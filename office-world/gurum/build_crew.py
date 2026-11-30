@@ -636,6 +636,33 @@ s = rep(s, "'AX 퀴즈 시작 ↗'", "'AX 방향성 퀴즈 시작 ↗'")
 # (9) 휴대폰 폭에서 영상 '건너뛰기'가 아래 목록에 가리지 않게 위로
 i = s.rfind('</style>'); s = s[:i] + "\n.pm-hint{color:var(--k-mut,#4b5563);font-style:normal;font-size:13px;margin-left:6px}\n@media (max-width:600px){.pm-clip button{top:12px;bottom:auto}}\n" + s[i:]
 
+# 4-19) GPT 재QA(80c3f87): 3D 대체 화면의 2D 목록이 회차·날짜 규칙 없이 링크를 보여 줘서(과정 후 미션이 당일에도, q1이 크루 웹앱으로)
+#       목록을 없애고 참가자 페이지로 안내만 함. 태스크·회차·잠금은 참가자 페이지 한 곳에서
+i = s.find("    var D = JSON.parse(document.getElementById('pmData').textContent)"); j = s.find("    box.innerHTML = html;", i)
+assert i > 0 and j > i
+s = s[:i] + """    var html = '<div class="fb-card"><h2>3D를 열 수 없어요</h2><p>이 PC나 브라우저에서는 3D 구름다방을 띄울 수 없어요. 참가자 페이지에서 같은 태스크를 회차별로 볼 수 있어요.</p>'
+      + '<p><a class="fb-go" href="../../participant/">참가자 페이지로 가기</a></p><p class="fb-small">다른 브라우저(Chrome·Edge 최신 버전)에서 다시 열면 3D가 보일 수도 있어요.</p></div>';
+""" + s[j:]
+s = rep(s, '<script type="application/json" id="pmData">', '<script type="application/json" id="pmData" data-unused="1">')
+i = s.rfind('</style>'); s = s[:i] + "\n#pmFallback .fb-card{background:var(--k-card,#fff);border:1px solid var(--k-line,#e5e7eb);border-radius:16px;padding:24px;margin:16px 0;color:var(--k-fg,#111827)}#pmFallback h2{font-size:20px;line-height:1.3;margin:0 0 8px}#pmFallback p{font-size:15px;line-height:1.6;margin:8px 0;color:var(--k-mut,#4b5563)}#pmFallback .fb-go{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:999px;background:var(--k-blue,#2563eb);color:#fff;font-weight:700;text-decoration:none}#pmFallback .fb-small{font-size:13px;color:var(--k-faint,#6b7280)}\n" + s[i:]
+
+# 4-19 b) Grok QA(80c3f87)
+# (3) 과정 후 태스크는 참가자 페이지와 같은 규칙: 회차 다음 날부터 열림(당일 12:00 시각 공개 안 함), 잠금 문구 '🔒 12/11부터'
+s = rep(s, "const pmAt = t => {", "const pmAt = t => { if (t.slot === 'after') return null;")
+s = rep(s, "const pmTimeOf = id => ", "const pmAfterFrom = () => { const d = new Date((pmSession() || PM.rounds.current.sessions[0]) + 'T12:00:00'); d.setDate(d.getDate() + 1); return (d.getMonth() + 1) + '/' + d.getDate(); };\nconst pmTimeOf = id => PM.tasks.some(x => x.id === id && x.slot === 'after') ? pmAfterFrom() + '부터' : ")
+s = rep(s, "pmTimeOf(t.id) ? `회차 당일 ${esc(pmTimeOf(t.id))}에 라이언이 건네줘요`", "t.slot === 'after' ? `회차 다음 날(${esc(pmAfterFrom())})부터 열려요 · ${esc(pmKD(PM.after_deadline || ''))}까지 제출` : pmTimeOf(t.id) ? `회차 당일 ${esc(pmTimeOf(t.id))}에 라이언이 건네줘요`")
+# (1) 회차 아닌 날·마감 뒤 DJ 첫인사·기본 멘트를 머리 줄(배너)과 같은 말로
+s = rep(s, "const pmKD = d =>", "const pmDayMsg = () => { if (PM_PREVIEW || pmIsSessDay()) return ''; if (pmEnded()) return `제출 기간이 끝났어요 (${pmKD([PM.badge_deadline, PM.after_deadline].filter(Boolean).sort().pop())} 마감). 다음 기수에서 만나요.`; if (PM.tasks.some(t => t.round === 'current' && t.slot === 'after' && pmIsOpen(t))) return `오늘은 회차 날이 아니에요. 과정 후 태스크는 ${pmKD(PM.after_deadline || '')}까지 제출할 수 있어요.`; return `오늘은 회차 날이 아니라 태스크가 잠겨 있어요. 회차 당일(${PM.rounds.current.sessions.map(x => x.slice(5).replace('-', '/')).join(' · ')})에 열려요.`; };\nconst pmKD = d =>")
+s = rep(s, "setTimeout(() => pmBubble(pmSt.session ? '안녕하세요.", "setTimeout(() => pmBubble(pmDayMsg() ? '안녕하세요. 카카오엔터프라이즈 라디오입니다. ' + pmDayMsg() : pmSt.session ? '안녕하세요.")
+s = rep(s, "else pmBubble('회차 당일, 시간이 되면 태스크가 하나씩 공개돼요.'); return; }", "else pmBubble(pmDayMsg() || '회차 당일, 시간이 되면 태스크가 하나씩 공개돼요.'); return; }")
+# (4) 좁은 창: 높이를 너비의 0.8배로 묶던 것 → 창 높이에 맞춤(너비의 1.8배까지)
+s = rep(s, "window.innerHeight - Math.max(0, r.top + window.scrollY) - 64, w * 0.8)))", "window.innerHeight - Math.max(0, r.top + window.scrollY) - 64, w * 1.8)))")
+# (5) 로딩 막대 접기 기준도 600px로(4-15와 같은 기준)
+s = rep(s, "e.target.closest('#pmLoad') && matchMedia('(max-width:900px)')", "e.target.closest('#pmLoad') && matchMedia('(max-width:600px)')")
+
+# (3-2) 회차 아닌 날 목록 잠금 표시: 당일 태스크는 시각 대신 '회차 당일'
+s = rep(s, "🔒 ${pmEnded() ? '마감' : esc(pmTimeOf(t.id) || '미정')}</em>", "🔒 ${pmEnded() ? '마감' : !PM_PREVIEW && !pmIsSessDay() && t.slot !== 'after' ? '회차 당일' : esc(pmTimeOf(t.id) || '미정')}</em>")
+
 # 5) 남으면 안 되는 것 검사 (코드 주석의 사진 파일 이름 IMG_37xx는 이름만 있고 사진은 없음)
 for bad in ("api.openai.com", "api.elevenlabs.io", "oaKey", "elKey", "xi-api-key", "/_blob/2849", "ref/${", "verify", "answers"):
     if bad in s:
