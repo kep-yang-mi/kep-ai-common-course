@@ -1278,6 +1278,7 @@ const pmAt = t => { if (t.slot === 'after') return null; const k = pmSession() ?
   if (PM_SRV?.opensAt?.[k] && t.id in PM_SRV.opensAt[k]) { if (!iso) return null; const d = new Date(Date.parse(iso) + 9 * 3600e3); if (!isNaN(d)) return d.getUTCHours() * 60 + d.getUTCMinutes(); } const o = PM_SCHED.offsets[t.id]; return o == null || o === '' ? null : pmHandsOn() + +o; };
 const pmTodayK = () => pmNow().toLocaleDateString('sv-SE'), pmIsSessDay = () => PM.rounds.current.sessions.includes(pmTodayK()), pmEnded = () => { const e = [PM.badge_deadline, PM.after_deadline].filter(Boolean).sort().pop(); return !PM_PREVIEW && !!e && pmTodayK() > e; };
 const pmDayMsg = () => { if (PM_PREVIEW || pmIsSessDay()) return ''; if (pmEnded()) return `제출 기간이 끝났어요 (${pmKD([PM.badge_deadline, PM.after_deadline].filter(Boolean).sort().pop())} 마감). 다음 기수에서 만나요.`; if (PM.tasks.some(t => t.round === 'current' && t.slot === 'after' && pmIsOpen(t))) return `오늘은 회차 날이 아니에요. 과정 후 태스크는 ${pmKD(PM.after_deadline || '')}까지 제출할 수 있어요.`; return `오늘은 회차 날이 아니라 태스크가 잠겨 있어요. 회차 당일(${PM.rounds.current.sessions.map(x => x.slice(5).replace('-', '/')).join(' · ')})에 열려요.`; };
+const pmStateMsg = () => { if (pmDayMsg()) return pmDayMsg(); const ph = pmPhase(); if (ph === 'off') return ''; if (ph === 'before') return `세션은 ${PM_SCHED.start}에 시작해요. 처음 ${PM_SCHED.lecture}분은 강의이고, ${pmFmt(pmHandsOn())}부터 라이언이 태스크를 건네줘요.`; if (ph === 'lecture') return `지금은 강의 시간이에요. ${pmFmt(pmHandsOn())}부터 라이언이 태스크를 건네줘요.`; const up = pmUpcoming(); return up ? `열린 태스크는 라이언에게서 받아 가세요. 다음 태스크 ${up.title || up.zone || ''}는 ${pmTimeOf(up.id) || '곧'}에 공개돼요.` : '오늘 태스크가 모두 공개됐어요. 라이언에게서 카드를 받아 가세요.'; };
 const pmKD = d => d ? (+d.slice(5, 7)) + '월 ' + (+d.slice(8, 10)) + '일' : '';
 const pmIsOpen = t => { if (t.round !== 'current') return false; if (PM_PREVIEW) return true; if (PM_SRV?.open && PM_SRV.open[t.id] === false) return false;
   { const today = pmNow().toLocaleDateString('sv-SE'), ss = pmSession(); if (t.slot === 'after' && today > (ss || PM.rounds.current.sessions[0]) && (!PM.after_deadline || today <= PM.after_deadline)) return true;
@@ -1350,9 +1351,10 @@ function pmModeRow() { const m = pmAll.mode || ''; return `<p class="pm-sessrow"
 function pmGuide() {
   const has = id => pmSt.done.includes(id), quiz = ['q1', 'q2'].filter(has).length, prac = PM.tasks.some(t => t.round === 'current' && !['q1', 'q2', 'm0'].includes(t.id) && has(t.id));
   const step = (ok, txt) => `<li class="${ok ? 'ok' : ''}">${ok ? '✓' : '○'} ${txt}</li>`;
-  return `<div class="pm-guide"><b>오늘은 라이언의 첫 출근을 도와주세요.</b><p>먼저 내 참가 회차를 고르세요. 필수 과정을 마친 뒤, 내 업무와 가까운 실습을 선택하면 됩니다. 처음이라면 ‘라이언 보고서의 실수 찾기’를 추천해요. 실습이 끝나면 내 업무에 다시 쓸 요청문 하나를 가져갈 수 있어요.</p>`
+  const dm = pmDayMsg(), ended = pmEnded(), tip = '처음이라면 ‘라이언 보고서의 실수 찾기’를 추천해요. 실습이 끝나면 내 업무에 다시 쓸 요청문 하나를 가져갈 수 있어요.';
+  return `<div class="pm-guide"><b>${ended ? '제출 기간이 끝났어요.' : dm ? (/과정 후/.test(dm) ? '과정 후 태스크를 이어서 해요.' : '회차 당일에 만나요.') : '오늘은 라이언의 첫 출근을 도와주세요.'}</b><p>${!pmSt.session ? '먼저 내 참가 회차를 고르세요. 필수 과정을 마친 뒤, 내 업무와 가까운 실습을 선택하면 됩니다. ' + tip : ended ? esc(dm) + ' 내 포인트와 수료증은 크루 웹앱에서 볼 수 있어요.' : dm ? esc(dm) : '필수 과정(퀴즈 2개 → 회사 규칙 #0)을 마친 뒤, 내 업무와 가까운 실습을 선택하면 됩니다. ' + tip}</p>`
     + `<ol>${step(!!pmSt.session, '회차 선택')}${step(quiz === 2, `퀴즈 2개 (${quiz}/2)`)}${step(has('m0'), '회사 규칙 설정(#0)')}${step(prac, '실습 고르기 · 선택')}${step(pmPct() >= 100, '제출 확인 → 수료')}</ol>`
-    + `<button class="primary" id="pmStart">${pmPct() >= 100 ? '수료 완료! 추천 실습 열기 ▶' : `처음이라면 이 순서로 ▶ (퀴즈 2개 → #0 → 라이언 실수 찾기, 약 ${['q1', 'q2', 'm0', 'm6'].reduce((a, id) => a + (PM.tasks.find(t => t.id === id)?.minutes || 0), 0)}분)`}</button></div>`;
+    + (pmEnded() ? '</div>' : '') + (pmEnded() ? '' : `<button class="primary" id="pmStart">${pmPct() >= 100 ? '수료 완료! 추천 실습 열기 ▶' : `처음이라면 이 순서로 ▶ (퀴즈 2개 → #0 → 라이언 실수 찾기, 약 ${['q1', 'q2', 'm0', 'm6'].reduce((a, id) => a + (PM.tasks.find(t => t.id === id)?.minutes || 0), 0)}분)`}</button></div>`);
 }
 function pmRender() {
   if (!$('#pmPanel')) return;
@@ -1385,7 +1387,7 @@ function pmToggle(on = !pmOn) {
   if (on) {
     const pa = PRESETS.find(p => p.id === 'C-10'); if (pa) applyAngle(pa);
     PEOPLE.forEach(p => { if (p.id === 'B' || p.id === 'C' || p.id === 'D') p._pmHid = p.visible, p.visible = false; }); rebuildPeople();
-    pmRender(); setTimeout(() => pmBubble(pmDayMsg() ? '안녕하세요. 구름다방 라디오입니다. ' + pmDayMsg() : pmSt.session ? '안녕하세요. 구름다방 라디오입니다. 시간이 되면 태스크가 하나씩 공개되고, 라이언이 카드를 건네줘요.' : '안녕하세요. 구름다방 라디오입니다. 구름다방에 오신 걸 환영해요. 먼저 태스크 목록에서 내 참가 회차를 골라 주세요.'), 300);
+    pmRender(); setTimeout(() => pmBubble(pmDayMsg() ? '안녕하세요. 구름다방 라디오입니다. ' + pmDayMsg() : pmSt.session ? '안녕하세요. 구름다방 라디오입니다. ' + (pmStateMsg() || '시간이 되면 태스크가 하나씩 공개되고, 라이언이 카드를 건네줘요.') : '안녕하세요. 구름다방 라디오입니다. 구름다방에 오신 걸 환영해요. 먼저 태스크 목록에서 내 참가 회차를 골라 주세요.'), 300);
   } else {
     $('#pmBubble').hidden = true; $('#pmCard').hidden = true; $('#pmClip').hidden = true; $('#pmClip video').pause();
     PEOPLE.forEach(p => { if ('_pmHid' in p) { p.visible = p._pmHid; delete p._pmHid; } }); rebuildPeople();
