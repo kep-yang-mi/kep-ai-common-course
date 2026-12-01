@@ -859,6 +859,12 @@ s = rep(s, "pmBubble('오늘 태스크를 모두 끝내셨어요! 포인트는 �
 for bad in ('응모권', '최종 추첨', '13:00 추첨', '브론즈', '실버', '골드', '잔잔바리'):
     assert bad not in s, bad
 
+# ===== 4-28: 로그인 오류 대처 한 줄(양팀 테스트 피드백 12/1) =====
+LOGIN_TIP = "‘현재 파일을 열 수 없습니다’가 나오면 시크릿 창(Ctrl/Cmd+Shift+N)에서 회사 계정(kakaoenterprise.com)으로 로그인해 주세요."
+s = rep(s, '핸즈온 페이지</a></p>\n', '핸즈온 페이지</a></p>\n    ${PM_FORM[t.id] ? \'<p class="pm-note">' + LOGIN_TIP + '</p>\' : \'\'}\n')
+s = rep(s, "CREW_APP + '?cert=1'", "CREW_APP + '?page=cert'")  # 수료증 전용 경로(PDF 파일명 KEP-Certification-2026)
+s = rep(s, "<br>🎁 ${esc(draw)}`;", "<br>🎁 ${esc(draw)}${CREW_APP ? '<br><small>" + LOGIN_TIP + "</small>' : ''}`;")
+
 # 5) 남으면 안 되는 것 검사 (코드 주석의 사진 파일 이름 IMG_37xx는 이름만 있고 사진은 없음)
 for bad in ("api.openai.com", "api.elevenlabs.io", "oaKey", "elKey", "xi-api-key", "/_blob/2849", "ref/${", "verify", "answers"):
     if bad in s:
