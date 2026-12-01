@@ -865,6 +865,15 @@ s = rep(s, '핸즈온 페이지</a></p>\n', '핸즈온 페이지</a></p>\n    ${
 s = rep(s, "CREW_APP + '?cert=1'", "CREW_APP + '?page=cert'")  # 수료증 전용 경로(PDF 파일명 KEP-Certification-2026)
 s = rep(s, "<br>🎁 ${esc(draw)}`;", "<br>🎁 ${esc(draw)}${CREW_APP ? '<br><small>" + LOGIN_TIP + "</small>' : ''}`;")
 
+# ===== 4-29: 채점 결과 P 표시(양팀 피드백 #5 ②, 크루 웹앱 v0.9.17 me 응답 tasks[id].done·points) =====
+# 수료(라이언 온보딩)·뱃지·수료증은 그대로 submitted 기준. done 필드가 없는 예전 응답은 지금처럼 points만 보여 줌
+s = rep(s, "const pmSt = { get session()", "const pmGot = id => { const x = pmSt.done.includes(id) ? pmMe?.tasks?.[id] : null; return !x ? null : x.done === false ? { retry: true, pts: 0 } : { retry: false, pts: x.points != null && x.points !== '' && isFinite(+x.points) ? +x.points : null }; };\nconst pmGotLbl = id => { const g = pmGot(id); return !g ? '제출 확인' : g.retry ? '제출 확인 · 0P (다시 도전 가능)' : g.pts != null ? '제출 확인 · ' + g.pts.toLocaleString() + 'P' : '제출 확인'; };\nconst pmSt = { get session()")
+s = rep(s, """const st = pmSt.done.includes(t.id) ? '<em class="ok">제출 확인</em>' :""", """const st = pmSt.done.includes(t.id) ? `<em class="${pmGot(t.id)?.retry ? 'go' : 'ok'}">${esc(pmGotLbl(t.id))}</em>` :""")
+s = rep(s, """${done ? `<span class="pm-done">✓ 제출 확인됨${pmMe?.tasks?.[t.id]?.points != null ? ' · ' + esc(String(pmMe.tasks[t.id].points)) + 'P' : ''}</span>` :""", """${done ? (pmGot(t.id)?.retry ? `<span class="pm-wait">${esc(pmGotLbl(t.id))}</span>${PM_FORM[t.id] ? `<button class="primary" id="pmSubmit">크루 웹앱에서 다시 제출 ↗</button><button id="pmCheck">채점 결과 다시 확인</button>` : ''}` : `<span class="pm-done">✓ ${esc(pmGotLbl(t.id))}</span>`) :""")
+s = rep(s, "if (st) { g.fillStyle = st === 'done' ? 'rgba(16,163,127,.22)'", "const gt = st === 'done' ? pmGot(t.id) : null;\n    if (st) { g.fillStyle = st === 'done' && !gt?.retry ? 'rgba(16,163,127,.22)'")
+s = rep(s, "txt(st === 'done' ? '✓ 제출' :", "txt(st === 'done' ? (gt?.retry ? '↻ 재도전' : gt?.pts != null ? '✓ ' + gt.pts.toLocaleString() + 'P' : '✓ 제출') :")
+s = rep(s, "size, st === 'done' ? '#0f7a5f' : '#c2410c', 900, 'right');", "size, st === 'done' && !gt?.retry ? '#0f7a5f' : '#c2410c', 900, 'right');")
+
 # 5) 남으면 안 되는 것 검사 (코드 주석의 사진 파일 이름 IMG_37xx는 이름만 있고 사진은 없음)
 for bad in ("api.openai.com", "api.elevenlabs.io", "oaKey", "elKey", "xi-api-key", "/_blob/2849", "ref/${", "verify", "answers"):
     if bad in s:
