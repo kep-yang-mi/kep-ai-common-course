@@ -874,6 +874,17 @@ s = rep(s, "if (st) { g.fillStyle = st === 'done' ? 'rgba(16,163,127,.22)'", "co
 s = rep(s, "txt(st === 'done' ? '✓ 제출' :", "txt(st === 'done' ? (gt?.retry ? '↻ 재도전' : gt?.pts != null ? '✓ ' + gt.pts.toLocaleString() + 'P' : '✓ 제출') :")
 s = rep(s, "size, st === 'done' ? '#0f7a5f' : '#c2410c', 900, 'right');", "size, st === 'done' && !gt?.retry ? '#0f7a5f' : '#c2410c', 900, 'right');")
 
+# ===== 4-30: 공개 화면 QA 7차(12/1) =====
+# (1) 포인트는 채점 통과분만 적립: 통과 전에는 '통과 시 10P', 제출 확인 뒤에는 받은 P
+s = rep(s, "function pmTaskPoints(t) {", "const pmPtLabel = t => { const g = typeof pmGot === 'function' ? pmGot(t.id) : null; return g ? (g.retry ? '0P' : g.pts != null ? g.pts.toLocaleString() + 'P' : pmTaskPoints(t)) : t.points == null ? pmTaskPoints(t) : '통과 시 ' + t.points.toLocaleString() + 'P'; };\nfunction pmTaskPoints(t) {")
+s = rep(s, '<b class="pm-pt">+${esc(pmTaskPoints(t))}</b>', '<b class="pm-pt">${esc(pmPtLabel(t))}</b>')
+s = rep(s, '<b>${esc(pmTaskPoints(t))}</b>', '<b>${esc(pmPtLabel(t))}</b>')
+# (2) 390px 모바일: 태스크 패널이 음악 버튼·볼륨을 덮지 않게 도구 줄을 3D 화면 위로
+s = rep(s, "margin-top:12px;border-radius:16px;box-shadow:0 0 0 1px var(--k-line,#e5e7eb)}}", "margin-top:12px;border-radius:16px;box-shadow:0 0 0 1px var(--k-line,#e5e7eb)}}\n@media (max-width:600px){.left{display:flex;flex-direction:column}.left>#stage+.tools{order:-1;margin:0 0 10px}}")
+# (3)(4) #0 도구 안내 문구
+s = rep(s, "길이 제한에 걸리면 1·2·3·5장만 넣습니다.", "길이 제한에 걸리면 0·1·2·5·6장만 넣습니다.")
+s = rep(s, " 프로젝트가 없으면 설정 → 개인 맞춤 → 맞춤형 지침에 넣습니다.", "")
+
 # 5) 남으면 안 되는 것 검사 (코드 주석의 사진 파일 이름 IMG_37xx는 이름만 있고 사진은 없음)
 for bad in ("api.openai.com", "api.elevenlabs.io", "oaKey", "elKey", "xi-api-key", "/_blob/2849", "ref/${", "verify", "answers"):
     if bad in s:
