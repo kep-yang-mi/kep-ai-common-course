@@ -885,6 +885,55 @@ s = rep(s, "margin-top:12px;border-radius:16px;box-shadow:0 0 0 1px var(--k-line
 s = rep(s, "길이 제한에 걸리면 1·2·3·5장만 넣습니다.", "길이 제한에 걸리면 0·1·2·5·6장만 넣습니다.")
 s = rep(s, " 프로젝트가 없으면 설정 → 개인 맞춤 → 맞춤형 지침에 넣습니다.", "")
 
+# ===== 4-31: 3D 렌더링 최적화 1단계(12/3) — 화질은 그대로 =====
+# 측정(M4 Max): 카메라가 바뀔 때마다 장면 전체 레이캐스트 2번(1번 11.1ms), 그림자 매 프레임 갱신(GPU 6.7→4.0ms), 쉬는 화면도 매 프레임 그림
+BVH = "vendor/three-mesh-bvh@0.7.8/"
+assert os.path.exists(os.path.join(os.path.dirname(OUT), BVH, "build/index.module.js")), "vendor 파일 없음: " + BVH
+# (1) 레이캐스트 BVH 가속(결과 동일)
+s = rep(s, '"three/addons/":"./' + VEND + 'examples/jsm/"}}', '"three/addons/":"./' + VEND + 'examples/jsm/","three-mesh-bvh":"./' + BVH + 'build/index.module.js"}}')
+s = rep(s, "import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';",
+        "import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';\n"
+        "import { computeBoundsTree, acceleratedRaycast } from 'three-mesh-bvh';\n"
+        "THREE.BufferGeometry.prototype.computeBoundsTree = computeBoundsTree; THREE.Mesh.prototype.raycast = acceleratedRaycast; // 카메라 충돌·반투명 레이캐스트 가속(결과 동일)")
+s = rep(s, "      const mesh = new THREE.Mesh(geo, MATS[mname] || MATS.wall);\n",
+        "      const mesh = new THREE.Mesh(geo, MATS[mname] || MATS.wall); geo.computeBoundsTree();\n")
+s = rep(s, "function rebuildPeople() { peopleGroup.clear(); PEOPLE.forEach(p => peopleGroup.add(personMesh(p)));",
+        "function rebuildPeople() { peopleGroup.clear(); PEOPLE.forEach(p => peopleGroup.add(personMesh(p))); peopleGroup.traverse(o => { if (o.isMesh && !o.geometry.boundsTree) o.geometry.computeBoundsTree(); });")
+# (2) 외곽선(기본 꺼짐)은 켤 때 만듦: 초기화 약 0.5초·정점 36만 개 절약, 레이캐스트 대상에서도 제외
+s = rep(s, "let renderer, scene, camera, controls, groups = {}, edgeLines = [], peopleGroup;",
+        "let renderer, scene, camera, controls, groups = {}, edgeLines = [], peopleGroup, pendingEdges = [], edgeMat0 = null;")
+s = rep(s, "const edgeMat = new THREE.LineBasicMaterial({ color: 0x2b2d30, transparent: true, opacity: 0.28 });",
+        "const edgeMat = new THREE.LineBasicMaterial({ color: 0x2b2d30, transparent: true, opacity: 0.28 }); edgeMat0 = edgeMat;")
+s = rep(s, "        const e = new THREE.LineSegments(new THREE.EdgesGeometry(geo, 25), edgeMat); e.userData.group = gname; grp.add(e); edgeLines.push(e);",
+        "        pendingEdges.push([grp, geo, gname]);")
+s = rep(s, "  edgeLines.forEach(e => e.visible = state.edges);",
+        "  if (state.edges && pendingEdges.length) { for (const [grp, geo, gname] of pendingEdges) { const e = new THREE.LineSegments(new THREE.EdgesGeometry(geo, 25), edgeMat0); e.userData.group = gname; e.raycast = () => { }; grp.add(e); edgeLines.push(e); } pendingEdges = []; }\n"
+        "  edgeLines.forEach(e => e.visible = state.edges);")
+# (3) 화면이 바뀔 때만 그림 + 그림자는 물체가 바뀔 때만 + 카메라가 움직이는 동안만 해상도 낮춤
+s = rep(s, "  renderer.setSize(w, h); camera.aspect = w / h; applyLens();",
+        "  renderer.setSize(w, h); camera.aspect = w / h; applyLens(); window.__gbInvalidate && window.__gbInvalidate();")
+s = rep(s, "  camera.updateProjectionMatrix();\n}",
+        "  camera.updateProjectionMatrix(); window.__gbInvalidate && window.__gbInvalidate();\n}")
+s = rep(s, "  (function loop() { requestAnimationFrame(loop); keyMove(); controls.update(); renderer.render(scene, camera); drawMini(); })();",
+"""  // 그리기: 카메라 이동·입력 직후·키 이동 중에만 매 프레임, 그 밖에는 0.5초마다 1번(전광판 글자 갱신 등)
+  // 그림자: 인물·그룹 표시가 바뀔 때만 다시 계산. 해상도: 카메라가 움직이는 동안만 최대 1.25배, 멈추면 원래대로
+  renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true;
+  const PR_FULL = renderer.getPixelRatio(), PR_MOVE = Math.min(PR_FULL, 1.25);
+  let dirty = 2, lastIn = 0, lastDraw = 0, lastMove = -1e9, shadowSig = '';
+  window.__gbInvalidate = () => { dirty = 2; };
+  const lp = new THREE.Vector3(), lq = new THREE.Quaternion(); // 감속 끝의 아주 작은 움직임은 '움직임'으로 치지 않음(해상도 빨리 복원)
+  controls.addEventListener('change', () => { dirty = 2; if (camera.position.distanceTo(lp) > 0.002 || 1 - Math.abs(camera.quaternion.dot(lq)) > 1e-6) lastMove = performance.now(); lp.copy(camera.position); lq.copy(camera.quaternion); });
+  for (const ev of ['pointerdown', 'pointerup', 'wheel', 'keydown', 'keyup', 'click', 'input', 'change']) window.addEventListener(ev, () => { lastIn = performance.now(); }, { capture: true, passive: true });
+  window.addEventListener('pointermove', e => { if (e.buttons) lastIn = performance.now(); }, { capture: true, passive: true });
+  document.addEventListener('visibilitychange', () => { dirty = 2; });
+  const sig = () => { let k = (peopleGroup.visible ? 1 : 0) + ':' + Object.values(groups).map(g => g.visible ? 1 : 0).join(''); for (const c of peopleGroup.children) { const p = c.position; k += '|' + (c.visible ? 1 : 0) + p.x.toFixed(3) + ',' + p.y.toFixed(3) + ',' + p.z.toFixed(3) + ',' + c.rotation.y.toFixed(3) + ',' + c.scale.x.toFixed(3) + ',' + c.children.length; } return k; };
+  (function loop() { requestAnimationFrame(loop); keyMove(); controls.update(); const now = performance.now();
+    const moving = keys.size > 0 || now - lastMove < 200, want = moving ? PR_MOVE : PR_FULL;
+    if (renderer.getPixelRatio() !== want) { renderer.setPixelRatio(want); dirty = 2; }
+    if (!(dirty > 0 || moving || now - lastIn < 800 || now - lastDraw > 500)) return;
+    const k = sig(); if (k !== shadowSig) { shadowSig = k; renderer.shadowMap.needsUpdate = true; }
+    renderer.render(scene, camera); drawMini(); lastDraw = now; if (dirty > 0) dirty--; })();""")
+
 # 5) 남으면 안 되는 것 검사 (코드 주석의 사진 파일 이름 IMG_37xx는 이름만 있고 사진은 없음)
 for bad in ("api.openai.com", "api.elevenlabs.io", "oaKey", "elKey", "xi-api-key", "/_blob/2849", "ref/${", "verify", "answers"):
     if bad in s:

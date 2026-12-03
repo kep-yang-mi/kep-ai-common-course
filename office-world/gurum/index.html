@@ -397,12 +397,14 @@ h1{font-size:19px;font-weight:800;letter-spacing:-.02em;color:var(--k-fg)}header
 <div class="dlg" id="big" hidden><img id="bigImg" alt="기준 실사 크게 보기"></div>
 <div id="toast" hidden></div>
 
-<script type="importmap">{"imports":{"three":"./vendor/three@0.160.0/build/three.module.js","three/addons/":"./vendor/three@0.160.0/examples/jsm/"}}</script>
+<script type="importmap">{"imports":{"three":"./vendor/three@0.160.0/build/three.module.js","three/addons/":"./vendor/three@0.160.0/examples/jsm/","three-mesh-bvh":"./vendor/three-mesh-bvh@0.7.8/build/index.module.js"}}</script>
 <script type="module">
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { computeBoundsTree, acceleratedRaycast } from 'three-mesh-bvh';
+THREE.BufferGeometry.prototype.computeBoundsTree = computeBoundsTree; THREE.Mesh.prototype.raycast = acceleratedRaycast; // 카메라 충돌·반투명 레이캐스트 가속(결과 동일)
 // ===== 구름다방 / 7층 그레이박스 씬 빌더 =====
 // 좌표: X = 도면px * S, Z = 도면py * S (m). 도면 = 시트 '좌석지도' 안 평면도 이미지(2048x673px).
 // S 근거: 업무석 1칸 23px = 책상 폭 1.6m 가정 → 1px ≈ 0.0715m (추정).
@@ -1576,7 +1578,7 @@ function setClay(on) { for (const [k, m] of Object.entries(MATS)) { if (k === 'g
 function setTex(on) { TEX_ON.value = on ? 1 : 0; if (state.clay) return; const wt = state.color ? COLOR.woodTone : TONES.woodTone; for (const k of ['wood', 'floorWood', 'floorWood2']) MATS[k].color.setHex(on ? MATS[k].userData.tone : k === 'wood' ? wt : state.color ? 0xd4a773 : 0xb0aba3); }
 
 // ---------- 렌더러 ----------
-let renderer, scene, camera, controls, groups = {}, edgeLines = [], peopleGroup;
+let renderer, scene, camera, controls, groups = {}, edgeLines = [], peopleGroup, pendingEdges = [], edgeMat0 = null;
 const stage = $('#stage'), frame = $('#frame');
 const state = { aspect: '4:3', mm: 26, shift: 0, step: 0.3, ceiling: true, glass: true, edges: false, clay: false, tex: true, color: true, people: true, lookAround: false, curAngle: null, curRef: null, overlay: false };
 
@@ -1596,17 +1598,17 @@ function init3d() {
   makeMats();
   buildScene();
   initLook();
-  const edgeMat = new THREE.LineBasicMaterial({ color: 0x2b2d30, transparent: true, opacity: 0.28 });
+  const edgeMat = new THREE.LineBasicMaterial({ color: 0x2b2d30, transparent: true, opacity: 0.28 }); edgeMat0 = edgeMat;
   for (const [gname, mats] of Object.entries(G)) {
     const grp = new THREE.Group(); grp.name = gname; groups[gname] = grp; scene.add(grp);
     for (const [mname, geos] of Object.entries(mats)) {
       const mixed = geos.some(g => !g.index); const geo = mergeGeometries(geos.map(g => mixed && g.index ? g.toNonIndexed() : g), false); geos.forEach(g => g.dispose());
-      const mesh = new THREE.Mesh(geo, MATS[mname] || MATS.wall);
+      const mesh = new THREE.Mesh(geo, MATS[mname] || MATS.wall); geo.computeBoundsTree();
       mesh.castShadow = gname === 'furn' || (gname === 'arch' && mname !== 'glass'); mesh.receiveShadow = true;
       if (gname === 'ceiling') { mesh.castShadow = false; }
       grp.add(mesh);
       if (mname !== 'glass' && mname !== 'light' && !mname.startsWith('floor') && mname !== 'deck' && mname !== 'carpet' && mname !== 'brickLine' && !mname.startsWith('fabric')) {
-        const e = new THREE.LineSegments(new THREE.EdgesGeometry(geo, 25), edgeMat); e.userData.group = gname; grp.add(e); edgeLines.push(e);
+        pendingEdges.push([grp, geo, gname]);
       }
     }
   }
@@ -1630,7 +1632,24 @@ function init3d() {
       faded.forEach(o => { if (!now.has(o)) fade(o, false); }); now.forEach(o => fade(o, true)); faded = now; }); }
   window.addEventListener('resize', fit); new ResizeObserver(fit).observe(stage);
   fit(); applyAngle(PRESETS[0]); window.__pmHome = { t: new THREE.Vector3(79.4, 1.45, 11.4), f: new THREE.Vector3(0, 0, 1) }; // 라이언 자리(x 79.4 · z 11.45), 손님 쪽(+z)을 봄
-  (function loop() { requestAnimationFrame(loop); keyMove(); controls.update(); renderer.render(scene, camera); drawMini(); })();
+  // 그리기: 카메라 이동·입력 직후·키 이동 중에만 매 프레임, 그 밖에는 0.5초마다 1번(전광판 글자 갱신 등)
+  // 그림자: 인물·그룹 표시가 바뀔 때만 다시 계산. 해상도: 카메라가 움직이는 동안만 최대 1.25배, 멈추면 원래대로
+  renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true;
+  const PR_FULL = renderer.getPixelRatio(), PR_MOVE = Math.min(PR_FULL, 1.25);
+  let dirty = 2, lastIn = 0, lastDraw = 0, lastMove = -1e9, shadowSig = '';
+  window.__gbInvalidate = () => { dirty = 2; };
+  const lp = new THREE.Vector3(), lq = new THREE.Quaternion(); // 감속 끝의 아주 작은 움직임은 '움직임'으로 치지 않음(해상도 빨리 복원)
+  controls.addEventListener('change', () => { dirty = 2; if (camera.position.distanceTo(lp) > 0.002 || 1 - Math.abs(camera.quaternion.dot(lq)) > 1e-6) lastMove = performance.now(); lp.copy(camera.position); lq.copy(camera.quaternion); });
+  for (const ev of ['pointerdown', 'pointerup', 'wheel', 'keydown', 'keyup', 'click', 'input', 'change']) window.addEventListener(ev, () => { lastIn = performance.now(); }, { capture: true, passive: true });
+  window.addEventListener('pointermove', e => { if (e.buttons) lastIn = performance.now(); }, { capture: true, passive: true });
+  document.addEventListener('visibilitychange', () => { dirty = 2; });
+  const sig = () => { let k = (peopleGroup.visible ? 1 : 0) + ':' + Object.values(groups).map(g => g.visible ? 1 : 0).join(''); for (const c of peopleGroup.children) { const p = c.position; k += '|' + (c.visible ? 1 : 0) + p.x.toFixed(3) + ',' + p.y.toFixed(3) + ',' + p.z.toFixed(3) + ',' + c.rotation.y.toFixed(3) + ',' + c.scale.x.toFixed(3) + ',' + c.children.length; } return k; };
+  (function loop() { requestAnimationFrame(loop); keyMove(); controls.update(); const now = performance.now();
+    const moving = keys.size > 0 || now - lastMove < 200, want = moving ? PR_MOVE : PR_FULL;
+    if (renderer.getPixelRatio() !== want) { renderer.setPixelRatio(want); dirty = 2; }
+    if (!(dirty > 0 || moving || now - lastIn < 800 || now - lastDraw > 500)) return;
+    const k = sig(); if (k !== shadowSig) { shadowSig = k; renderer.shadowMap.needsUpdate = true; }
+    renderer.render(scene, camera); drawMini(); lastDraw = now; if (dirty > 0) dirty--; })();
 }
 let applying = false;
 function userMoved() { if (applying || !state.curAngle) return; state.curAngle = null; markAngle(); updateInfo(); }
@@ -1639,17 +1658,18 @@ function fit() {
   const r = stage.getBoundingClientRect(), A = aspectNum();
   let w = r.width, h = Math.round(Math.max(320, Math.min(w <= 600 ? window.innerHeight * 0.55 : window.innerHeight - Math.max(0, r.top + window.scrollY) - 64, w * 1.8))); // 크루 화면: 창에 맞춰 채움
   frame.style.width = w + 'px'; frame.style.height = h + 'px';
-  renderer.setSize(w, h); camera.aspect = w / h; applyLens();
+  renderer.setSize(w, h); camera.aspect = w / h; applyLens(); window.__gbInvalidate && window.__gbInvalidate();
   const mk = $('#mk'); mk.width = w * devicePixelRatio; mk.height = h * devicePixelRatio; mk.style.width = w + 'px'; mk.style.height = h + 'px'; redrawMarkup();
 }
 function applyLens() {
   camera.setFocalLength(state.mm);
   if (state.shift) { const w = 1000, h = Math.round(1000 / camera.aspect); camera.setViewOffset(w, h, 0, -state.shift * h, w, h); } else camera.clearViewOffset();
-  camera.updateProjectionMatrix();
+  camera.updateProjectionMatrix(); window.__gbInvalidate && window.__gbInvalidate();
 }
 function setVis() {
   groups.ceiling && (groups.ceiling.visible = state.ceiling);
   groups.glass && (groups.glass.visible = state.glass);
+  if (state.edges && pendingEdges.length) { for (const [grp, geo, gname] of pendingEdges) { const e = new THREE.LineSegments(new THREE.EdgesGeometry(geo, 25), edgeMat0); e.userData.group = gname; e.raycast = () => { }; grp.add(e); edgeLines.push(e); } pendingEdges = []; }
   edgeLines.forEach(e => e.visible = state.edges);
   peopleGroup.visible = state.people;
   setLook(state.color); setClay(state.clay); setTex(state.tex && !state.clay);
@@ -1869,7 +1889,7 @@ function personMesh(p) {
   g.position.set(p.x, p.y ?? 0, p.z); g.rotation.y = -p.rot * D2R + Math.PI; g.scale.setScalar(p.scale); g.visible = p.visible; g.userData.id = p.id;
   return g;
 }
-function rebuildPeople() { peopleGroup.clear(); PEOPLE.forEach(p => peopleGroup.add(personMesh(p))); renderPeopleUI(); }
+function rebuildPeople() { peopleGroup.clear(); PEOPLE.forEach(p => peopleGroup.add(personMesh(p))); peopleGroup.traverse(o => { if (o.isMesh && !o.geometry.boundsTree) o.geometry.computeBoundsTree(); }); renderPeopleUI(); }
 function renderPeopleUI() {
   $('#pplChips').innerHTML = PEOPLE.map(p => `<button class="chip ${p.id === selPerson ? 'on' : ''}" data-pid="${esc(p.id)}"><i style="background:${esc(p.color)}"></i>${esc(p.label)} <small>${p.visible ? ({ sit: '앉음', ryan: '라이언', ryanServe: '라이언 서빙', ryanSit: '라이언 피규어' }[p.pose] || '섬') : '숨김'}</small></button>`).join('');
   const p = PEOPLE.find(q => q.id === selPerson); if (!p) return;
