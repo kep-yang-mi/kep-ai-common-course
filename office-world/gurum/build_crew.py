@@ -983,22 +983,54 @@ function cfReset() { // 라이언 자세·머그를 처음 상태로
   const r = cfRyan(); if (r) { r.position.y = 0; r.rotation.x = 0; r.rotation.y = 0; r.children.forEach(m => { if (m.userData.tray) m.position.copy(m.userData.base); if (m.userData.mug) m.visible = true; }); }
   if (CF.mug) { CF.grp.remove(CF.mug); CF.mug = null; }
 }
-function cfCrewMesh() { // 카카오엔터프라이즈 크루 1명 (키 약 1.72m, 후드 + 바지 + 사원증)
-  const g = new THREE.Group(), M = (c, r = 0.8) => new THREE.MeshStandardMaterial({ color: c, roughness: r });
-  const skin = M(0xe9c6a6, 0.6), hair = M(0x1d1814, 0.7), top = M(0x2f4a7a), pants = M(0x2b2f36), shoe = M(0x161616, 0.5), card = M(0xf2c21e, 0.5);
-  const add = (geo, m, x, y, z, rz = 0, sx = 1, sy = 1, sz = 1) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.rotation.z = rz; o.scale.set(sx, sy, sz); o.castShadow = true; g.add(o); return o; };
+function cfCrewMesh() { // 카카오엔터프라이즈 크루 1명 (키 약 1.74m): 검정 집업 잠바(등판 kakaocloud) + 청바지 + 흰 밑창 운동화. 팔다리는 걸을 때 흔들림
+  const g = new THREE.Group(), M = (c, r = 0.85) => new THREE.MeshStandardMaterial({ color: c, roughness: r });
+  const skin = M(0xdcb497, 0.55), hair = M(0x1b1512, 0.75), jk = M(0x23262b, 0.82), jkTrim = M(0x15171a, 0.9), jean = M(0x34465e, 0.9), shoe = M(0x2a2a2c, 0.6), sole = M(0xeeeeea, 0.7), zip = M(0x9a9da3, 0.4);
+  const add = (par, geo, m, x, y, z, sx = 1, sy = 1, sz = 1, rx = 0, rz = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.scale.set(sx, sy, sz); o.rotation.set(rx, 0, rz); o.castShadow = true; o.receiveShadow = true; par.add(o); return o; };
+  const sph = (n = 20) => new THREE.SphereGeometry(1, n, Math.round(n * 0.7)), cyl = (a, b, h, n = 18) => new THREE.CylinderGeometry(a, b, h, n);
+  const legs = [], arms = [];
   for (const s of [-1, 1]) {
-    add(new THREE.BoxGeometry(0.1, 0.06, 0.26), shoe, s * 0.1, 0.03, 0.04);
-    add(new THREE.CylinderGeometry(0.07, 0.065, 0.82, 16), pants, s * 0.1, 0.47, 0);
-    add(new THREE.CapsuleGeometry(0.055, 0.46, 6, 12), top, s * 0.255, 1.13, 0, s * 0.08);
-    add(new THREE.SphereGeometry(0.045, 12, 8), skin, s * 0.28, 0.83, 0.01);
+    const L = new THREE.Group(); L.position.set(s * 0.095, 0.9, 0); g.add(L); legs.push(L);      // 고관절 기준
+    add(L, cyl(0.078, 0.064, 0.44), jean, 0, -0.22, 0);                                          // 허벅지
+    add(L, sph(), jean, 0, -0.44, 0.005, 0.066, 0.07, 0.068);                                    // 무릎
+    add(L, cyl(0.064, 0.054, 0.4), jean, 0, -0.64, 0);                                           // 종아리
+    add(L, cyl(0.06, 0.062, 0.05), jean, 0, -0.835, 0);                                          // 밑단
+    add(L, sph(), shoe, 0, -0.855, 0.04, 0.056, 0.042, 0.135);                                   // 운동화
+    add(L, new THREE.BoxGeometry(0.108, 0.022, 0.27), sole, 0, -0.888, 0.04);                    // 흰 밑창
+    const A = new THREE.Group(); A.position.set(s * 0.19, 1.375, -0.005); g.add(A); arms.push(A); // 어깨 기준
+    add(A, sph(), jk, 0, 0, 0, 0.06, 0.052, 0.066);                                               // 어깨
+    add(A, cyl(0.06, 0.052, 0.3), jk, s * 0.02, -0.16, 0, 1, 1, 1, 0, s * 0.1);                   // 위팔
+    add(A, sph(), jk, s * 0.035, -0.31, 0.005, 0.052, 0.055, 0.054);                              // 팔꿈치
+    add(A, cyl(0.051, 0.046, 0.25), jk, s * 0.04, -0.44, 0.025, 1, 1, 1, -0.12, s * 0.03);        // 아래팔
+    add(A, cyl(0.047, 0.047, 0.035), jkTrim, s * 0.042, -0.57, 0.04, 1, 1, 1, -0.12, 0);          // 소매 시보리
+    add(A, sph(), skin, s * 0.043, -0.635, 0.05, 0.03, 0.06, 0.042, -0.1, 0);                     // 손
   }
-  add(new THREE.BoxGeometry(0.36, 0.16, 0.22), pants, 0, 0.87, 0);
-  add(new THREE.CapsuleGeometry(0.19, 0.3, 8, 18), top, 0, 1.17, 0, 0, 1, 1, 0.64);
-  add(new THREE.CylinderGeometry(0.05, 0.05, 0.08, 12), skin, 0, 1.47, 0);
-  add(new THREE.SphereGeometry(0.11, 24, 16), skin, 0, 1.6, 0, 0, 0.9, 1.08, 1);
-  add(new THREE.SphereGeometry(0.118, 24, 16), hair, 0, 1.628, -0.012, 0, 0.93, 1.0, 1.02);
-  add(new THREE.BoxGeometry(0.06, 0.085, 0.006), card, 0, 1.12, 0.128);                      // 사원증
+  add(g, sph(), jean, 0, 0.9, 0, 0.158, 0.09, 0.098);                                            // 골반
+  // 몸통(잠바): 허리 시보리 → 가슴 → 어깨선으로 좁아지는 회전체, 앞뒤로 납작하게
+  const prof = [[0.165, 0.9], [0.176, 0.93], [0.172, 0.98], [0.168, 1.06], [0.176, 1.16], [0.19, 1.26], [0.198, 1.33], [0.19, 1.385], [0.15, 1.43], [0.085, 1.46], [0.06, 1.47]].map(([r, y]) => new THREE.Vector2(r, y));
+  const jkD = jk.clone(); jkD.side = THREE.DoubleSide; const torso = add(g, new THREE.LatheGeometry(prof, 32), jkD, 0, 0, 0, 1, 1, 0.64); torso.geometry.computeVertexNormals();
+  add(g, cyl(0.168, 0.168, 0.05, 32), jkTrim, 0, 0.925, 0, 1, 1, 0.66);                          // 허리 시보리
+  add(g, cyl(0.072, 0.088, 0.065, 24, 1), jk, 0, 1.475, 0.006, 1, 1, 0.9);                       // 세운 깃
+  add(g, new THREE.BoxGeometry(0.008, 0.52, 0.006), zip, 0, 1.19, 0.124);                        // 앞 지퍼
+  add(g, cyl(0.048, 0.05, 0.09), skin, 0, 1.51, 0);                                              // 목
+  add(g, sph(28), skin, 0, 1.625, 0.004, 0.092, 0.118, 0.103);                                   // 머리
+  for (const s of [-1, 1]) add(g, sph(), skin, s * 0.09, 1.615, -0.005, 0.016, 0.03, 0.02);      // 귀
+  { const dk = M(0x1a1716, 0.5), lip = M(0xa8665c, 0.6); // 얼굴: 눈썹·눈·코·입 (정면에서만 보임)
+    for (const s of [-1, 1]) { add(g, new THREE.BoxGeometry(0.028, 0.006, 0.006), hair, s * 0.034, 1.662, 0.092, 1, 1, 1, 0, -s * 0.08); add(g, sph(12), dk, s * 0.033, 1.64, 0.093, 0.009, 0.006, 0.004); }
+    add(g, sph(), skin, 0, 1.613, 0.102, 0.011, 0.019, 0.013); add(g, new THREE.BoxGeometry(0.026, 0.004, 0.004), lip, 0, 1.584, 0.094); }
+  add(g, sph(28), hair, 0, 1.652, -0.01, 0.098, 0.105, 0.107);                                   // 머리카락(정수리)
+  add(g, sph(28), hair, 0, 1.6, -0.038, 0.09, 0.085, 0.078);                                     // 뒷머리(목덜미까지)
+  // 등판 글자: kakaocloud (흰 글씨). 등 곡면을 따라 휜 판에 캔버스 글자
+  const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 224; const x2 = cv.getContext('2d');
+  x2.fillStyle = '#ffffff'; x2.textAlign = 'center'; x2.textBaseline = 'middle'; x2.font = `800 150px ${FONT}`; x2.fillText('kakaocloud', 512, 118);
+  const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 4;
+  const lm = new THREE.MeshStandardMaterial({ map: tx, transparent: true, alphaTest: 0.35, roughness: 0.75, polygonOffset: true, polygonOffsetFactor: -2 });
+  const back = (w, h, y, zs) => { const pg = new THREE.PlaneGeometry(w, h, 24, 1), pp = pg.attributes.position, R = 0.188, D = R * 0.64;
+    for (let i = 0; i < pp.count; i++) { const x = pp.getX(i); pp.setZ(i, zs * (D * Math.sqrt(Math.max(0, 1 - (x / R) ** 2)) + 0.003)); } pg.computeVertexNormals(); return pg; };
+  const t1 = new THREE.Mesh(back(0.3, 0.066, 0, 1), lm); t1.position.y = 1.27; t1.rotation.y = Math.PI; g.add(t1);   // 등판 (카메라 쪽)
+  const t2 = new THREE.Mesh(back(0.075, 0.016, 0, 1), lm); t2.position.set(-0.075, 1.3, 0); g.add(t2);                  // 왼쪽 가슴 작은 글자
+  t2.geometry.translate(0, 0, 0); { const pp = t2.geometry.attributes.position; for (let i = 0; i < pp.count; i++) { const x = pp.getX(i) - 0.075, R = 0.19, D = R * 0.64; pp.setZ(i, D * Math.sqrt(Math.max(0, 1 - (x / R) ** 2)) + 0.004); } }
+  g.userData.legs = legs; g.userData.arms = arms;
   return g;
 }
 async function cfIntro() {
@@ -1009,8 +1041,9 @@ async function cfIntro() {
   const call = $('#pmCall'); call.hidden = false; call.disabled = true;
   applyAngle(CF_CAM);
   const c = CF.crew, dx = CF.home.x - CF.from.x, dz = CF.home.z - CF.from.z, face = Math.atan2(dx, dz);
-  if (!await cfAnim(2600, k => { const e = cfEase(k); c.position.set(CF.from.x + dx * e, Math.abs(Math.sin(k * Math.PI * 7)) * 0.025 * (1 - k), CF.from.z + dz * e); c.rotation.y = face; }, run)) return;
-  if (!await cfAnim(500, k => { c.rotation.y = face + (Math.PI - face) * cfEase(k); c.position.y = 0; }, run)) return;
+  const swing = a => { (c.userData.legs || []).forEach((l, i) => l.rotation.x = (i ? -a : a) * 0.42); (c.userData.arms || []).forEach((l, i) => l.rotation.x = (i ? a : -a) * 0.32); };
+  if (!await cfAnim(2600, k => { const e = cfEase(k), ph = k * Math.PI * 7, amp = Math.min(1, k * 6, (1 - k) * 5); c.position.set(CF.from.x + dx * e, Math.abs(Math.sin(ph)) * 0.022 * amp, CF.from.z + dz * e); c.rotation.y = face; swing(Math.sin(ph) * amp); }, run)) return;
+  if (!await cfAnim(500, k => { c.rotation.y = face + (Math.PI - face) * cfEase(k); c.position.y = 0; swing(0); }, run)) return;
   CF.arrived = true; call.disabled = false;
 }
 async function cfServe() {
