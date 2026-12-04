@@ -934,6 +934,105 @@ s = rep(s, "  (function loop() { requestAnimationFrame(loop); keyMove(); control
     const k = sig(); if (k !== shadowSig) { shadowSig = k; renderer.shadowMap.needsUpdate = true; }
     renderer.render(scene, camera); drawMini(); lastDraw = now; if (dirty > 0) dirty--; })();""")
 
+# ===== 4-32: 시작 장면(12/4) — 크루 1명이 걸어와 "라이언!" 부르면 라이언이 말없이 커피를 내줌, 카메라 좌우 160도 =====
+# 라이언은 말하지 않음(IP 가이드): 말풍선은 크루의 것, 라이언은 몸짓(고개·몸 기울이기·쟁반 내밀기)만
+s = rep(s, ".pm-btn[aria-pressed=\"true\"]{background:#1a1a1a;color:#f2c21e}",
+        ".pm-btn[aria-pressed=\"true\"]{background:#1a1a1a;color:#f2c21e}\n"
+        ".pm-call{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);z-index:7;background:#f2c21e;color:#1a1a1a;border:0;border-radius:999px;padding:12px 28px;font-size:18px;font-weight:700;box-shadow:0 6px 18px rgba(0,0,0,.3);min-height:48px;cursor:pointer;white-space:nowrap}\n@media (max-width:600px){.pm-call{font-size:15px;padding:9px 18px;bottom:12px;min-height:40px}}\n"
+        ".pm-call:disabled{opacity:.5;cursor:default}\n"
+        ".pm-say{position:absolute;z-index:9;background:#fff;color:#1a1a1a;border-radius:14px;padding:6px 14px;font-weight:700;font-size:17px;box-shadow:0 4px 12px rgba(0,0,0,.25);pointer-events:none;white-space:nowrap}\n"
+        ".pm-say::after{content:'';position:absolute;left:50%;bottom:-7px;transform:translateX(-50%);border:7px solid transparent;border-bottom:0;border-top-color:#fff}")
+# 라이언 쟁반·머그에 표시(애니메이션에서 찾기 위함). 순서: 팔2, 쟁반, 테두리2, 머그 몸통·커피·손잡이, 접시·케이크
+s = rep(s, "  if (serve) {\n    put(cap(0.075, 0.22, fur), -0.2, 0.74, 0.2, 1.45);",
+        "  if (serve) { const n0 = g.children.length;\n    put(cap(0.075, 0.22, fur), -0.2, 0.74, 0.2, 1.45);")
+s = rep(s, "  } else if (sit) {\n    for (const s of [-1, 1]) { const a = put(cap(0.075, 0.2, fur), s * 0.17, BY + 0.06, BZ + 0.2, 1.25);",
+        "    g.children.slice(n0).forEach(m => { m.userData.tray = 1; m.userData.base = m.position.clone(); }); g.children.slice(n0 + 5, n0 + 8).forEach(m => m.userData.mug = 1);\n"
+        "  } else if (sit) {\n    for (const s of [-1, 1]) { const a = put(cap(0.075, 0.2, fur), s * 0.17, BY + 0.06, BZ + 0.2, 1.25);")
+s = rep(s, '<button id="btnPM" class="pm-btn" aria-pressed="false">🦁 라이언 태스크</button>',
+        '<button id="btnPM" class="pm-btn" aria-pressed="false">🦁 라이언 태스크</button><button id="pmCall" class="pm-call" type="button" hidden>🙋 라이언!</button><div id="pmSay" class="pm-say" hidden>라이언!</div>')
+s = rep(s, "  $('#btnPM').addEventListener('click', () => pmToggle());",
+        "  $('#btnPM').addEventListener('click', () => pmToggle()); $('#pmCall').addEventListener('click', cfServe);")
+s = rep(s, "    PEOPLE.forEach(p => { if (p.id === 'B' || p.id === 'C' || p.id === 'D') p._pmHid = p.visible, p.visible = false; }); rebuildPeople();\n",
+        "    PEOPLE.forEach(p => { if (p.id === 'B' || p.id === 'C' || p.id === 'D') p._pmHid = p.visible, p.visible = false; }); rebuildPeople();\n"
+        "    controls.minAzimuthAngle = -CF_AZ; controls.maxAzimuthAngle = CF_AZ; cfIntro(); // 손님 쪽 정면 기준 좌우 80도씩(총 160도)\n")
+s = rep(s, "    PEOPLE.forEach(p => { if ('_pmHid' in p) { p.visible = p._pmHid; delete p._pmHid; } }); rebuildPeople();\n",
+        "    PEOPLE.forEach(p => { if ('_pmHid' in p) { p.visible = p._pmHid; delete p._pmHid; } }); rebuildPeople();\n"
+        "    controls.minAzimuthAngle = -Infinity; controls.maxAzimuthAngle = Infinity; if (CF.grp) CF.grp.visible = false; $('#pmCall').hidden = true; $('#pmSay').hidden = true;\n")
+s = rep(s, "\nfunction pmInit() {", r"""
+// ---------- 시작 장면: 크루가 걸어와 "라이언!" → 라이언이 커피를 카운터에 내려놓음 (라이언은 말하지 않음) ----------
+const CF = { grp: null, crew: null, mug: null, busy: false, arrived: false, run: 0, home: { x: 80.0, z: 13.6 }, from: { x: 82.4, z: 16.9 } };
+const CF_AZ = 80 * Math.PI / 180;
+const CF_CAM = { id: 'C-00', group: '구름다방', name: '시작: 크루 어깨너머로 라이언', pos: [78.75, 1.62, 16.4], tgt: [79.45, 1.3, 11.6], mm: 26 };
+const cfEase = t => t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2;
+const cfMs = ms => matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : ms;
+const cfRyan = () => peopleGroup.children.find(g => g.userData.id === 'A');
+function cfAnim(ms, step, run) { return new Promise(res => { const t0 = performance.now(), d = cfMs(ms); (function f() { if (run !== CF.run) return res(false); const k = Math.min(1, (performance.now() - t0) / d); step(k); renderer.shadowMap.needsUpdate = true; window.__gbInvalidate && window.__gbInvalidate(); if (k < 1) requestAnimationFrame(f); else res(true); })(); }); }
+function cfMugMesh() { // 라이언 쟁반 위 노란 머그와 같은 모양·크기
+  const g = new THREE.Group(), y = new THREE.MeshPhysicalMaterial({ color: 0xf2c21e, roughness: 0.35, clearcoat: 0.7, clearcoatRoughness: 0.18 }), c = new THREE.MeshPhysicalMaterial({ color: 0x3b2416, roughness: 0.3, clearcoat: 0.6, clearcoatRoughness: 0.18 });
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, 0.1, 32), y), top = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.038, 0.004, 32), c), h = new THREE.Mesh(new THREE.TorusGeometry(0.025, 0.007, 8, 16, Math.PI), y);
+  top.position.y = 0.051; h.position.x = -0.042; h.rotation.z = Math.PI / 2;
+  [body, top, h].forEach(m => { m.castShadow = true; m.receiveShadow = true; g.add(m); }); g.scale.setScalar(RYAN_SCALE); return g;
+}
+function cfSay(text = '라이언!') { // 크루 머리 위 말풍선 (크루의 말, 라이언 말 아님)
+  const b = $('#pmSay'); b.textContent = text; b.hidden = false; const t0 = performance.now();
+  (function f() { if (b.hidden || !CF.crew) return; const v = new THREE.Vector3(CF.crew.position.x, 1.95, CF.crew.position.z).project(camera), r = $('#gl').getBoundingClientRect(), fr = $('#frame').getBoundingClientRect();
+    b.style.left = ((v.x + 1) / 2 * r.width + r.left - fr.left - b.offsetWidth / 2) + 'px'; b.style.top = ((1 - v.y) / 2 * r.height + r.top - fr.top - b.offsetHeight - 10) + 'px';
+    if (performance.now() - t0 > 1900) { b.hidden = true; return; } requestAnimationFrame(f); })();
+}
+function cfReset() { // 라이언 자세·머그를 처음 상태로
+  const r = cfRyan(); if (r) { r.position.y = 0; r.rotation.x = 0; r.rotation.y = 0; r.children.forEach(m => { if (m.userData.tray) m.position.copy(m.userData.base); if (m.userData.mug) m.visible = true; }); }
+  if (CF.mug) { CF.grp.remove(CF.mug); CF.mug = null; }
+}
+function cfCrewMesh() { // 카카오엔터프라이즈 크루 1명 (키 약 1.72m, 후드 + 바지 + 사원증)
+  const g = new THREE.Group(), M = (c, r = 0.8) => new THREE.MeshStandardMaterial({ color: c, roughness: r });
+  const skin = M(0xe9c6a6, 0.6), hair = M(0x1d1814, 0.7), top = M(0x2f4a7a), pants = M(0x2b2f36), shoe = M(0x161616, 0.5), card = M(0xf2c21e, 0.5);
+  const add = (geo, m, x, y, z, rz = 0, sx = 1, sy = 1, sz = 1) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.rotation.z = rz; o.scale.set(sx, sy, sz); o.castShadow = true; g.add(o); return o; };
+  for (const s of [-1, 1]) {
+    add(new THREE.BoxGeometry(0.1, 0.06, 0.26), shoe, s * 0.1, 0.03, 0.04);
+    add(new THREE.CylinderGeometry(0.07, 0.065, 0.82, 16), pants, s * 0.1, 0.47, 0);
+    add(new THREE.CapsuleGeometry(0.055, 0.46, 6, 12), top, s * 0.255, 1.13, 0, s * 0.08);
+    add(new THREE.SphereGeometry(0.045, 12, 8), skin, s * 0.28, 0.83, 0.01);
+  }
+  add(new THREE.BoxGeometry(0.36, 0.16, 0.22), pants, 0, 0.87, 0);
+  add(new THREE.CapsuleGeometry(0.19, 0.3, 8, 18), top, 0, 1.17, 0, 0, 1, 1, 0.64);
+  add(new THREE.CylinderGeometry(0.05, 0.05, 0.08, 12), skin, 0, 1.47, 0);
+  add(new THREE.SphereGeometry(0.11, 24, 16), skin, 0, 1.6, 0, 0, 0.9, 1.08, 1);
+  add(new THREE.SphereGeometry(0.118, 24, 16), hair, 0, 1.628, -0.012, 0, 0.93, 1.0, 1.02);
+  add(new THREE.BoxGeometry(0.06, 0.085, 0.006), card, 0, 1.12, 0.128);                      // 사원증
+  return g;
+}
+async function cfIntro() {
+  const run = ++CF.run; CF.busy = false;
+  if (!CF.grp) { CF.grp = new THREE.Group(); CF.grp.name = 'coffeeStart'; scene.add(CF.grp); }
+  if (!CF.crew) { CF.crew = cfCrewMesh(); CF.crew.position.set(CF.from.x, 0, CF.from.z); CF.grp.add(CF.crew); }
+  CF.grp.visible = true; CF.arrived = false; cfReset();
+  const call = $('#pmCall'); call.hidden = false; call.disabled = true;
+  applyAngle(CF_CAM);
+  const c = CF.crew, dx = CF.home.x - CF.from.x, dz = CF.home.z - CF.from.z, face = Math.atan2(dx, dz);
+  if (!await cfAnim(2600, k => { const e = cfEase(k); c.position.set(CF.from.x + dx * e, Math.abs(Math.sin(k * Math.PI * 7)) * 0.025 * (1 - k), CF.from.z + dz * e); c.rotation.y = face; }, run)) return;
+  if (!await cfAnim(500, k => { c.rotation.y = face + (Math.PI - face) * cfEase(k); c.position.y = 0; }, run)) return;
+  CF.arrived = true; call.disabled = false;
+}
+async function cfServe() {
+  if (CF.busy || !CF.arrived) return; const r = cfRyan(); if (!r) return;
+  const run = CF.run, call = $('#pmCall'); CF.busy = true; call.disabled = true; cfReset(); cfSay('라이언!');
+  const turnTo = Math.atan2(CF.home.x - r.position.x, CF.home.z - r.position.z);   // 크루 쪽으로 몸을 살짝 돌림
+  await new Promise(res => setTimeout(res, cfMs(500)));
+  // 1) 알아듣고 깡총 + 크루 쪽으로 돌아봄
+  if (!await cfAnim(700, k => { r.position.y = Math.sin(k * Math.PI) * 0.06; r.rotation.y = turnTo * cfEase(k); }, run)) return;
+  // 2) 쟁반을 내밀며 머그를 카운터 위 크루 앞에 내려놓음
+  const tray = r.children.filter(m => m.userData.tray), p0 = r.localToWorld(new THREE.Vector3(-0.1, 0.88, 0.42)), p1 = new THREE.Vector3(CF.home.x - 0.14, 1.05 + 0.05 * RYAN_SCALE, 12.62);
+  r.children.forEach(m => { if (m.userData.mug) m.visible = false; });
+  CF.mug = cfMugMesh(); CF.mug.position.copy(p0); CF.mug.rotation.y = r.rotation.y; CF.grp.add(CF.mug);
+  if (!await cfAnim(1500, k => { const e = cfEase(k), w = Math.sin(k * Math.PI); r.rotation.x = w * 0.16; tray.forEach(m => { m.position.z = m.userData.base.z + w * 0.1; });
+    CF.mug.position.lerpVectors(p0, p1, e); CF.mug.position.y += Math.sin(e * Math.PI) * 0.12; }, run)) return;
+  // 3) 꾸벅 인사하고 제자리로
+  if (!await cfAnim(900, k => { r.rotation.x = Math.sin(k * Math.PI) * 0.12; r.rotation.y = turnTo * (1 - cfEase(k)); tray.forEach(m => m.position.z = m.userData.base.z); }, run)) return;
+  r.rotation.set(0, 0, 0); r.position.y = 0; CF.busy = false; call.disabled = false; call.textContent = '🙋 라이언! (한 잔 더)';
+  pmBubble('라이언이 커피를 내줬어요 ☕ ' + (pmStateMsg() || '라이언 머리 위 카드 배지를 누르면 태스크를 받을 수 있어요.'));
+}
+function pmInit() {""")
+
 # 5) 남으면 안 되는 것 검사 (코드 주석의 사진 파일 이름 IMG_37xx는 이름만 있고 사진은 없음)
 for bad in ("api.openai.com", "api.elevenlabs.io", "oaKey", "elKey", "xi-api-key", "/_blob/2849", "ref/${", "verify", "answers"):
     if bad in s:
